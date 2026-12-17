@@ -61,10 +61,11 @@ public struct SymbolicBool {
         return SymbolicBool(context: lhs.context, literal: lhs.context.builder.or(lhs.literal, right.literal))
     }
 
-    /// `condition ? a : b`. Only the taken branch can trap.
+    /// `condition ? a : b`. Only the taken branch can trap. Both branches must have the same width.
     public func then(_ whenTrue: @autoclosure () -> SymbolicInt, else whenFalse: @autoclosure () -> SymbolicInt) -> SymbolicInt {
         let a = context.guarded(by: literal) { whenTrue() }
         let b = context.guarded(by: -literal) { whenFalse() }
+        precondition(a.width == b.width, "both branches must have the same width")
         return SymbolicInt(context: context, bits: context.builder.select(literal, a.bits, b.bits))
     }
 
@@ -221,14 +222,19 @@ public struct SymbolicInt {
 
     // MARK: comparison
 
-    /// Whether `lhs` is equal to `rhs`.
-    public static func == (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicBool { lhs.flag(lhs.context.builder.eq(lhs.bits, rhs.bits)) }
+    private func compare(_ rhs: SymbolicInt, _ relation: (CNFBuilder, BV, BV) -> Int32) -> SymbolicBool {
+        precondition(width == rhs.width, "operands must have the same width")
+        return flag(relation(context.builder, bits, rhs.bits))
+    }
+
+    /// Whether `lhs` is equal to `rhs`. Both values must have the same width.
+    public static func == (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicBool { lhs.compare(rhs) { $0.eq($1, $2) } }
     /// Whether `lhs` is not equal to `rhs`.
     public static func != (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicBool { !(lhs == rhs) }
-    /// Whether `lhs` is less than `rhs`, as a signed comparison.
-    public static func < (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicBool { lhs.flag(lhs.context.builder.slt(lhs.bits, rhs.bits)) }
-    /// Whether `lhs` is less than or equal to `rhs`, as a signed comparison.
-    public static func <= (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicBool { lhs.flag(lhs.context.builder.sle(lhs.bits, rhs.bits)) }
+    /// Whether `lhs` is less than `rhs`, as a signed comparison. Both values must have the same width.
+    public static func < (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicBool { lhs.compare(rhs) { $0.slt($1, $2) } }
+    /// Whether `lhs` is less than or equal to `rhs`, as a signed comparison. Both values must have the same width.
+    public static func <= (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicBool { lhs.compare(rhs) { $0.sle($1, $2) } }
     /// Whether `lhs` is greater than `rhs`, as a signed comparison.
     public static func > (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicBool { rhs < lhs }
     /// Whether `lhs` is greater than or equal to `rhs`, as a signed comparison.

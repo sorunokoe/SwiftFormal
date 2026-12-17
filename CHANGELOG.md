@@ -4,6 +4,12 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+### Fixed
+
+- Symbolic proofs: `==`, `<`, `<=` (and so `!=`, `>`, `>=`) and `then(_:else:)` on two `SymbolicInt`s of different
+  widths stop with "operands must have the same width", as arithmetic already did. Before, they compared only the
+  low bits, so `proveSigned` could prove a false claim such as `Int8(0) == Int16(256)`.
+
 ## [0.1.1] - 2026-11-12
 
 ### Added
