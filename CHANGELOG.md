@@ -6,6 +6,11 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Removed
 
+- The unavailable declarations for the names from before 0.1.0 (`expectProved`, `prove(…)`, `expectNoTrap`,
+  `walkInExitTest`, `verify(…)`, `verifyContracts`, `partition`, `lockBehavior`, `expectLocked`, `describeOutput`,
+  `Table`, `Image(equals:)`, `Image(within:)`). Code that still uses one now fails with "cannot find"; the
+  [migrating table](docs/guides/walk.md#migrating-from-the-pre-release-names) says what to write instead
+  ([ADR 0010](docs/decisions/0010-api-breaks-in-0-2.md)).
 - `archive/` (the research, prototypes and experiments before 0.1, 140 files) left the repository. It stays at the
   [0.1.1 tag](https://github.com/sorunokoe/SwiftFormal/tree/0.1.1/archive), and the docs link there.
 - `sfgen generate` and `sfgen prune` (the maintainers' tool that wrote a walk for every `Rule` of one app) and the

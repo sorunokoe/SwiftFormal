@@ -402,8 +402,9 @@ Design and limits: [product design](https://github.com/sorunokoe/SwiftFormal/blo
 
 ## Migrating from the pre-release names
 
-Each of these names is an unavailable declaration now: code that uses it does not compile, and the error says what to
-write instead.
+0.1 kept each of these names as an unavailable declaration whose error said what to write instead. 0.2 removed them
+([ADR 0010](../decisions/0010-api-breaks-in-0-2.md)): code that uses one fails with "cannot find", and this table
+says what to write instead.
 
 | Before 0.1.0 | Write instead |
 |---|---|
