@@ -166,10 +166,8 @@ public enum Check {
                 for walk in walks {
                     let key = walkKey(walk.file, walk.line)
                     let found = byWalk[key] ?? []
-                    // A subject that names only the type covers this member without naming it (app study round 6, L18). A
-                    // `$0.member` walk whose input type is not known names a member, so it is not a walk over a type.
-                    let namesMember = inputMember(walk.subject) != nil || subjectKey(walk.subject) == functionKey(function.name)
-                    let wholeType = namesMember ? nil : true
+                    // A `$0.member` walk whose input type is not known names a member, so it is not a walk over a type.
+                    let wholeType = namesMember(walk, functionName: function.name) ? nil : true
                     results.append(.init(walk: walk, records: found, knownIssue: knownIssues.contains(key), wholeType: wholeType))
                 }
                 entries.append(CheckEntry(module: scan.module, package: package, function: function, walks: results))

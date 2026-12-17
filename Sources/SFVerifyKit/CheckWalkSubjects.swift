@@ -34,6 +34,20 @@ extension Check {
         return referenceLabels(rest[rest.index(after: rest.startIndex)..<close])
     }
 
+    /// Whether a walk names the function: its subject is the function's `Type.member` or a `$0.member` of its input.
+    /// A subject that names only the type covers each member without showing that it calls it (app study round 6,
+    /// L18), so no proof is taken from it.
+    static func namesMember(_ walk: WalkCheck, functionName: String) -> Bool {
+        inputMember(walk.subject) != nil || subjectKey(walk.subject) == functionKey(functionName)
+    }
+
+    /// Whether a walk, once it has passed, counts for the function: it is linked to it and names it. The gate and
+    /// `swiftformal check` both decide with this rule.
+    static func provesWith(_ walk: WalkCheck, functionName: String, linker: WalkLinker) -> Bool {
+        linker.mayCover(walk, functionName: functionName, key: functionKey(functionName))
+            && namesMember(walk, functionName: functionName)
+    }
+
     /// Whether a walk with `subject` may cover the function with `functionKey` before it has run: what `covers` says,
     /// or, for `$0.member`, any function named `member` of some type.
     static func mayCover(subject: String, functionKey: String) -> Bool {

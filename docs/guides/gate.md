@@ -87,8 +87,10 @@ swiftformal check --gate --build-log build.log --target App
   has no walk: the test must call it. The build cannot see whether such a test exists. `--strict` makes every warning
   an error.
 - **`--tests <dir>` (repeatable):** the folders with your walks. The gate reads their `Prove(...)` subjects as text
-  and links them to the functions. An unproved function with a linked walk becomes a **note** ("left to the walk at
-  File.swift:12"); one without a walk is an **error**, as is a promise that no compiled function has. With
+  and links them to the functions by the rule `swiftformal check` uses: the subject must name the function
+  (`"Shop.boxed"`, `"Shop.=="`, `$0.boxed`). A subject that names only the type (`"Shop"`) covers no member, because
+  it does not show that the walk calls it. An unproved function with a linked walk becomes a **note** ("left to the
+  walk at File.swift:12"); one without a walk is an **error**, as is a promise that no compiled function has. With
   `--strict --tests`, every promise is then proved by logic or covered by a walk. The gate links walks; it does not
   run them (`swift test` does), and it cannot tell that a walk checks the promise itself.
 - **Assumptions:** a proof that trusts calls with no body (a binary framework, a module that was not scanned) lists

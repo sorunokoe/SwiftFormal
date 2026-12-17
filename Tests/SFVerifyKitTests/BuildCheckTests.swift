@@ -16,7 +16,7 @@ import Testing
         try text.write(toFile: path, atomically: true, encoding: .utf8)
     }
 
-    private func function(
+    func function(
         _ name: String, _ status: ScanStatus, file: String = "/p/Shop.swift", line: Int, contract: Bool = false,
         category: String? = nil, example: ScanCounterexample? = nil
     ) -> FunctionReport {
@@ -25,13 +25,13 @@ import Testing
             category: category, detail: nil, counterexample: example, hasContract: contract, seconds: 0)
     }
 
-    private func report(_ functions: [FunctionReport]) -> ScanReport {
+    func report(_ functions: [FunctionReport]) -> ScanReport {
         ScanReport(
             module: "Shop", optimization: "-Onone", functions: functions,
             timing: .init(compileSeconds: 0, parseSeconds: 0, verifySeconds: 0, silBytes: 0))
     }
 
-    private func promise(_ name: String, _ kind: Promise.Kind, line: Int) -> Promise {
+    func promise(_ name: String, _ kind: Promise.Kind, line: Int) -> Promise {
         Promise(
             file: "/p/Shop.swift", firstLine: line, declarationLine: line + 1, name: name, kind: kind,
             walk: kind == .verify ? "verify_\(name)()" : nil)

@@ -8,13 +8,12 @@ struct WalkCoverage {
 
     init() {}
 
-    /// With `walks` nil, no walk is required. Otherwise the first walk linked to `function` (same rule as
-    /// `swiftformal check`) covers it, if any.
+    /// With `walks` nil, no walk is required. Otherwise the first walk `swiftformal check` would take a proof from
+    /// covers it, if any. A walk whose subject names only the type never does.
     init(_ walks: [WalkCheck]?, function: FunctionReport, linker: WalkLinker) {
         guard let walks else { return }
         isRequired = true
-        let key = Check.functionKey(function.name)
-        linked = walks.first { linker.mayCover($0, functionName: function.name, key: key) }
+        linked = walks.first { Check.provesWith($0, functionName: function.name, linker: linker) }
     }
 
     /// A walk was required and none is linked.
