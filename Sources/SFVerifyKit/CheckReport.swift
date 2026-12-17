@@ -126,7 +126,10 @@ public struct CheckReport: Sendable {
             case .counterexample: strict || $0.function.status != .mayTrap || $0.namedWalkFailedUnmarked
             case .walkMissing: true
             case .typeWalkFailed: $0.typeWalkFailedUnmarked
-            default: false
+            // Listed one by one: a new outcome must be placed here, never fall into "passes".
+            case .provedByLogic, .provedByLogicAndWalk, .provedByWalk, .bounded, .cannotTrap, .knownIssue, .conflict,
+                .unchecked:
+                false
             }
         }
     }
