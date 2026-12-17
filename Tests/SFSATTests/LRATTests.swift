@@ -399,11 +399,9 @@ private func rupClauses(_ steps: [LRATStep]) -> [Clause] {
 
     // MARK: prove()
 
-    @Test func proveUsesLRATByDefaultAndRUPOnRequest() throws {
+    @Test func proveChecksAnLRATProofAndReturnsACounterexample() throws {
         let claim: (CNFBuilder, [BV]) throws -> Int32 = { c, v in c.eq(c.add(v[0], v[1]).sum, c.add(v[1], v[0]).sum) }
         #expect(try prove(inputWidths: [12, 12], claim: claim) == .proved)
-        #expect(try prove(inputWidths: [12, 12], proofFormat: .rup, claim: claim) == .proved)
-        #expect(try prove(inputWidths: [12, 12], proofFormat: .lrat, claim: claim) == .proved)
         let wrong: (CNFBuilder, [BV]) throws -> Int32 = { c, v in c.eq(c.add(v[0], v[1]).sum, v[0]) }
         guard case .counterexample = try prove(inputWidths: [8, 8], claim: wrong) else { Issue.record("expected counterexample"); return }
     }

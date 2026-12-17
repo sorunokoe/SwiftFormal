@@ -14,7 +14,7 @@ import Testing
     }
 
     private static func key(_ cnf: CNF, budget: Int = 100) -> FormulaMemo.Key {
-        FormulaMemo.key(cnf, inputs: inputs, conflictBudget: budget, proofFormat: .lrat)
+        FormulaMemo.key(cnf, inputs: inputs, conflictBudget: budget)
     }
 
     @Test func aCostlyAnswerIsFoundForAnEqualFormulaOnly() {
@@ -27,7 +27,7 @@ import Testing
         other.clauses[3] = [3]
         #expect(memo.outcome(of: other, key: Self.key(other)) == nil, "same shape, one literal differs")
         #expect(memo.outcome(of: Self.formula, key: Self.key(Self.formula, budget: 200)) == nil, "another budget")
-        let otherInputs = FormulaMemo.key(Self.formula, inputs: [BV(bits: [3])], conflictBudget: 100, proofFormat: .lrat)
+        let otherInputs = FormulaMemo.key(Self.formula, inputs: [BV(bits: [3])], conflictBudget: 100)
         #expect(memo.outcome(of: Self.formula, key: otherInputs) == nil, "other inputs")
     }
 

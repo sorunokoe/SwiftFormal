@@ -26,8 +26,10 @@ What 0.2 may break, by kind:
    `partition`, `lockBehavior`, `Table`, `Image(equals:)`, …) go. They stayed for one minor version, as the
    versioning policy promises. Code that still uses one fails with "cannot find", and the migrating table says what
    to write instead.
-2. **Options nobody should pick.** `ProofFormat.rup` goes: `SFCheck` checks LRAT proofs, and RUP was kept only to
-   compare the two checkers ([ADR 0006](0006-soundness-policy.md): only checked answers count).
+2. **Options nobody should pick.** `ProofFormat` and the `proofFormat:` parameter of `prove` go: `prove` always checks
+   an LRAT proof with `LRATChecker` ([ADR 0006](0006-soundness-policy.md): only checked answers count). With `.rup`
+   gone the enum would have one case. `RUPChecker` stays in `SFCheck` as a second checker for the solver's tests; no
+   proof path uses it. The `prove` overload kept for code written before `strategy:` existed goes too.
 3. **Public helpers only the repository uses**, after a grep shows no doc, example or guide names them.
 4. **Types that allow wrong values** (plan Phase 4): a proof certificate only the checker can make, a `Budget` that
    is valid once built, one way to write each property, enums instead of sentinel values. Each one is its own change,

@@ -17,7 +17,7 @@ Modules, allowed dependencies, how a Scan request flows, and where to add things
 |---|---|
 | `SFCNF` | Shared alphabet: literals, clauses, a CNF formula. Capped at 150 non-blank lines. |
 | `SFSAT` | The SAT solver. Writes a proof log while it works. |
-| `SFCheck` | The independent proof checker (`LRATChecker`, `RUPChecker`). The trusted core. |
+| `SFCheck` | The independent proof checker (`LRATChecker`; `RUPChecker` only in tests). The trusted core. |
 | `SFBV` | Fixed-width integers as bits (`BV`) and the circuit builder (`CNFBuilder`). |
 | `SFSemantics` | `S0`: what each `Builtin.*` operation means, as one table used by an interpreter and a circuit encoder. |
 | `SFSIL` | Reads compiler SIL text (`SILParser.swift` and the files it names). Turns a function into a formula (`SILEncoder.swift`; one `FunctionRun` per function in `SILFunctionRun.swift`; `SILRun*.swift` per instruction family). Proves it (`SILVerify.swift`). Also the proof cache, the compiler pin and the edits of the mutation check (`SILMutation*.swift`). |

@@ -6,6 +6,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Removed
 
+- Symbolic proofs: `ProofFormat` and the `proofFormat:` parameter of `prove`. `prove` always checks an LRAT proof;
+  drop the argument. The `prove` overload without `strategy:` goes too; calls that left `strategy:` out still compile.
 - The unavailable declarations for the names from before 0.1.0 (`expectProved`, `prove(…)`, `expectNoTrap`,
   `walkInExitTest`, `verify(…)`, `verifyContracts`, `partition`, `lockBehavior`, `expectLocked`, `describeOutput`,
   `Table`, `Image(equals:)`, `Image(within:)`). Code that still uses one now fails with "cannot find"; the

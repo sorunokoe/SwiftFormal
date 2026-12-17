@@ -42,13 +42,11 @@ import Testing
     }
 
     @Test func proofsAndCounterexamplesThroughTheConeAreCheckedAgainstTheWholeFormula() throws {
-        for format in [ProofFormat.lrat, .rup] {
-            let proved = try prove(inputWidths: [16, 16], proofFormat: format) { c, v in
-                _ = c.mul(v[0], v[1])
-                return c.eq(c.add(v[0], v[1]).sum, c.add(v[1], v[0]).sum)
-            }
-            #expect(proved == .proved)
+        let proved = try prove(inputWidths: [16, 16]) { c, v in
+            _ = c.mul(v[0], v[1])
+            return c.eq(c.add(v[0], v[1]).sum, c.add(v[1], v[0]).sum)
         }
+        #expect(proved == .proved)
         let refuted = try prove(inputWidths: [16, 16]) { c, v in
             _ = c.mul(v[0], v[1])
             return c.eq(c.mul(v[0], c.constant(3, width: 16)), c.add(v[0], v[0]).sum)
