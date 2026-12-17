@@ -21,14 +21,27 @@ package struct WitnessMethodLine: Equatable {
     }
 }
 
+/// A requirement whose witness the encoder looks up by type alone, with no `witness_method` in the code it reads
+/// (comparing, hashing, printing, raw values). The Scan proof cache keys every claim with the witnesses of all of
+/// them, so the encoder can look up no other requirement by type: a lookup outside this list would leave its witness
+/// out of the key, and a cached proof could go stale. The raw values are the cache key's text; never change one.
+package enum EncoderRequirement: String, CaseIterable, Sendable {
+    case equals = #"#Equatable."==""#
+    case rawHashValue = "#Hashable._rawHashValue"
+    case hash = "#Hashable.hash"
+    case rawValueGetter = "#RawRepresentable.rawValue!getter"
+    case write = "#TextOutputStreamable.write"
+    case description = "#CustomStringConvertible.description!getter"
+    case debugDescription = "#CustomDebugStringConvertible.debugDescription!getter"
+    case customMirror = "#CustomReflectable.customMirror!getter"
+
+    /// The requirements whose witnesses Swift's printer may run.
+    package static let printing: [Self] = [.write, .description, .debugDescription, .customMirror]
+}
+
 extension SILModule {
-    /// The requirements whose witnesses the encoder looks up by type alone, with no `witness_method` in the code it
-    /// reads (comparing, hashing, printing, raw values). The Scan proof cache keys every claim with their code, and
-    /// a function with the witnesses of the requirements its own `witness_method`s name; `witness(type:requirement:)`
-    /// asserts that it is asked for nothing else.
-    package static let encoderWitnessRequirements: Set<String> = Set(
-        [#"#Equatable."==""#, "#Hashable._rawHashValue", "#Hashable.hash", "#RawRepresentable.rawValue!getter"]
-            + printingRequirements)
+    /// The text of every `EncoderRequirement`, which the Scan proof cache keys.
+    package static let encoderWitnessRequirements = Set(EncoderRequirement.allCases.map(\.rawValue))
 
     /// The witness functions of the module's witness tables by requirement (`#Hashable.hash`), each list sorted.
     package var witnessSymbolsByRequirement: [String: [String]] {
@@ -40,12 +53,9 @@ extension SILModule {
         return result.mapValues { $0.sorted() }
     }
 
-    /// `witness(type:requirement:)`, for one of `encoderWitnessRequirements`.
-    func encoderWitness(type: String, requirement: String) -> String? {
-        assert(
-            Self.encoderWitnessRequirements.contains(requirement),
-            "\(requirement): add it to encoderWitnessRequirements, which the Scan proof cache keys")
-        return methodWitness(type: type, requirement: requirement)
+    /// The symbol implementing `requirement` for `type`, from its witness table.
+    package func witness(type: String, requirement: EncoderRequirement) -> String? {
+        methodWitness(type: type, requirement: requirement.rawValue)
     }
 
     /// The symbol implementing `requirement` for `type`, for a `witness_method` of the code.

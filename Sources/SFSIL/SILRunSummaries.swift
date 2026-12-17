@@ -19,7 +19,7 @@ extension FunctionRun {
             try hash(collection.key, fresh(try module.resolve(collection.key)), when: gate)
             return try collection.components.forEach { try equate($0, when: gate, site: site) }
         }
-        guard let witness = module.witness(type: type, requirement: "#Equatable.\"==\"") else {
+        guard let witness = module.witness(type: type, requirement: .equals) else {
             throw SILError.unsupported("comparing \(type) values: no Equatable witness in this module")
         }
         let layout = try module.resolve(type)
@@ -138,7 +138,7 @@ extension FunctionRun {
         if module.hasLibraryConformance(type) || StdlibSummary.optionalWrapped(type) != nil || TypeContext.arrayElement(type) != nil {
             return
         }
-        guard let witness = module.witness(type: type, requirement: "#Hashable._rawHashValue"),
+        guard let witness = module.witness(type: type, requirement: .rawHashValue),
             let body = module.bodyLines(of: witness),
             body.contains(where: { $0.contains("function_ref @$sSHsE13_rawHashValue4seedS2i_tF ") })
         else { throw SILError.unsupported("hashValue of \(type): its _rawHashValue is not the standard default") }
@@ -269,7 +269,7 @@ extension FunctionRun {
     /// The `RawRepresentable` default `hash(into:)` is `hasher.combine(rawValue)` (`CompilerProtocols.swift`):
     /// runs the type's rawValue getter, then hashes what it returned, which runs the raw value's own `hash(into:)`.
     func hashRawValue(_ type: String, _ value: [BV], site: String) throws {
-        guard let getter = module.witness(type: type, requirement: "#RawRepresentable.rawValue!getter") else {
+        guard let getter = module.witness(type: type, requirement: .rawValueGetter) else {
             throw SILError.unsupported("hashing \(type): no rawValue witness in this module")
         }
         let raw = try call(getter, value, at: site)
@@ -313,7 +313,7 @@ extension FunctionRun {
                 try hash($0, fresh(try module.resolve($0)), when: c.and(nonEmpty, c.input(width: 1).bits[0]))
             }
         }
-        guard let witness = module.witness(type: type, requirement: "#Hashable.hash") else {
+        guard let witness = module.witness(type: type, requirement: .hash) else {
             throw SILError.unsupported("hashing \(type): no Hashable witness in this module")
         }
         let thunk = try module.function(witness)
@@ -339,20 +339,20 @@ extension FunctionRun {
                 try describe($0, fresh(try module.resolve($0)), when: c.and(nonEmpty, c.input(width: 1).bits[0]))
             }
         }
-        guard module.witness(type: type, requirement: "#TextOutputStreamable.write") == nil else {
+        guard module.witness(type: type, requirement: .write) == nil else {
             throw SILError.unsupported("printing \(type), which writes itself to a stream")
         }
-        guard !SILModule.printingRequirements.contains(where: { module.mayHaveUnknownWitness(type: type, requirement: $0) }) else {
+        guard !EncoderRequirement.printing.contains(where: { module.mayHaveUnknownWitness(type: type, requirement: $0.rawValue) }) else {
             throw SILError.unsupported("printing \(type), whose generic conformance logic does not call")
         }
         var described = false
-        for requirement in ["#CustomStringConvertible.description!getter", "#CustomDebugStringConvertible.debugDescription!getter"] {
+        for requirement in [EncoderRequirement.description, .debugDescription] {
             guard let witness = module.witness(type: type, requirement: requirement) else { continue }
             described = true
             _ = try call(witness, value, at: nil, when: condition)
         }
         if described { return }
-        guard module.witness(type: type, requirement: "#CustomReflectable.customMirror!getter") == nil else {
+        guard module.witness(type: type, requirement: .customMirror) == nil else {
             throw SILError.unsupported("printing \(type), which has a custom mirror")
         }
         for part in try module.resolve(type).printedParts() {

@@ -172,11 +172,6 @@ package struct SILModule: Sendable {
         return symbol.isEmpty ? nil : (requirement, symbol)
     }
 
-    /// The symbol implementing `requirement` (for example `#Hashable.hash`) for `type`, from its witness table.
-    package func witness(type: String, requirement: String) -> String? {
-        encoderWitness(type: type, requirement: requirement)
-    }
-
     /// The layout of a type spelled in SIL (for example a generic substitution).
     package func resolve(_ type: String) throws(SILError) -> ValueType {
         try types.resolve(type)
