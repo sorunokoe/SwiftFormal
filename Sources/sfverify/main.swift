@@ -204,7 +204,7 @@ do {
         let limit = timeLimit ?? 60
         let watched = files
         DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(limit)) {
-            let lines = Gate.timeoutDiagnostics(files: watched, seconds: limit)
+            let lines = Gate.timeoutDiagnostics(files: watched, seconds: limit).map(\.text)
             FileHandle.standardError.write(
                 Data((lines.joined(separator: "\n") + "\nsfverify: gate FAILED: timed out after \(limit) s\n").utf8))
             exit(1)

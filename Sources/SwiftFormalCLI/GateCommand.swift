@@ -297,9 +297,9 @@ private func check(
     let (name, files, read, started) = (target.name, target.files, target.read, target.started)
     let promises = BuildCheck.promises(in: files, read: read)
     guard let names = BuildCheck.names(of: promises.promises, contractNames: Gate.contractNames(in: files, read: read)) else {
-        promises.problems.forEach { print($0) }  // only `// sf:verify` comments: errors, no compiler run
+        promises.problems.forEach { print($0.text) }  // only `// sf:verify` comments: errors, no compiler run
         note("gate: \(name): no promises")
-        return promises.problems.isEmpty
+        return !promises.problems.contains { $0.severity == .error }
     }
     var options = VerifyOptions(conflictBudget: request.budget, only: names)
     options.proofCache = request.cache
@@ -309,7 +309,7 @@ private func check(
     let notes = (report.warnings ?? []).map { "gate: \(name): warning: \($0)" }
     for line in notes { note(line) }
     var result = BuildCheck.evaluate(report, promises: promises.promises, strict: request.strict, walks: request.walks)
-    result.diagnostics = promises.problems + result.diagnostics
+    result.findings = promises.problems + result.findings
     for line in result.diagnostics { print(line) }
     fflush(stdout)
     let assuming = result.provedAssuming > 0 ? " (\(result.provedAssuming) assuming calls with no body)" : ""

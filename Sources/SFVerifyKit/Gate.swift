@@ -85,7 +85,7 @@ package enum Gate {
     }
 
     /// Errors for a gate that ran out of wall-clock time: one per gated declaration, so each shows in the editor.
-    package static func timeoutDiagnostics(files: [String], seconds: Int) -> [String] {
+    package static func timeoutDiagnostics(files: [String], seconds: Int) -> [Diagnostic] {
         let message =
             "the proof did not finish within \(seconds) s; raise --time-limit, or simplify it (wide multiplication/division is hard for SAT: try narrower types)"
         let gated = BuildCheck.promises(in: files).promises.map {
@@ -103,7 +103,7 @@ package enum Gate {
     ///     function when the source declares one, and a trap in a callee without a position adds one at that callee's
     ///     declaration.
     package static func check(_ report: ScanReport, promises: [Promise], files: [String] = []) -> GateResult {
-        var diagnostics: [String] = []
+        var diagnostics: [Diagnostic] = []
         var gated = 0
         var proved = 0
         var matched: Set<Int> = []
@@ -154,7 +154,7 @@ package enum Gate {
                     "@Verify on \(promise.name) matched no compiled function (generic, never emitted, or in a type sfverify cannot read)"
                 ))
         }
-        return GateResult(diagnostics: diagnostics, gated: gated, proved: proved)
+        return GateResult(findings: diagnostics, gated: gated, proved: proved)
     }
 
     // MARK: scanning
@@ -198,7 +198,7 @@ package enum Gate {
 
     /// The error for a contract that is not checked: a hand-written `f_requires` / `f_ensures` next to `function`
     /// (`ignoredContracts`), or `function` itself being a peer `@Verify` wrote that Scan could not pair. Nil otherwise.
-    private static func unreadContract(_ function: FunctionReport, shortName: String, files: [String]) -> String? {
+    private static func unreadContract(_ function: FunctionReport, shortName: String, files: [String]) -> Diagnostic? {
         if let message = function.ignoredContractMessage {
             return error(function.location, "\(function.name): contract not read: \(message)")
         }
@@ -215,7 +215,7 @@ package enum Gate {
     }
 
     /// The error of a gated function that may trap or breaks its contract, with its notes.
-    private static func failure(_ function: FunctionReport, shortName: String, files: [String]) -> [String] {
+    private static func failure(_ function: FunctionReport, shortName: String, files: [String]) -> [Diagnostic] {
         let verb = function.status == .mayTrap ? "may trap" : "breaks its contract"
         guard let counterexample = function.counterexample else { return [error(function.location, "\(function.name) \(verb)")] }
         // A place in code a macro wrote (the body `@Verify` rewrites) is no file an editor can open: the function's own.
@@ -232,8 +232,8 @@ package enum Gate {
     /// no position of its own.
     private static func counterexampleNotes(
         _ function: FunctionReport, _ counterexample: ScanCounterexample, shortName: String, files: [String]
-    ) -> [String] {
-        var notes: [String] = []
+    ) -> [Diagnostic] {
+        var notes: [Diagnostic] = []
         let inputs = counterexample.inputs.joined(separator: ", ")
         let returns = counterexample.result.map { ", returns \($0)" } ?? ""
         if let at = BuildCheck.inSource(counterexample.at), let declared = function.location, !sameLocation(at, declared) {
@@ -276,7 +276,7 @@ package enum Gate {
     }
 
     /// The error of an undecided gated function: why, and what to change (U7).
-    private static func undecided(_ function: FunctionReport) -> String {
+    private static func undecided(_ function: FunctionReport) -> Diagnostic {
         let reason =
             function.category == Verifier.unmodelledCategory
             ? "could not be decided: \(function.detail ?? "it depends on results logic does not model")"
@@ -285,28 +285,31 @@ package enum Gate {
     }
 
     /// Notes under an unsupported gated function: the construct, the calls that lead there, the fix (U7).
-    private static func explanation(_ function: FunctionReport) -> [String] {
+    private static func explanation(_ function: FunctionReport) -> [Diagnostic] {
         var notes = function.at.map { [note($0, "Scan does not read this")] } ?? []
         notes += (function.calledFrom ?? []).map { note($0, "called from here") }
         if let hint = function.hint { notes.append(note(function.at ?? function.location, "fix: \(hint)")) }
         return notes
     }
 
-    private static func error(_ location: SourceLocation?, _ message: String) -> String {
-        CompilerDiagnostic.line(location, .error, message, tag: "[sfverify]", fallback: "sfverify")
+    private static func error(_ location: SourceLocation?, _ message: String) -> Diagnostic {
+        CompilerDiagnostic.diagnostic(location, .error, message, tag: "[sfverify]", fallback: "sfverify")
     }
 
-    private static func note(_ location: SourceLocation?, _ message: String) -> String {
-        CompilerDiagnostic.line(location, .note, message, fallback: "sfverify")
+    private static func note(_ location: SourceLocation?, _ message: String) -> Diagnostic {
+        CompilerDiagnostic.diagnostic(location, .note, message, fallback: "sfverify")
     }
 }
 
 package struct GateResult: Sendable {
-    package var diagnostics: [String]
+    /// What the gate found, in order; `passed` reads only their severities.
+    package var findings: [Diagnostic]
     /// Functions the gate asked for: marked `@Verify`, or carrying a contract (read or not).
     package var gated: Int
     package var proved: Int
-    package var passed: Bool { diagnostics.allSatisfy { !$0.contains(": error:") } }
+    /// The printed lines of `findings`.
+    package var diagnostics: [String] { findings.map(\.text) }
+    package var passed: Bool { !findings.contains { $0.severity == .error } }
 }
 
 extension SFVerify {
@@ -319,10 +322,10 @@ extension SFVerify {
         let contracts = Gate.contractNames(in: compile.files, read: read)
         // A stale marker is an error found without a compiler run (K11): it selects nothing.
         let stale = Gate.staleMarkers(in: compile.files, read: read).map {
-            CompilerDiagnostic.line($0, .error, Gate.markerMessage, tag: "[sfverify]", fallback: "sfverify")
+            CompilerDiagnostic.diagnostic($0, .error, Gate.markerMessage, tag: "[sfverify]", fallback: "sfverify")
         }
         let asked = promises.count + contracts.count
-        if promises.isEmpty && contracts.isEmpty { return GateResult(diagnostics: stale, gated: 0, proved: 0) }
+        if promises.isEmpty && contracts.isEmpty { return GateResult(findings: stale, gated: 0, proved: 0) }
         var narrowed = options
         narrowed.only = Array(Set(promises.map(\.name)).union(contracts)).sorted()
         // The gate fails closed on a compiler the reader was not validated against; there is no override (K2).
@@ -333,22 +336,23 @@ extension SFVerify {
             refusal = "sfverify: error: [sfverify] could not run the Swift compiler: \(error)"
         }
         if let refusal {
-            return GateResult(diagnostics: stale + [refusal], gated: asked, proved: 0)
+            return GateResult(findings: stale + [Diagnostic(severity: .error, text: refusal)], gated: asked, proved: 0)
         }
         do {
             let report = try run(compile, narrowed)
             var result = Gate.check(report, promises: promises, files: compile.files)
-            result.diagnostics = stale + result.diagnostics
+            result.findings = stale + result.findings
             return result
         } catch {
             let reason = "\(error)"
+            // The compiler's own error lines, read from its output, so the editor shows them where they are.
             let lines = reason.split(separator: "\n").map { String($0).replacingOccurrences(of: "COMPILER FAILED: ", with: "") }
                 .filter { $0.contains(": error:") }
+            let stopped =
+                "sfverify: error: [sfverify] could not compile \(compile.moduleName) to SIL, so nothing could be proved"
+                + (lines.isEmpty ? ": \(reason.prefix(300))" : "")
             return GateResult(
-                diagnostics: stale + lines + [
-                    "sfverify: error: [sfverify] could not compile \(compile.moduleName) to SIL, so nothing could be proved"
-                        + (lines.isEmpty ? ": \(reason.prefix(300))" : "")
-                ],
+                findings: stale + (lines + [stopped]).map { Diagnostic(severity: .error, text: $0) },
                 gated: asked, proved: 0
             )
         }

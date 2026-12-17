@@ -30,12 +30,12 @@ package struct Promise: Sendable, Equatable {
 /// - Proved: nothing is shown.
 package enum BuildCheck {
     /// `@Verify` functions in `files`, plus an error for each `// sf:verify` comment, which is no longer read.
-    package static func promises(in files: [String]) -> (promises: [Promise], problems: [String]) {
+    package static func promises(in files: [String]) -> (promises: [Promise], problems: [Diagnostic]) {
         promises(in: files) { try? String(contentsOfFile: $0, encoding: .utf8) }
     }
 
     /// The same, with each file's text from `read` (nil: unreadable).
-    package static func promises(in files: [String], read: (String) -> String?) -> (promises: [Promise], problems: [String]) {
+    package static func promises(in files: [String], read: (String) -> String?) -> (promises: [Promise], problems: [Diagnostic]) {
         let problems = Gate.staleMarkers(in: files, read: read).map { line($0, .error, Gate.markerMessage) }
         var promises: [Promise] = []
         for file in files {
@@ -71,12 +71,12 @@ package enum BuildCheck {
             if index == nil, !ignored.contains(function.name), let spec = unpairedSpec(function) {
                 result.checked += 1
                 result.broken += 1
-                result.diagnostics.append(spec)
+                result.findings.append(spec)
                 continue
             }
             if let message = function.ignoredContractMessage {
                 // A contract the author wrote and Scan does not read: never a kept promise (fail closed).
-                result.diagnostics.append(line(function.location, .error, "\(function.name): contract not read: \(message)"))
+                result.findings.append(line(function.location, .error, "\(function.name): contract not read: \(message)"))
                 if index == nil && !function.hasContract {
                     result.checked += 1
                     result.unproved += 1
@@ -96,7 +96,7 @@ package enum BuildCheck {
             let demanding = strict || walks != nil
             let why = "logic found no compiled function for it (generic, never emitted, or in a type it cannot read)"
             let next = walks != nil ? "; no walk can be linked to it" : untested(walk: promise.walk)
-            result.diagnostics.append(
+            result.findings.append(
                 line(
                     SourceLocation(file: promise.file, line: promise.declarationLine, column: 1), demanding ? .error : .warning,
                     "\(promise.name) is not proved: \(why)\(demanding && walks == nil ? "" : next)"))
@@ -113,18 +113,18 @@ package enum BuildCheck {
         case .safe, .contractHolds:
             result.proved += 1
             if function.assumptions != nil { result.provedAssuming += 1 }
-            result.diagnostics += assumed(function)
+            result.findings += assumed(function)
         case .mayTrap, .contractFails:
             result.broken += 1
-            result.diagnostics += broken(function) + assumed(function)
+            result.findings += broken(function) + assumed(function)
         case .undecided, .unsupported, .internalError:
             result.unproved += 1
-            result.diagnostics.append(unproved(function, demanding: strict, walk: walk, coverage: coverage))
+            result.findings.append(unproved(function, demanding: strict, walk: walk, coverage: coverage))
         }
     }
 
     /// An error at the failing line (or the function, when the failure is in macro-written code), with the input and a replay.
-    private static func broken(_ function: FunctionReport) -> [String] {
+    private static func broken(_ function: FunctionReport) -> [Diagnostic] {
         let verb = function.status == .mayTrap ? "may trap" : "breaks its promise"
         guard let example = function.counterexample else { return [line(function.location, .error, "\(function.name) \(verb)")] }
         let place = inSource(example.at) ?? function.location
@@ -134,7 +134,7 @@ package enum BuildCheck {
     }
 
     /// What a verdict took on trust about calls with no body (`FunctionReport.assumptions`), as one note.
-    private static func assumed(_ function: FunctionReport) -> [String] {
+    private static func assumed(_ function: FunctionReport) -> [Diagnostic] {
         guard let assumptions = function.assumptions else { return [] }
         return [line(function.location, .note, "\(function.name) assumes: \(assumptions.joined(separator: "; "))")]
     }
@@ -146,7 +146,7 @@ package enum BuildCheck {
 
     private static func unproved(
         _ function: FunctionReport, demanding: Bool, walk: String?, coverage: WalkCoverage = WalkCoverage()
-    ) -> String {
+    ) -> Diagnostic {
         var why: String
         switch function.status {
         case .undecided:
@@ -264,7 +264,7 @@ package enum BuildCheck {
     }
 
     /// Scan leaves out every `_requires` / `_ensures` it paired, so one in the report belongs to no function.
-    private static func unpairedSpec(_ function: FunctionReport) -> String? {
+    private static func unpairedSpec(_ function: FunctionReport) -> Diagnostic? {
         let base = function.name.firstIndex(of: "(").map { String(function.name[..<$0]) } ?? function.name
         let last = base.split(separator: ".").last.map(String.init) ?? base
         guard let suffix = ["_requires", "_ensures"].first(where: { last.hasSuffix($0) && last.count > $0.count }) else {
@@ -286,21 +286,9 @@ package enum BuildCheck {
                 + "\(pairing); \(FunctionReport.inPlaceAdvice)")
     }
 
-    private static func line(_ location: SourceLocation?, _ severity: CompilerDiagnostic.Severity, _ message: String) -> String {
-        CompilerDiagnostic.line(location, severity, message, tag: "[SwiftFormal]", fallback: "swiftformal")
+    private static func line(_ location: SourceLocation?, _ severity: CompilerDiagnostic.Severity, _ message: String) -> Diagnostic {
+        CompilerDiagnostic.diagnostic(location, severity, message, tag: "[SwiftFormal]", fallback: "swiftformal")
     }
-}
-
-package struct BuildCheckResult: Sendable {
-    package var diagnostics: [String] = []
-    package var checked = 0
-    package var proved = 0
-    /// Of `proved`: proofs that rest on assumptions about calls with no body (`FunctionReport.assumptions`).
-    package var provedAssuming = 0
-    package var broken = 0
-    /// Not proved by logic: unsupported, undecided, prover error, or not found.
-    package var unproved = 0
-    package var passed: Bool { !diagnostics.contains { $0.contains(": error: ") } }
 }
 
 // MARK: - Finding targets, and skipping unchanged ones

@@ -32,6 +32,9 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Fixed
 
+- `swiftformal check --gate` passes or fails by each diagnostic's severity, not by searching its text for
+  `": error: "`. Before, a note that quoted a compiler error (a replay, an assumption) failed the build, and a
+  reworded error could have passed it.
 - Symbolic proofs: `==`, `<`, `<=` (and so `!=`, `>`, `>=`) and `then(_:else:)` on two `SymbolicInt`s of different
   widths stop with "operands must have the same width", as arithmetic already did. Before, they compared only the
   low bits, so `proveSigned` could prove a false claim such as `Int8(0) == Int16(256)`.
