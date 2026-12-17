@@ -32,14 +32,20 @@ extension CNFBuilder {
 
     public func negate(_ a: BV) -> BV { add(not(a), constant(0, width: a.width), carryIn: trueLit).sum }
 
-    public func truncate(_ a: BV, to width: Int) -> BV { BV(bits: Array(a.bits[0..<width])) }
+    /// The low `width` bits of `a`; `width` must not exceed `a.width`.
+    public func truncate(_ a: BV, to width: Int) -> BV {
+        precondition(width <= a.width, "truncate: \(a.width) bits to \(width)")
+        return BV(bits: Array(a.bits[0..<width]))
+    }
 
     public func zeroExtend(_ a: BV, to width: Int) -> BV {
-        BV(bits: a.bits + Array(repeating: falseLit, count: width - a.width))
+        precondition(width >= a.width, "zeroExtend: \(a.width) bits to \(width)")
+        return BV(bits: a.bits + Array(repeating: falseLit, count: width - a.width))
     }
 
     /// Restoring division. For a zero divisor the outputs are arbitrary; callers guard with their own flag.
     public func unsignedDivide(_ a: BV, _ b: BV) -> (quotient: BV, remainder: BV) {
+        requireSameWidth(a, b)
         let n = a.width
         let divisor = zeroExtend(b, to: n + 1)
         var remainder = constant(0, width: n + 1)
@@ -55,6 +61,7 @@ extension CNFBuilder {
 
     /// Truncating signed division, the remainder takes the dividend's sign (LLVM `sdiv` / `srem`).
     public func signedDivide(_ a: BV, _ b: BV) -> (quotient: BV, remainder: BV) {
+        requireSameWidth(a, b)
         let (signA, signB) = (a.bits[a.width - 1], b.bits[b.width - 1])
         let (q, r) = unsignedDivide(select(signA, negate(a), a), select(signB, negate(b), b))
         return (select(xor(signA, signB), negate(q), q), select(signA, negate(r), r))

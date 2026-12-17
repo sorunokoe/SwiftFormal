@@ -245,7 +245,7 @@ package struct S0Instance: Equatable, Sendable {
 
     /// Result bits plus a literal that is true exactly when the operation is undefined.
     package func encode(_ c: CNFBuilder, _ args: [BV]) -> (values: [BV], undefined: Int32) {
-        precondition(args.count == arity)
+        precondition(args.map(\.width) == operandWidths, "\(builtinName): operands of \(args.map(\.width)) bits")
         let a = args[0]
         let b = arity > 1 ? args[1] : a
         func flag(_ lit: Int32) -> BV { BV(bits: [lit]) }
