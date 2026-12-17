@@ -415,7 +415,7 @@ verdict. Numbers never change, so older references stay valid.
   counts only fewer proofs). Relational results are not in the proof cache: they are decided again on every run.
 - **Status:** by design for now. Spec quality not done: that every `#ensures` branch can be reached, and a walk-level
   mutation check (change one output: the walk must fail). Each needs a solver query per branch or per mutant over every
-  walked function; the vacuity check of `SpecAudit.swift` stays the only one.
+  walked function; `swiftformal check --mutate` (`ContractStrength`) stays the only spec-quality check.
 
 ## 24. `@Verify` reads types from the source only (by design)
 

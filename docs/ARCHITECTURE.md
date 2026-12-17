@@ -20,7 +20,7 @@ Modules, allowed dependencies, how a Scan request flows, and where to add things
 | `SFCheck` | The independent proof checker (`LRATChecker`, `RUPChecker`). The trusted core. |
 | `SFBV` | Fixed-width integers as bits (`BV`) and the circuit builder (`CNFBuilder`). |
 | `SFSemantics` | `S0`: what each `Builtin.*` operation means, as one table used by an interpreter and a circuit encoder. |
-| `SFSIL` | Reads compiler SIL text (`SILParser.swift` and the files it names). Turns a function into a formula (`SILEncoder.swift`; one `FunctionRun` per function in `SILFunctionRun.swift`; `SILRun*.swift` per instruction family). Proves it (`SILVerify.swift`). Also the proof cache, the compiler pin and `SpecAudit`. |
+| `SFSIL` | Reads compiler SIL text (`SILParser.swift` and the files it names). Turns a function into a formula (`SILEncoder.swift`; one `FunctionRun` per function in `SILFunctionRun.swift`; `SILRun*.swift` per instruction family). Proves it (`SILVerify.swift`). Also the proof cache, the compiler pin and the edits of the mutation check (`SILMutation*.swift`). |
 | `SFLLVM` | A second reader, for LLVM IR. No production code uses it yet ([ADR 0008](decisions/0008-sfllvm-status.md)). |
 | `SFVerifyKit` | The Scan driver: runs the compiler, verifies every function, builds the report, runs the gate. |
 | `SFGenKit` | The code behind `sfgen`. |
@@ -116,7 +116,8 @@ Then:
 - Everything after step 5 (caller exclusivity, configuration merging, `sfverify --cross-check`) runs as without the
   cache.
 - Not used by loop proofs or `sfverify --modular`.
-- `CachedVerifier.swift` in `SFSIL` caches one SIL claim outside Scan; only `ProofCacheTests` uses it.
+- `CachedVerifier` (one SIL claim cached outside Scan) and `SpecAudit` (a spec-vacuity oracle) live in the SFSIL
+  tests, not in `SFSIL`: no production code uses them.
 
 ## Recipes
 

@@ -20,7 +20,7 @@ you get: a certificate, a spot-check note, or a crack report with the room numbe
 | The inspector declines to sign what they cannot inspect | `unchecked`, `unsupported`, `undecided` (fail closed, never guess) | the report |
 | Occupancy permit: no permit, no move-in | the **gate**, `swiftformal check --gate` | the `swiftformal` command |
 | Permit on file, reused only if nothing changed | proof cache | `SFSIL/ProofCache` |
-| "Does the code catch a deliberately bad building?" | spec audit (`swiftformal check --mutate`) | `SpecAudit` |
+| "Does the code catch a deliberately bad building?" | mutation check (`swiftformal check --mutate`) | `ContractStrength` |
 | A structural calculation for one beam, by hand | **symbolic proofs** (preview): `proveSigned` on a `SymbolicInt` copy | `SFProve` |
 | The inspector's stated limits | the **trust ledger**: compiler, the domain you described | `docs/TRUST.md` |
 

@@ -1,8 +1,8 @@
 import Foundation
-package import SFBV
+import SFBV
 import SFCNF
-package import SFProve
-import SFSemantics
+import SFProve
+import SFSIL
 
 // A proof cache for the SIL frontend, keyed so that a cached verdict can only be reused when everything that could change
 // the verdict is unchanged. Rule used throughout: if in doubt, put it in the key.

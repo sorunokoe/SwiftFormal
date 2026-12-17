@@ -59,7 +59,8 @@ package final class ProofCache: @unchecked Sendable {
 
     package var statistics: Statistics { lock.lock(); defer { lock.unlock() }; return counters }
 
-    func count(_ update: (inout Statistics) -> Void) { lock.lock(); update(&counters); lock.unlock() }
+    /// Updates the hit and drop counters under the lock.
+    package func count(_ update: (inout Statistics) -> Void) { lock.lock(); update(&counters); lock.unlock() }
 
     package func fileURL(forKey key: String) -> URL {
         directory.appendingPathComponent(key.replacingOccurrences(of: ":", with: "-") + ".json")
