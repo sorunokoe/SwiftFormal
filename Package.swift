@@ -28,12 +28,6 @@ let package = Package(
         // `swiftformal doctor` and `swiftformal lsp`.
         .executable(name: "swiftformal", targets: ["SwiftFormalCLI"]),
     ],
-    // `Generator` (on by default) builds swift-syntax for `sfgen`. Contributors' lanes that do not need sfgen pass
-    // `--disable-default-traits`: a cold debug build then skips swift-syntax (92.8 s to 31.0 s of CPU, measured).
-    traits: [
-        .trait(name: "Generator", description: "Build sfgen's source reader with swift-syntax"),
-        .default(enabledTraits: ["Generator"]),
-    ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "600.0.0"..<"700.0.0")
     ],
@@ -77,16 +71,9 @@ let package = Package(
         ),
         .executableTarget(name: "sfverify", dependencies: ["SFVerifyKit"], swiftSettings: strictSettings),
         .executableTarget(name: "SwiftFormalCLI", dependencies: ["SFVerifyKit"], swiftSettings: strictSettings),
-        .target(
-            name: "SFGenKit",
-            dependencies: [
-                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Generator"])),
-                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Generator"])),
-            ],
-            swiftSettings: strictSettings
-        ),
+        .target(name: "SFGenKit", swiftSettings: strictSettings),
         .executableTarget(name: "sfgen", dependencies: ["SFGenKit"], swiftSettings: strictSettings),
-        .testTarget(name: "SFGenKitTests", dependencies: ["SFGenKit", "SFTestSupport"]),
+        .testTarget(name: "SFGenKitTests", dependencies: ["SFGenKit"]),
         // Test tags (`.slow`, `.oracle`) shared by the test targets below. See docs/decisions/0004-test-lanes.md.
         .target(name: "SFTestSupport", path: "Tests/Support"),
         .testTarget(name: "SFSATTests", dependencies: ["SFCNF", "SFSAT", "SFCheck", "SFBV", "SFProve", "SFTestSupport"]),

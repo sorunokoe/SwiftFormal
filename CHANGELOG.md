@@ -8,6 +8,9 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 - `archive/` (the research, prototypes and experiments before 0.1, 140 files) left the repository. It stays at the
   [0.1.1 tag](https://github.com/sorunokoe/SwiftFormal/tree/0.1.1/archive), and the docs link there.
+- `sfgen generate` and `sfgen prune` (the maintainers' tool that wrote a walk for every `Rule` of one app) and the
+  `Generator` package trait that built them. `sfgen symbols` and `sfgen domains` stay
+  ([Generate guide](docs/guides/generate.md)); write `Prove(it:over:)` walks over the generated domains instead.
 
 ### Changed
 

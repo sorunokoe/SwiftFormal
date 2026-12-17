@@ -38,8 +38,6 @@ jobs:
       # The tests build with the same flag, so the lane reuses this build instead of rebuilding without it.
       - run: swift build --build-tests -Xswiftc -warnings-as-errors
       - run: Scripts/test-lane.sh fast -Xswiftc -warnings-as-errors
-      # The package without the `Generator` trait (no swift-syntax), as `Scripts/test-lane.sh slow-dev` builds it.
-      - run: swift build --disable-default-traits --scratch-path .build/notraits -Xswiftc -warnings-as-errors
       - run: Scripts/check-test-inventory.sh
       - run: python3 Scripts/check-layering.py
       - run: python3 Scripts/check-sandboxes.py

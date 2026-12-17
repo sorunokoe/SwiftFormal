@@ -277,23 +277,11 @@ swiftformal strings --help
 sfgen (no arguments)
   exit 2
   stdout '' sha=e3b0c44298fc
-  stderr 'usage: sfgen symbols|generate|prune|domains ...' sha=f28166b91ba7
+  stderr 'usage: sfgen symbols|domains ...' sha=fbce8b434994
 sfgen frobnicate
   exit 2
   stdout '' sha=e3b0c44298fc
   stderr 'unknown command frobnicate' sha=5c9e30fa9f57
-sfgen generate
-  exit 2
-  stdout '' sha=e3b0c44298fc
-  stderr 'missing --out' sha=4a3ce2f1eb9a
-sfgen prune
-  exit 2
-  stdout '' sha=e3b0c44298fc
-  stderr 'missing --generated' sha=934b7ef3c539
-sfgen prune --generated Examples/does-not-exist.swift
-  exit 2
-  stdout '' sha=e3b0c44298fc
-  stderr 'cannot read Examples/does-not-exist.swift' sha=080349d7524f
 sfgen domains
   exit 2
   stdout '' sha=e3b0c44298fc

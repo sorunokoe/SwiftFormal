@@ -90,9 +90,6 @@ CASES = [
     ("swiftformal", ["strings", "--help"]),
     ("sfgen", []),
     ("sfgen", ["frobnicate"]),
-    ("sfgen", ["generate"]),
-    ("sfgen", ["prune"]),
-    ("sfgen", ["prune", "--generated", MISSING]),
     ("sfgen", ["domains"]),
     ("sfgen", ["domains", "--symbols", MISSING, "--out", MISSING]),
 ]

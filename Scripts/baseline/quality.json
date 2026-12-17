@@ -1,26 +1,26 @@
 {
   "_note": "Ratchets (PC-5). Numbers may stay or improve. Update with `python3 Scripts/check-ratchet.py --update` in the same change that improves them.",
   "lower_is_better": {
-    "swiftlint_baseline_findings": 309,
+    "swiftlint_baseline_findings": 271,
     "try_bang_in_sources": 0,
     "unsafe_mentions_in_sources": 0,
     "todo_markers": 0
   },
   "swiftlint_baseline_by_rule": {
-    "cyclomatic_complexity": 37,
+    "cyclomatic_complexity": 32,
     "discouraged_optional_boolean": 11,
     "empty_count": 2,
-    "file_length": 14,
+    "file_length": 13,
     "for_where": 2,
     "force_unwrapping": 33,
-    "function_body_length": 27,
-    "function_parameter_count": 6,
+    "function_body_length": 25,
+    "function_parameter_count": 5,
     "implicit_optional_initialization": 2,
     "large_tuple": 26,
-    "missing_docs": 114,
+    "missing_docs": 87,
     "nesting": 2,
     "optional_data_string_conversion": 20,
-    "type_body_length": 11,
+    "type_body_length": 9,
     "type_name": 2
   },
   "trusted_growth_limit_percent": 10,
@@ -45,7 +45,6 @@
     "SwiftFormalTesting": 70.3
   },
   "strict_memory_safety_by_file": {
-    "Sources/SFGenKit/DomainBuilder.swift": 1,
     "Sources/SFSIL/ScanToolImages.swift": 6,
     "Sources/SFVerifyKit/Demangle.swift": 11,
     "Sources/SFVerifyKit/TrustedFiles.swift": 5,
