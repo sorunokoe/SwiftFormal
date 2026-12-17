@@ -31,7 +31,7 @@ import Testing
         try Self.walk.write(toFile: saved, atomically: true, encoding: .utf8)
         let read = Check.readEventStream(Self.stream(attachment: saved))
         #expect(read.records.map(\.subject) == ["Speed -> label"])
-        #expect(read.records.first?.verdict == "proved")
+        #expect(read.records.first?.verdict == .proved)
         #expect(read.knownIssues == ["ShippingTests.swift:12"], "a warning that is not known is not a known issue")
     }
 

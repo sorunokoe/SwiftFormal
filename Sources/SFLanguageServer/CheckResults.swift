@@ -65,14 +65,14 @@ extension CheckResults.Entry {
     /// names it reported and proved its promises. A walk over the whole type proves no member (app study round 7), so it
     /// neither counts nor, when it fails, undoes the proof of a walk that names the function.
     private var walksProved: Bool {
-        func proved(_ walk: CheckEntry.WalkResult) -> Bool { !walk.records.isEmpty && walk.records.allSatisfy { $0.verdict == "proved" } }
+        func proved(_ walk: CheckEntry.WalkResult) -> Bool { !walk.records.isEmpty && walk.records.allSatisfy { $0.verdict == .proved } }
         let named = walks.filter { $0.wholeType != true }
         return !named.isEmpty && named.allSatisfy(proved)
     }
 
     /// A walk over the function's whole type failed and no test marks it as a known issue: what fails the CLI's run.
     package var typeWalkFailedUnmarked: Bool {
-        walks.contains { $0.wholeType == true && !$0.knownIssue && $0.records.contains { $0.verdict == "failed" } }
+        walks.contains { $0.wholeType == true && !$0.knownIssue && $0.records.contains { $0.verdict == .failed } }
     }
 
     /// True when the walks' outcome decides the verdict, so a change to the tests can change it. Only a contract logic

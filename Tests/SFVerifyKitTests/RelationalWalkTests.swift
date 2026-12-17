@@ -148,19 +148,19 @@ import Testing
     @Test func aProofMakesABoundedWalkProvedForEveryInput() throws {
         let record = try Self.record(properties: [Row("total", "bounded", Self.sample), Row("injective", "bounded", Self.sample)])
         let proved = Check.applyingRelational([Self.result(.proved)], to: [record])[0]
-        #expect(proved.properties[1].verdict == "proved" && proved.properties[1].logic == "proved")
+        #expect(proved.properties[1].verdict == .proved && proved.properties[1].logic == .proved)
         #expect(proved.properties[1].detail == "for every input, by logic, assuming text of a key")
         // Logic proved the rule returns normally for every input before the claim: that is `total`.
-        #expect(proved.properties[0].verdict == "proved" && proved.properties[0].logic == "proved")
-        #expect(proved.verdict == "proved")
+        #expect(proved.properties[0].verdict == .proved && proved.properties[0].logic == .proved)
+        #expect(proved.verdict == .proved)
         let other = try Self.record(properties: [Row("injective", "bounded", Self.sample), Row("not empty", "bounded", Self.sample)])
-        #expect(Check.applyingRelational([Self.result(.proved)], to: [other])[0].verdict == "bounded")
+        #expect(Check.applyingRelational([Self.result(.proved)], to: [other])[0].verdict == .bounded)
     }
 
     @Test func aCounterexampleFailsOnlyAWalkOverASample() throws {
         let sampled = try Self.record(properties: [Row("injective", "bounded", Self.sample)])
         let failed = Check.applyingRelational([Self.result(.refuted)], to: [sampled])[0]
-        #expect(failed.verdict == "failed" && failed.properties[0].logic == "refuted")
+        #expect(failed.verdict == .failed && failed.properties[0].logic == .refuted)
         #expect(failed.properties[0].input == "a = 1, b = 2")
         #expect(failed.properties[0].detail == "both give 3 (found by logic, outside the walked inputs)")
         // A range too big to walk states a precondition; a complete domain is the walk's claim; a rule over `Seat?`
@@ -170,23 +170,23 @@ import Testing
         ]
         )
         let complete = try Self.record(complete: true, properties: [Row("injective", "proved", nil)])
-        for record in [range, complete] { #expect(Check.applyingRelational([Self.result(.refuted)], to: [record])[0].verdict != "failed") }
+        for record in [range, complete] { #expect(Check.applyingRelational([Self.result(.refuted)], to: [record])[0].verdict != .failed) }
         let optional = Self.result(.refuted, inputType: "Swift.Optional<M.Seat>")
-        #expect(Check.applyingRelational([optional], to: [sampled])[0].verdict == "bounded")
-        #expect(Check.applyingRelational([Self.result(.refuted, inputType: "M.Seat")], to: [sampled])[0].verdict == "failed")
+        #expect(Check.applyingRelational([optional], to: [sampled])[0].verdict == .bounded)
+        #expect(Check.applyingRelational([Self.result(.refuted, inputType: "M.Seat")], to: [sampled])[0].verdict == .failed)
     }
 
     @Test func theWalksFailureUnknownsAndConflictsStand() throws {
         let failed = try Self.record(properties: [Row("injective", "failed", "both give 1")])
         let kept = Check.applyingRelational([Self.result(.proved)], to: [failed])[0]
-        #expect(kept.verdict == "failed" && kept.properties[0].logic == nil && kept.properties[0].detail == "both give 1")
+        #expect(kept.verdict == .failed && kept.properties[0].logic == nil && kept.properties[0].detail == "both give 1")
         let sampled = try Self.record(properties: [Row("injective", "bounded", Self.sample)])
         #expect(Check.applyingRelational([Self.result(.unknown)], to: [sampled])[0].properties[0].logic == nil)
         let conflict = Check.applyingRelational([Self.result(.proved), Self.result(.refuted)], to: [sampled])[0]
-        #expect(conflict.verdict == "bounded" && conflict.properties[0].logic == nil)
+        #expect(conflict.verdict == .bounded && conflict.properties[0].logic == nil)
         // Two properties of one name in one walk: which one the claim is about is not known.
         let twice = try Self.record(properties: [Row("injective", "bounded", Self.sample), Row("injective", "bounded", Self.sample)])
-        #expect(Check.applyingRelational([Self.result(.proved)], to: [twice])[0].verdict == "bounded")
+        #expect(Check.applyingRelational([Self.result(.proved)], to: [twice])[0].verdict == .bounded)
     }
 
     @Test func spellsOptionalsOneWay() {
@@ -223,12 +223,12 @@ import Testing
         for other in ["M.Row", "N.Seat", "Seat", "Swift.Optional<M.Seat>", "M.Seat?", nil] {
             for verdict in [RelationalResult.Verdict.proved, .refuted] {
                 let after = Check.applyingRelational([Self.result(verdict, inputType: other)], to: [walk])[0]
-                #expect(after.verdict == "bounded" && after.properties.allSatisfy { $0.logic == nil }, "\(other ?? "nil") \(verdict)")
+                #expect(after.verdict == .bounded && after.properties.allSatisfy { $0.logic == nil }, "\(other ?? "nil") \(verdict)")
             }
         }
         // The demangler's `M.Seat?` is Swift's `Swift.Optional<M.Seat>`.
         let optional = try Self.record(properties: [Row("injective", "bounded", Self.sample)], inputType: "Swift.Optional<M.Seat>")
-        #expect(Check.applyingRelational([Self.result(.proved, inputType: "M.Seat?")], to: [optional])[0].verdict == "proved")
+        #expect(Check.applyingRelational([Self.result(.proved, inputType: "M.Seat?")], to: [optional])[0].verdict == .proved)
     }
 
     /// Two test files of one name, a walk at the same line in each: a result is about the one at its path.
@@ -237,14 +237,14 @@ import Testing
         let second = try Self.record(properties: [Row("injective", "bounded", Self.sample)], file: "/p/B/MapperTests.swift", line: 40)
         let proof = Self.result(.proved, file: "/p/A/MapperTests.swift", line: 40)
         let after = Check.applyingRelational([proof], to: [first, second])
-        #expect(after[0].verdict == "proved")
-        #expect(after[1].verdict == "bounded" && after[1].properties[0].logic == nil)
+        #expect(after[0].verdict == .proved)
+        #expect(after[1].verdict == .bounded && after[1].properties[0].logic == nil)
         // A scan that read the rule and did not decide the claim cancels another scan's proof; one with no such
         // function says nothing.
         var undecided = Self.result(.unknown, file: "/p/A/MapperTests.swift", line: 40)
-        #expect(Check.applyingRelational([proof, undecided], to: [first])[0].verdict == "bounded")
-        #expect(Check.applyingRelational([undecided, proof], to: [first])[0].verdict == "bounded")
+        #expect(Check.applyingRelational([proof, undecided], to: [first])[0].verdict == .bounded)
+        #expect(Check.applyingRelational([undecided, proof], to: [first])[0].verdict == .bounded)
         undecided.unresolved = .noMatchingFunction
-        #expect(Check.applyingRelational([proof, undecided], to: [first])[0].verdict == "proved")
+        #expect(Check.applyingRelational([proof, undecided], to: [first])[0].verdict == .proved)
     }
 }

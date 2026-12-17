@@ -292,24 +292,28 @@ extension CheckReport {
         }
         var out: [String] = []
         for record in result.records {
-            let mark = record.verdict == "failed" ? (result.knownIssue ? "!" : "✗") : record.verdict == "proved" ? "✓" : "~"
+            let (mark, verdict) =
+                switch record.verdict {
+                case .proved: ("✓", "proved")
+                case .bounded: ("~", "bounded")
+                case .failed: result.knownIssue ? ("!", "broken (known issue)") : ("✗", "BROKEN")
+                }
             let domain = record.domainSize == Int.max ? "more than 2^63" : "\(record.domainSize)"
-            let verdict = record.verdict == "failed" ? (result.knownIssue ? "broken (known issue)" : "BROKEN") : record.verdict
-            let byLogic = record.verdict == "proved" && !record.properties.isEmpty && record.properties.allSatisfy { $0.logic == "proved" }
+            let byLogic = record.verdict == .proved && !record.properties.isEmpty && record.properties.allSatisfy { $0.logic == .proved }
             let inputs =
                 byLogic
                 ? " for every input, by logic"
-                : record.verdict == "proved" && record.evaluated == record.domainSize
+                : record.verdict == .proved && record.evaluated == record.domainSize
                     ? " over its \(domain) inputs (not every input)" : ", \(record.evaluated) of \(domain) inputs"
             out.append("  \(mark) \"\(record.subject)\" (\(result.walk.place)) — \(verdict)\(inputs)")
             out.append("      covers \(functions.count == 1 ? "" : "\(functions.count) functions: ")\(shown)")
-            if result.wholeType == true, record.verdict != "failed" {
+            if result.wholeType == true, record.verdict != .failed {
                 out.append(
                     "      a walk over its whole type proves no member: start the subject with the member it calls (\"Type.member\")")
             }
-            for property in record.properties where property.verdict != "proved" || property.logic != nil {
+            for property in record.properties where property.verdict != .proved || property.logic != nil {
                 let input = property.input.map { " for \($0)" } ?? ""
-                out.append("      \(property.verdict): \(property.name)\(input)\(property.detail.map { " — \($0)" } ?? "")")
+                out.append("      \(property.verdict.rawValue): \(property.name)\(input)\(property.detail.map { " — \($0)" } ?? "")")
             }
         }
         return out

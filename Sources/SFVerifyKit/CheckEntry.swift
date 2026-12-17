@@ -72,8 +72,8 @@ extension CheckEntry {
 
     private func walkOutcome(logicProvedNoTrap: Bool) -> Outcome {
         guard !walks.isEmpty else { return logicProvedNoTrap ? .cannotTrap : .unchecked }
-        func failed(_ walk: WalkResult) -> Bool { walk.records.contains { $0.verdict == "failed" } }
-        func proved(_ walk: WalkResult) -> Bool { !walk.records.isEmpty && walk.records.allSatisfy { $0.verdict == "proved" } }
+        func failed(_ walk: WalkResult) -> Bool { walk.records.contains { $0.verdict == .failed } }
+        func proved(_ walk: WalkResult) -> Bool { !walk.records.isEmpty && walk.records.allSatisfy { $0.verdict == .proved } }
         let named = walks.filter { $0.wholeType != true }
         if named.contains(where: { failed($0) && !$0.knownIssue }) { return .counterexample }
         if named.contains(where: failed) { return named.contains(where: proved) ? .conflict : .knownIssue }
@@ -89,11 +89,11 @@ extension CheckEntry {
 
     /// A walk that names the function found a failing input that no test marks as a known issue.
     var namedWalkFailedUnmarked: Bool {
-        walks.contains { $0.wholeType != true && !$0.knownIssue && $0.records.contains { $0.verdict == "failed" } }
+        walks.contains { $0.wholeType != true && !$0.knownIssue && $0.records.contains { $0.verdict == .failed } }
     }
 
     /// A walk over the whole type found a failing input that no test marks as a known issue.
     var typeWalkFailedUnmarked: Bool {
-        walks.contains { $0.wholeType == true && !$0.knownIssue && $0.records.contains { $0.verdict == "failed" } }
+        walks.contains { $0.wholeType == true && !$0.knownIssue && $0.records.contains { $0.verdict == .failed } }
     }
 }

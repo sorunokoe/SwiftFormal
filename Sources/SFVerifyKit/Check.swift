@@ -330,20 +330,35 @@ public struct CheckPlan: Sendable {
 }
 
 /// One `Prove` result, as written by SwiftFormalTesting when `SWIFTFORMAL_WALK_LOG` is set.
+/// What a walk found, as the walk log writes it. A log line with any other value does not decode, so it can never
+/// count as a pass.
+public enum WalkVerdict: String, Codable, Sendable {
+    /// Every input of a complete domain passed.
+    case proved
+    /// Every input walked passed, but the domain was a sample.
+    case bounded
+    /// An input failed.
+    case failed
+}
+
+/// What logic decided about one walked property for every input.
+public enum LogicDecision: String, Codable, Sendable {
+    case proved
+    case refuted
+}
+
 public struct WalkRecord: Codable, Sendable {
     public struct Property: Codable, Sendable {
         public var name: String
-        /// `proved`, `bounded` or `failed`.
-        public var verdict: String
+        public var verdict: WalkVerdict
         public var checked: Int?
         public var input: String?
         public var detail: String?
-        /// Set by `check` when logic decided the property for every input (`Check.applyingRelational`): `proved` or `refuted`.
-        public var logic: String?
+        /// Set by `check` when logic decided the property for every input (`Check.applyingRelational`).
+        public var logic: LogicDecision?
     }
     public var subject: String
-    /// `proved`, `bounded` or `failed`.
-    public var verdict: String
+    public var verdict: WalkVerdict
     public var evaluated: Int
     public var domainSize: Int
     public var domainComplete: Bool
