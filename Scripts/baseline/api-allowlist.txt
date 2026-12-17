@@ -1,3 +1,14 @@
 # Intended API breaks since the last release tag, one per line: `Module: regex` (extended regex), matched against the digester's line
 # for that module, e.g. `SwiftFormal: func Matches\(_:\) has been removed`. Each needs a reason in a comment above it
 # and a CHANGELOG entry. Empty after each release, because the new tag is the base.
+
+# 0.2.0: the behaviour lock, the partition walk and parallel walks were removed (CHANGELOG, ADR 0010 item 3). All of
+# them had `package` access in 0.1.1, so no user could call them; the digester lists package declarations too.
+SwiftFormal: func runPartition\(_:over:limit:\) has been removed
+SwiftFormal: struct Partition has been removed
+SwiftFormal: struct Parallelism has been removed
+SwiftFormal: func runWalk\(_:_:over:budget:parallelism:properties:assuming:\) has been removed
+SwiftFormalTesting: enum LockOutcome has been removed
+SwiftFormalTesting: struct LockChange has been removed
+SwiftFormalTesting: func checkBehaviorLock\(_:_:over:maxInputs:file:directory:\) has been removed
+SwiftFormalTesting: func expectBehaviorLocked\(_:_:over:maxInputs:file:sourceLocation:\) has been removed

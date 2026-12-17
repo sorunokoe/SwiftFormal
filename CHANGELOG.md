@@ -4,6 +4,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
 ### Removed
 
 - Internal walk helpers that only this repository's tests called: the behaviour lock (`__SFLocks__` files),
@@ -127,6 +129,7 @@ SemVer. The public API is the products `SwiftFormal` and `SwiftFormalTesting`, p
 
 Before 1.0, a minor version (0.1 to 0.2) may break the API. Every break is listed here under **Changed** or **Removed**, with the old name and the new one. A patch version (0.1.0 to 0.1.1) does not break. A fix that makes a tool say less (more `unsupported`) to remove a wrong verdict is a fix, not a break ([ADR 0006](docs/decisions/0006-soundness-policy.md)). Deprecated names stay for one minor version.
 
-[Unreleased]: https://github.com/sorunokoe/SwiftFormal/compare/0.1.1...HEAD
+[Unreleased]: https://github.com/sorunokoe/SwiftFormal/compare/0.2.0...HEAD
+[0.2.0]: https://github.com/sorunokoe/SwiftFormal/compare/0.1.1...0.2.0
 [0.1.1]: https://github.com/sorunokoe/SwiftFormal/compare/0.1.0...0.1.1
 [0.1.0]: https://github.com/sorunokoe/SwiftFormal/releases/tag/0.1.0
