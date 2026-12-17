@@ -398,7 +398,7 @@ whatever its walk says. Two fixes:
 | `swiftformal` | the command: `check`, `doctor`, `lsp`, `strings` |
 
 Validated on 314 real `Rule` types of a real iOS app (the raw data is not public).
-Design and limits: `archive/design/specs/2026-11-05-swiftformal-product-design.md`.
+Design and limits: [product design](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/design/specs/2026-11-05-swiftformal-product-design.md).
 
 ## Migrating from the pre-release names
 

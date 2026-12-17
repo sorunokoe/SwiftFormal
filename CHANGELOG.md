@@ -4,6 +4,11 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+### Removed
+
+- `archive/` (the research, prototypes and experiments before 0.1, 140 files) left the repository. It stays at the
+  [0.1.1 tag](https://github.com/sorunokoe/SwiftFormal/tree/0.1.1/archive), and the docs link there.
+
 ### Changed
 
 - `swiftformal check --gate --tests`: a walk whose subject names only the type (`Prove("Shop", …)`) no longer
@@ -97,7 +102,7 @@ The first public release. License: [Apache-2.0](LICENSE). Three products: `Swift
 - Scan's model of Swift is tested against real runs, not proved correct. Open issues:
   [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md).
 
-Development history before this release: [archive/CHANGELOG-pre-0.1.md](archive/CHANGELOG-pre-0.1.md).
+Development history before this release: [archive/CHANGELOG-pre-0.1.md](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/CHANGELOG-pre-0.1.md).
 
 ## Versioning
 

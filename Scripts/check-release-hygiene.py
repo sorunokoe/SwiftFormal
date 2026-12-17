@@ -6,10 +6,10 @@
 Checks:
   1. Required files exist: LICENSE, CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, CHANGELOG.md, docs/RELEASING.md,
      the issue forms and the pull request template.
-  2. No text file (outside archive/, build folders and .git) contains a home-directory path such as `/Users/<name>/`
+  2. No text file (outside build folders and .git) contains a home-directory path such as `/Users/<name>/`
      or `/home/<name>/`, a private key block, a well-known token prefix, or an email address other than a GitHub no-reply one.
 
-`archive/` is frozen history and is not scanned (docs/decisions/0001-archive-policy.md). It runs in a second or two.
+It runs in a second or two.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIPPED_PARTS = {"archive", ".build", ".git", ".swiftpm", "node_modules", "__pycache__", ".artifacts", "DerivedData"}
+SKIPPED_PARTS = {".build", ".git", ".swiftpm", "node_modules", "__pycache__", ".artifacts", "DerivedData"}
 MAX_BYTES = 2_000_000
 
 REQUIRED = [

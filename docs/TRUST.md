@@ -488,8 +488,8 @@ on:
 ## Where the numbers above come from
 
 Experiment logs and the design notes:
-[pure-Swift verifier design](../archive/design/specs/2026-11-05-pure-swift-verifier-design.md) and
-[product design](../archive/design/specs/2026-11-05-swiftformal-product-design.md). The coverage figure:
-[TRIZ and Swift semantics research note](../archive/research/2026-11-05-triz-and-swift-semantics.md). How-to pages with
+[pure-Swift verifier design](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/design/specs/2026-11-05-pure-swift-verifier-design.md) and
+[product design](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/design/specs/2026-11-05-swiftformal-product-design.md). The coverage figure:
+[TRIZ and Swift semantics research note](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/research/2026-11-05-triz-and-swift-semantics.md). How-to pages with
 the same limits: [Scan](guides/scan.md), [Walk](guides/walk.md), [symbolic proofs](guides/prove.md),
 [gate](guides/gate.md).

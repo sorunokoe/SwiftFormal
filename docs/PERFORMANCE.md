@@ -193,7 +193,7 @@ AppFeature (the app's only target with promises), release binaries, load 12 to 2
 A one-file fast path would win at most 2.5 to 3×, and it is **not sound**. Primary-file SIL is a different
 compilation: 11 of its 80 bodies differ from the whole-module ones. It also lacks other files' bodies, deinits, witness
 tables (3 against 587) and globals, which Scan needs for module-wide facts such as "no deinit runs code". Details:
-`archive/design/plans/2026-11-08-dx-and-speed.md`, section "Phase 3".
+[the DX and speed plan](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/design/plans/2026-11-08-dx-and-speed.md), section "Phase 3".
 
 The four `--scan` modules as four concurrent processes: 28.8 and 26.5 s warm, against 55.5 and 65.8 s one after
 another; identical verdicts on 2,994 functions; 0.25 to 0.69 GB peak memory per module. This now runs in one process

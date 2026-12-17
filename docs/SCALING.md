@@ -16,7 +16,7 @@ Adders, comparisons and branches scale. Multiplication and division do not.
 | The 32-bit version of the same kernel | undecided at 300 000 conflicts (27 s, release); over 34 minutes in a debug-built `sfverify` (the internal engine command) before it was stopped | [gate guide](guides/gate.md) |
 | 32-bit `a &* b == b &* a` (`Examples/Metrics` `mulCommutes32`) | undecided at 20 000 conflicts: 20 930 variables, 70 566 clauses | [PERFORMANCE](PERFORMANCE.md) |
 | A miter with 32-bit division or multiplication | does not finish in minutes, so the soundness zoo uses 5 to 8 bits | [soundness zoo](guides/soundness-zoo.md) |
-| `-O` against `-Onone` equivalence of `Int32` div and rem | 405 s and still unknown before structural hashing; 0.4 s and proved after | [research notes](../archive/research/2026-11-05-triz-and-swift-semantics.md) |
+| `-O` against `-Onone` equivalence of `Int32` div and rem | 405 s and still unknown before structural hashing; 0.4 s and proved after | [research notes](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/research/2026-11-05-triz-and-swift-semantics.md) |
 
 What this means for you:
 
@@ -63,7 +63,7 @@ The six kernels of `Examples/Metrics` compile and verify in about 2 s; 1.5 s of 
 Larger Scan runs: a generated module of 8 192 functions
 ([PERFORMANCE](PERFORMANCE.md#wall-time-benchmarks-reported-never-compared)) and a 20-package app
 ([PERFORMANCE](PERFORMANCE.md#scanning-a-multi-package-app)). Coverage of real packages:
-[research notes](../archive/research/2026-11-05-triz-and-swift-semantics.md) §6g.
+[research notes](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/research/2026-11-05-triz-and-swift-semantics.md) §6g.
 
 ## Not yet measured
 

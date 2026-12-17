@@ -54,7 +54,7 @@ Notes:
 7. SwiftPM builds only the last `--product` given.
 8. `SwiftFormal`, `SwiftFormalTesting`, `SFProve`. Broken symbol links fail.
 9. `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, the issue forms and the pull
-   request template exist. No home-directory path, token or personal email outside `archive/`.
+   request template exist. No home-directory path, token or personal email.
 10. SE-0458: full build with `-strict-memory-safety`; warnings per file of `Sources/` may only fall. Skipped before
     Swift 6.2.
 11. `S0FolderOracleTests`: every builtin on literals through `swift-frontend -emit-sil -Onone`. Folded values equal

@@ -140,7 +140,7 @@ replaced by its promise; `swiftformal check` does not.
 **Not read** (*unsupported*, with the reason, never guessed): calling other closures, opening protocols, other classes,
 `for-in` over other sequences, `@Observable` and `ObservableObject` classes.
 
-Coverage: kernels in [`archive/research/2026-11-05-triz-and-swift-semantics.md`](../../archive/research/2026-11-05-triz-and-swift-semantics.md)
+Coverage: kernels in [`archive/research/2026-11-05-triz-and-swift-semantics.md`](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/research/2026-11-05-triz-and-swift-semantics.md)
 §6g. On a real iOS app (SwiftUI and TCA), about 4 in 10 functions were read, almost all trivial without a promise.
 
 ### Text

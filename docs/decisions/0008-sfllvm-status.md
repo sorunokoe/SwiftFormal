@@ -23,7 +23,7 @@ Facts, checked in Phase 3B:
 ## Decision
 
 2026-11-07: option 1, as an **opt-in** cross-check, `sfverify --cross-check llvm` (item V4 of the
-[Swift internals plan](../../archive/design/plans/2026-11-07-swift-internals.md)). A `safe` would count as cross-checked only
+[Swift internals plan](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/design/plans/2026-11-07-swift-internals.md)). A `safe` would count as cross-checked only
 when `LLVMVerifier.proveEquivalentToSIL` proves the SIL and the LLVM IR encodings of that function equal. The default
 `sfverify` run does not change.
 

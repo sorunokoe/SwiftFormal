@@ -5,7 +5,7 @@
 
 Checked: every `[text](target)` and `[ref]: target` outside code. A target that is a path must exist; a `#anchor` must match a
 heading of the file it points at (GitHub's way of making anchors). Web links (`http`, `https`, `mailto`) are not fetched.
-Not checked: `archive/` (frozen history) and build folders.
+Not checked: build folders.
 Snippets: every ```swift block in README.md must appear, line for line (indentation and blank lines ignored), in a Swift file under Examples/.
 A block that is not code from an example (the install line) is allowed when the line above it is `<!-- not from Examples -->`.
 """
@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIPPED_PARTS = {"archive", ".build", ".git", ".swiftpm", "node_modules", "__pycache__"}
+SKIPPED_PARTS = {".build", ".git", ".swiftpm", "node_modules", "__pycache__"}
 
 FENCE = re.compile(r"^\s*(```|~~~)")
 INLINE_LINK = re.compile(r"(?<!\!)\[(?:[^\]\\]|\\.)*\]\(\s*(<[^>]*>|[^)\s]*)(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)")

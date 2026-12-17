@@ -67,7 +67,7 @@ jobs:
       - run: python3 Scripts/check-links.py
       - run: python3 Scripts/check-readme-install.py
 
-  # The community files exist, and no private path, token or personal email is checked in outside archive/ (Task 10.3).
+  # The community files exist, and no private path, token or personal email is checked in (Task 10.3).
   hygiene:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
