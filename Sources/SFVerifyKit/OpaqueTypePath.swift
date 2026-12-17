@@ -19,7 +19,7 @@ struct OpaqueTypePath {
             starts.append((isSelf ? "self" : Verifier.parameterName(index, info: info, labels: info.argumentLabels), type))
         }
         starts.append(("result", info.resultType))
-        var search = OpaqueTypePath(target: target, module: module)
+        var search = Self(target: target, module: module)
         for start in starts {
             if let found = search.path(start.path, start.type, depth: 0) { return found }
         }

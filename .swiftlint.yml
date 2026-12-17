@@ -34,22 +34,85 @@ disabled_rules:
   - multiple_closures_with_trailing_closure
 
 opt_in_rules:
+  # Safety: a trap or an unchecked cast is a crash in the user's process.
   - force_unwrapping
   - force_cast
   - force_try
   - implicitly_unwrapped_optional
-  - missing_docs
-  - redundant_nil_coalescing
-  - empty_count
-  - first_where
-  - contains_over_first_not_nil
-  - discouraged_optional_boolean
+  - unowned_variable_capture
+  - unhandled_throwing_task
+  - discouraged_assert
+  - fallthrough
   - fatal_error_message
   - overridden_super_call
   - override_in_extension
+  - untyped_error_in_catch
+  # Documentation: every declaration a module shows its users says what it is.
+  - missing_docs
+  - local_doc_comment
+  # Types say what they mean: no optional Bool, no `.none` case that shadows Optional's, one way to match an optional.
+  - discouraged_optional_boolean
+  - discouraged_none_name
+  - optional_enum_case_matching
+  - lower_acl_than_parent
   - private_over_fileprivate
+  - convenience_type
+  - non_overridable_class_declaration
+  - static_operator
+  - comma_inheritance
+  - modifier_order
+  # Say it once, say it plainly.
+  - redundant_nil_coalescing
+  - redundant_type_annotation
+  - redundant_self
+  - empty_count
+  - empty_string
+  - empty_collection_literal
+  - first_where
+  - last_where
+  - contains_over_first_not_nil
+  - contains_over_filter_count
+  - contains_over_filter_is_empty
+  - contains_over_range_nil_comparison
+  - flatmap_over_map_reduce
+  - joined_default_parameter
   - sorted_first_last
   - reduce_into
+  - prefer_zero_over_explicit_init
+  - prefer_self_type_over_type_of_self
+  - prefer_self_in_static_references
+  - prefer_key_path
+  - prefer_condition_list
+  - toggle_bool
+  - yoda_condition
+  - direct_return
+  - shorthand_optional_binding
+  - shorthand_argument
+  - self_binding
+  - explicit_init
+  - identical_operands
+  - unneeded_escaping
+  - unneeded_throws_rethrows
+  - unneeded_parentheses_in_closure_argument
+  - return_value_from_void_function
+  - superfluous_else
+  - no_empty_block
+  - unused_parameter
+  - unavailable_function
+  - async_without_await
+  - legacy_objc_type
+  - anonymous_argument_in_multiline_closure
+  - closure_body_length
+
+cyclomatic_complexity: {warning: 10, error: 20}
+function_body_length: {warning: 40, error: 100}
+type_body_length: {warning: 250, error: 350}
+file_length: {warning: 400, error: 1000}
+closure_body_length: {warning: 30, error: 100}
+no_empty_block:
+  disabled_block_types: [closure_blocks]
+unused_parameter:
+  severity: warning
 
 # Analyzer rules need a compiler log, so `swiftlint lint` skips them. Run on demand:
 #   swift build -v > .build/build.log && swiftlint analyze --compiler-log-path .build/build.log
@@ -60,7 +123,40 @@ analyzer_rules:
 missing_docs:
   warning: [open, public, package]
 
+# The type-driven rules. Each one has a file under Scripts/lint-fixtures that must trip it
+# (Scripts/check-lint-fixtures.py, run by the safety net). Lookaheads use [^\n]*, never .*, so that a comment further
+# down the file cannot exempt an earlier line.
 custom_rules:
+  no_string_verdicts:
+    regex: '\b(verdict|logic|status|outcome)\s*[!=]=\s*"'
+    included: 'Sources/'
+    message: "Verdicts are enums. Compare with a case, never with a string."
+    severity: error
+  no_logic_on_rendered_text:
+    regex: '\.contains\(\s*"[^"\n]*error:(?![^\n]*//\s*compiler output:)'
+    included: 'Sources/'
+    message: "Decide from Diagnostic.severity, never from the rendered text (a compiler's own output is read with a `// compiler output:` comment)."
+    severity: error
+  no_assert_in_sources:
+    regex: '\bassert\('
+    included: 'Sources/'
+    message: "An invariant that matters must survive -O: use precondition, or a type that makes the bad case impossible."
+    severity: error
+  justified_default_in_engines:
+    regex: '^\s*default:(?![^\n]*//\s*open set:)'
+    included: 'Sources/(SFSIL|SFSemantics|SFBV|SFCheck|SFVerifyKit)/'
+    message: "Switch exhaustively. A default is allowed only over an open set (String, Int), with `// open set: <why>`."
+    severity: error
+  justified_try_optional:
+    regex: 'try\?(?![^\n]*//\s*miss:)'
+    included: 'Sources/(SFSIL|SFSemantics|SFBV|SFCheck|SFProve|SFVerifyKit)/'
+    message: "Say what the nil means: `// miss: <why>`, or propagate the error."
+    severity: warning
+  no_unsupported_prefix_parsing:
+    regex: '"UNSUPPORTED: "'
+    included: 'Sources/SFVerifyKit/'
+    message: "Errors are typed: read the error's case, not its text."
+    severity: error
   no_print_in_library:
     regex: '\bprint\('
     included: 'Sources/(SwiftFormal|SFBV|SFCNF|SFSAT|SFCheck|SFProve)/'

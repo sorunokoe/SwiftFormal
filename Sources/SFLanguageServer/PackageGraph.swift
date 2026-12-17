@@ -18,7 +18,7 @@ package struct PackageManifest: Equatable, Sendable {
     package var targets: [Target]
 
     /// Reads `swift package dump-package` output for the package in `root`.
-    package static func parse(_ data: Data, root: String) throws -> PackageManifest {
+    package static func parse(_ data: Data, root: String) throws -> Self {
         let json = try JSONDecoder().decode(JSONValue.self, from: data)
         var local: [String] = []
         var remote = false
@@ -36,7 +36,7 @@ package struct PackageManifest: Equatable, Sendable {
             let relative = target["path"].string ?? "\(folder)/\(name)"
             return Target(name: name, path: Paths.standard(relative.hasPrefix("/") ? relative : root + "/" + relative), type: type)
         }
-        return PackageManifest(root: Paths.standard(root), localDependencies: local, hasRemoteDependencies: remote, targets: targets)
+        return Self(root: Paths.standard(root), localDependencies: local, hasRemoteDependencies: remote, targets: targets)
     }
 
     /// The target whose folder holds `file` (the deepest one), skipping tests unless `tests`.

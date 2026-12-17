@@ -39,7 +39,7 @@ package enum DeinitAssumption {
 
 extension TypeContext {
     /// Whether some deinit of the read modules calls code or can trap.
-    var deinitsMayRunCode: Bool { codeRunningDeinits != [] }
+    var deinitsMayRunCode: Bool { codeRunningDeinits?.isEmpty != true }  // nil: not known, so they may
 
     /// Whether a value that may hold the last reference to an object of any class may be destroyed: when no deinit of
     /// the read modules runs code, or, with `OpaqueCallMode.all`, assuming each one that does cannot trap (noted).

@@ -84,7 +84,7 @@ extension WalkIssue {
             return
         }
         let unexpected = findings.failingInputs.filter { input in input.map { !listed.contains($0) } ?? true }
-        let expected = findings.failingInputs.compactMap { $0 }.filter(listed.contains)
+        let expected = findings.failingInputs.compactMap(\.self).filter(listed.contains)
         // When only other inputs failed, nothing says the named ones still fail (the walk may have stopped first).
         if !expected.isEmpty {
             withKnownIssue(knownIssue.comment, sourceLocation: sourceLocation) {

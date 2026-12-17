@@ -205,10 +205,43 @@ extension Prove where Input: Finite {
 enum WalkLog {
     static let variable = "SWIFTFORMAL_WALK_LOG"
 
+    /// A verdict as a line writes it. Read back, a word this version does not write (from an older or newer child
+    /// process) is kept as `other` and counts as a failure: a line read back is never more of a proof than it says.
+    enum Verdict: Codable, Equatable {
+        case proved, bounded, failed
+        case other(String)
+
+        init(from decoder: any Decoder) throws {
+            let text = try decoder.singleValueContainer().decode(String.self)
+            self =
+                switch text {
+                case "proved": .proved
+                case "bounded": .bounded
+                case "failed": .failed
+                default: .other(text)
+                }
+        }
+
+        func encode(to encoder: any Encoder) throws {
+            var container = encoder.singleValueContainer()
+            try container.encode(text)
+        }
+
+        /// The word in the JSON line.
+        var text: String {
+            switch self {
+            case .proved: "proved"
+            case .bounded: "bounded"
+            case .failed: "failed"
+            case .other(let text): text
+            }
+        }
+    }
+
     /// One property of a line: `proved`, `bounded` or `failed`, with the counterexample's input and detail.
     struct Property: Codable {
         var name: String
-        var verdict: String
+        var verdict: Verdict
         var checked: Int?
         var input: String?
         var detail: String?
@@ -217,7 +250,7 @@ enum WalkLog {
     /// One walk's line, as `swiftformal check` reads it (`WalkRecord`).
     struct Line: Codable {
         var subject: String
-        var verdict: String
+        var verdict: Verdict
         var evaluated: Int
         var domainSize: Int
         var domainComplete: Bool
@@ -261,13 +294,13 @@ enum WalkLog {
     static func record(for report: Report, inputType: String?, at location: SourceLocation) -> Line {
         let properties = report.results.map { result -> Property in
             switch result.verdict {
-            case .proved(let checked): Property(name: result.name, verdict: "proved", checked: checked)
-            case .bounded(let checked, let reason): Property(name: result.name, verdict: "bounded", checked: checked, detail: reason)
+            case .proved(let checked): Property(name: result.name, verdict: .proved, checked: checked)
+            case .bounded(let checked, let reason): Property(name: result.name, verdict: .bounded, checked: checked, detail: reason)
             case .counterexample(let example):
-                Property(name: result.name, verdict: "failed", input: example.input, detail: example.detail)
+                Property(name: result.name, verdict: .failed, input: example.input, detail: example.detail)
             }
         }
-        let verdict = report.isProved ? "proved" : report.hasNoCounterexample ? "bounded" : "failed"
+        let verdict: Verdict = report.isProved ? .proved : report.hasNoCounterexample ? .bounded : .failed
         var line = Line(
             subject: report.subject, verdict: verdict, evaluated: report.evaluated, domainSize: report.domainSize,
             domainComplete: report.domainComplete, properties: properties, file: "", line: 0, test: nil, inputType: inputType)

@@ -45,9 +45,9 @@ package final class MulAbstraction {
     /// builder (for example by a SIL or LLVM encoder) into this abstraction. No-op in `.exact` mode.
     package func install() {
         guard mode == .abstract else { return }
-        cnf.mulHook = { [unowned self] a, b in self.mul(a, b) }
-        cnf.unsignedMulOverflowHook = { [unowned self] a, b in self.unsignedMulOverflows(a, b) }
-        cnf.signedMulOverflowHook = { [unowned self] a, b in self.signedMulOverflows(a, b) }
+        cnf.mulHook = { [unowned self] a, b in mul(a, b) }
+        cnf.unsignedMulOverflowHook = { [unowned self] a, b in unsignedMulOverflows(a, b) }
+        cnf.signedMulOverflowHook = { [unowned self] a, b in signedMulOverflows(a, b) }
     }
 
     /// Runs `body` with the builder's multiplier hooks off, so internal exact circuits are really exact.
@@ -227,7 +227,7 @@ package final class MulAbstraction {
                         (cnf.sub(v.other, u.other).difference, false),
                     ]
                     for (n, (combined, isSum)) in sums.enumerated() {
-                        if n == 2 && i == j { continue }
+                        if n == 2, i == j { continue }
                         let key =
                             a.bits.lexicographicallyPrecedes(combined.bits)
                             ? Key(x: a.bits, y: combined.bits) : Key(x: combined.bits, y: a.bits)

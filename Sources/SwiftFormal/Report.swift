@@ -15,7 +15,7 @@ public struct Budget: Sendable {
     }
 
     /// One million evaluations and a fixed seed.
-    public static let `default` = Budget()
+    public static let `default` = Self()
 }
 
 /// The result for one property. A `proved` verdict means every input of a complete domain was checked.
@@ -96,10 +96,10 @@ public struct Report: Sendable, CustomStringConvertible {
     }
 
     /// Every property is proved over a complete domain.
-    public var isProved: Bool { results.allSatisfy { $0.verdict.isProved } }
+    public var isProved: Bool { results.allSatisfy(\.verdict.isProved) }
 
     /// No property has a counterexample. Bounded results still count as passing here.
-    public var hasNoCounterexample: Bool { !results.contains { $0.verdict.isCounterexample } }
+    public var hasNoCounterexample: Bool { !results.contains(where: \.verdict.isCounterexample) }
 
     /// Every failed property with its counterexample.
     public var counterexamples: [(property: String, counterexample: Counterexample)] {

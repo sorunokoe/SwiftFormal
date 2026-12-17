@@ -17,7 +17,7 @@ package struct IgnoredInstruction: Sendable, Equatable {
     package let reason: String
 
     /// Every ignored instruction.
-    package static let reviewed: [IgnoredInstruction] = [
+    package static let reviewed: [Self] = [
         .init(match: .prefix("debug_value "), reason: "debug info: names a value for the debugger"),
         .init(match: .line("debug_step"), reason: "debug info: a stepping point for the debugger"),
         .init(match: .prefix("dealloc_stack "), reason: "frees a stack slot; its contents are never read again"),

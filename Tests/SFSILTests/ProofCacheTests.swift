@@ -52,7 +52,7 @@ private enum CacheFixture {
     ) throws -> String {
         let fingerprint = try fingerprint ?? CompilerFingerprint.current(optimization: optimization)
         return try ProofCache.key(
-            symbol: try symbol ?? CacheFixture.symbol("clamp", module), in: module, claimID: claimID,
+            symbol: try symbol ?? Self.symbol("clamp", module), in: module, claimID: claimID,
             fingerprint: fingerprint, inputSignedBits: inputSignedBits, conflictBudget: conflictBudget,
             requires: requires, ensures: ensures)
     }
@@ -648,7 +648,7 @@ private final class Atomic: @unchecked Sendable {
             var previous: Character? = nil
             for ch in raw {
                 if ch == "\"" { quoted.toggle() }
-                if !quoted && ch == "/" && previous == "/" {
+                if !quoted, ch == "/", previous == "/" {
                     out.removeLast()
                     break
                 }
@@ -664,7 +664,7 @@ private final class Atomic: @unchecked Sendable {
         var collected: [String] = []
         var inside = false
         for line in normalize(sil) {
-            if line.hasPrefix("sil ") && line.contains(" @\(symbol) ") { inside = true }
+            if line.hasPrefix("sil "), line.contains(" @\(symbol) ") { inside = true }
             if inside {
                 collected.append(line)
                 if line == "}" { break }

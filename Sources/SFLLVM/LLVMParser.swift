@@ -47,7 +47,7 @@ func lex(_ line: String) -> [Token] {
         i += 1  // opening quote
         var text = ""
         while i < chars.count, chars[i] != "\"" {
-            if chars[i] == "\\" && i + 1 < chars.count {
+            if chars[i] == "\\", i + 1 < chars.count {
                 text.append(chars[i])
                 i += 1
             }
@@ -106,11 +106,11 @@ indirect enum LType: Equatable, Sendable {
     case void
     case ptr
     /// `{ a, b }`: fields at their natural alignment.
-    case tuple([LType])
+    case tuple([Self])
     /// `<{ a, b }>`: fields without padding between them (Swift prints its own types this way).
-    case packed([LType])
+    case packed([Self])
     /// `[n x T]`.
-    case array(Int, LType)
+    case array(Int, Self)
     case named(String)
     case other(String)
 
@@ -551,19 +551,19 @@ private func skipHeaderPrefix(_ cursor: inout Cursor, symbol: String) throws -> 
     var range: RangeAttribute?
     while true {
         switch cursor.peek() {
-        case .word(let w)? where w == "range":
+        case .word(let w) where w == "range":
             cursor.index += 1
             range = try cursor.rangeAttribute()
-        case .word(let w)? where w == "dereferenceable" || w == "align":
+        case .word(let w) where w == "dereferenceable" || w == "align":
             cursor.index += 1
             if cursor.eat("(") { try cursor.skipBalanced(open: "(", close: ")") } else if case .int? = cursor.peek() { cursor.index += 1 }
-        case .word(let w)? where headerPrefixWords.contains(w):
+        case .word(let w) where headerPrefixWords.contains(w):
             cursor.index += 1
-        case .word(let w)? where w == "void" || w == "ptr" || (w.hasPrefix("i") && Int(w.dropFirst()) != nil):
+        case .word(let w) where w == "void" || w == "ptr" || (w.hasPrefix("i") && Int(w.dropFirst()) != nil):
             return range
-        case .punct("{")?, .punct("<")?, .local?:
+        case .punct("{"), .punct("<"), .local:
             return range
-        case .word(let w)?:
+        case .word(let w):
             throw LLVMError.unsupported("'\(w)' in the definition of \(symbol)")
         default:
             throw LLVMError.invalid("definition of \(symbol) without a result type")

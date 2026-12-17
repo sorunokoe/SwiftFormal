@@ -106,10 +106,10 @@ package enum StdlibSummary: Sendable, Hashable {
     package static let table: [String: Entry] = {
         var t: [String: Entry] = [:]
         func add(
-            _ symbol: String, _ name: String, _ summary: StdlibSummary = .unknown, generic: Bool = false, tag: String? = nil
+            _ symbol: String, _ name: String, _ summary: Self = .unknown, generic: Bool = false, tag: String? = nil
         ) {
             t[symbol] = Entry(name: name, summary: summary, isGeneric: generic)
-            t[symbol]?.semantics = Set([tag].compactMap { $0 })
+            t[symbol]?.semantics = Set([tag].compactMap(\.self))
         }
         add("$sSJ38_builtinExtendedGraphemeClusterLiteral17utf8CodeUnitCount7isASCIISJBp_BwBi1_tcfC", "a character literal")
         add("$sSS19stringInterpolationSSs013DefaultStringB0V_tcfC", "String(stringInterpolation:)", .text(.interpolated))
@@ -149,10 +149,10 @@ package enum StdlibSummary: Sendable, Hashable {
         add("$sSYsSHRzSH8RawValueSYRpzrlE4hash4intoys6HasherVz_tF", "RawRepresentable.hash(into:)", .rawValueHash, generic: true)
         func array(_ symbol: String, _ name: String, _ operation: ArrayOperation, generic: Bool = true, tag: String? = nil) {
             t[symbol] = Entry(name: name, summary: .array, isGeneric: generic, arrayOperation: operation)
-            t[symbol]?.semantics = Set([tag].compactMap { $0 })
+            t[symbol]?.semantics = Set([tag].compactMap(\.self))
         }
         /// A `Collection` (or `Sequence`) member: summarized as `summary` for standard non-array subjects.
-        func collection(_ symbol: String, _ name: String, _ operation: ArrayOperation, _ summary: StdlibSummary) {
+        func collection(_ symbol: String, _ name: String, _ operation: ArrayOperation, _ summary: Self) {
             t[symbol] = Entry(name: name, summary: summary, isGeneric: true, arrayOperation: operation, onCollection: true)
         }
         array("$sSa5countSivg", "Array.count", .read(.count), tag: "array.get_count")
@@ -186,7 +186,7 @@ package enum StdlibSummary: Sendable, Hashable {
         addRanges(to: &t)
         addStrings(to: &t)
         // Plan item L4: `for-in` iteration (`SILIterators.swift`). Exact; only array elements are unknown.
-        func iteration(_ operation: IteratorOperation) -> StdlibSummary { .computed(.iterator(operation)) }
+        func iteration(_ operation: IteratorOperation) -> Self { .computed(.iterator(operation)) }
         add(
             "$sSlss16IndexingIteratorVyxG0B0RtzrlE04makeB0ACyF", "Collection.makeIterator()", iteration(.makeIndexingIterator),
             generic: true)

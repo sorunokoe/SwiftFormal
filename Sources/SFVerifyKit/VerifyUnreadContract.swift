@@ -34,7 +34,7 @@ extension Verifier {
         }
         guard let requires = specs.requires else { return }
         let alone = verifyUntimed(info, specs: Contract(), options: options, in: scope, readingContract: false)
-        if readable(alone) { markNotRead(&report, [requires] + [specs.ensures].compactMap { $0 }, alone: alone) }
+        if readable(alone) { markNotRead(&report, [requires] + [specs.ensures].compactMap(\.self), alone: alone) }
     }
 
     /// A function with a `_requires` / `_ensures` named after it that pairs with no function (a wrong shape): its
@@ -55,7 +55,7 @@ extension Verifier {
             report.detail = "\(why); \(alone)"
             report.hint = "give \(names) the parameters of the function it is named after, then its result"
         default:
-            report.detail = [report.detail, why].compactMap { $0 }.joined(separator: "; ")
+            report.detail = [report.detail, why].compactMap(\.self).joined(separator: "; ")
         }
         return report
     }
@@ -77,7 +77,7 @@ extension Verifier {
 
     private static func reason(_ report: FunctionReport) -> String {
         let detail = report.detail?.replacingOccurrences(of: "UNSUPPORTED: ", with: "")
-        let reason = [report.category, detail].compactMap { $0 }.joined(separator: ": ")
+        let reason = [report.category, detail].compactMap(\.self).joined(separator: ": ")
         return reason.isEmpty ? "unsupported" : reason
     }
 }

@@ -110,7 +110,7 @@ extension BinaryTypeCheck {
         var result = ""
         var depth = 0
         for c in text {
-            if c == "<" { depth += 1 } else if c == ">" && depth > 0 { depth -= 1 } else if depth == 0 { result.append(c) }
+            if c == "<" { depth += 1 } else if c == ">", depth > 0 { depth -= 1 } else if depth == 0 { result.append(c) }
         }
         return result
     }

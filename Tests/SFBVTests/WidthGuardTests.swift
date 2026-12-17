@@ -41,7 +41,7 @@
         @Test(arguments: names)
         func matchingWidthsRun(name: String) {
             let c = CNFBuilder()
-            WidthGuardTests.run(name, c, c.input(width: 8), c.input(width: 8))
+            Self.run(name, c, c.input(width: 8), c.input(width: 8))
         }
 
         @Test func extensionAndTruncationCheckTheirTargetWidth() async {

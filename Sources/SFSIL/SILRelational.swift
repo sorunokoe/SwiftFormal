@@ -121,12 +121,12 @@ extension TypeContext {
         let name = t.hasPrefix("Swift.") ? String(t.dropFirst(6)) : t
         guard depth < 16, !Self.floatingPoint.contains(name), !ambiguous.contains(t) else { return false }
         if scalarWidth(t) != nil || ["String", "()", "any Error"].contains(name) { return true }
-        if (t.hasPrefix("@thin ") || t.hasPrefix("@thick ")) && t.hasSuffix(".Type") { return true }
+        if t.hasPrefix("@thin ") || t.hasPrefix("@thick "), t.hasSuffix(".Type") { return true }
         let next = depth + 1
         for prefix in ["Optional<", "Swift.Optional<"] where t.hasPrefix(prefix) && t.hasSuffix(">") {
             return holdsNoFloatingPoint(String(t.dropFirst(prefix.count).dropLast()), depth: next)
         }
-        if t.hasSuffix("?") && !t.contains("->") { return holdsNoFloatingPoint(String(t.dropLast()), depth: next) }
+        if t.hasSuffix("?"), !t.contains("->") { return holdsNoFloatingPoint(String(t.dropLast()), depth: next) }
         if t.hasPrefix("("), t.hasSuffix(")"), !t.contains("->") {
             return splitTopLevel(String(t.dropFirst().dropLast())).allSatisfy { element in
                 guard let colon = element.firstIndex(of: ":"), element[..<colon].allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" })

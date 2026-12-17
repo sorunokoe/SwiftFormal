@@ -115,7 +115,7 @@ private struct IteratorModel {
         guard values.count == call.writtenTypes.count,
             zip(values, call.writtenTypes).allSatisfy({ $0.map(\.width) == $1.leafWidths }), call.resultType.leafWidths.isEmpty
         else { throw SILError.invalid("\(call.name): results of unexpected shape") }
-        effect.writtenBack = values.flatMap { $0 }
+        effect.writtenBack = values.flatMap(\.self)
     }
 
     /// The leaves of an Optional of `type` that is `.some(payload)` when `isSome`, else `.none` (payload leaves zero).

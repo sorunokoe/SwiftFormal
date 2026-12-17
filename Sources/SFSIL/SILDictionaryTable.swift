@@ -35,7 +35,7 @@ extension StdlibSummary {
     static func addHashedCollections(to t: inout [String: Entry]) {
         func add(_ symbol: String, _ name: String, _ kind: HashedCollection.Kind, _ operation: HashedOperation, tag: String? = nil) {
             t[symbol] = Entry(name: name, summary: .hashed(kind, operation), isGeneric: true)
-            t[symbol]?.semantics = Set([tag].compactMap { $0 })
+            t[symbol]?.semantics = Set([tag].compactMap(\.self))
         }
         add("$sSD5countSivg", "Dictionary.count", .dictionary, .count)
         add("$sSD7isEmptySbvg", "Dictionary.isEmpty", .dictionary, .isEmpty)

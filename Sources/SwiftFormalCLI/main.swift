@@ -250,13 +250,13 @@ while !args.isEmpty {
     }
 }
 if (buildLog == nil) != (logTarget == nil) { fail("--build-log and --target go together: the log of a build, and the target it compiled") }
-if buildLog == nil && (logScratch != nil || logCache != nil) { fail("--scratch-path and --cache-dir need --build-log") }
+if buildLog == nil, logScratch != nil || logCache != nil { fail("--scratch-path and --cache-dir need --build-log") }
 guard !scans.isEmpty || buildLog != nil else {
     fail("check needs at least one --scan <package-dir>:<target>, or --build-log <file> --target <name>\n\n\(usage)")
 }
-if json && xcode { note("warning: --xcode is ignored with --json") }
+if json, xcode { note("warning: --xcode is ignored with --json") }
 if let format, json || xcode { note("warning: --format \(format) is ignored with --json or --xcode") }
-if noProofCache && proofCacheDirectory != nil { fail("--proof-cache and --no-proof-cache exclude each other") }
+if noProofCache, proofCacheDirectory != nil { fail("--proof-cache and --no-proof-cache exclude each other") }
 
 // When the walks are in a scanned package, one `swift build --build-tests` builds that package first: its scans read
 // their compile commands from that build's log and the walks run without building, so SwiftPM runs twice in all, not

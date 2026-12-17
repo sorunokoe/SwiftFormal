@@ -138,13 +138,14 @@ extension WalkLog.Line {
             let checked = property.checked ?? evaluated
             let verdict: Verdict =
                 switch property.verdict {
-                case "proved": .proved(checked: checked)
-                case "bounded": .bounded(checked: checked, reason: property.detail ?? "not the whole domain")
-                default: .counterexample(Counterexample(input: property.input, detail: property.detail ?? property.verdict))
+                case .proved: .proved(checked: checked)
+                case .bounded: .bounded(checked: checked, reason: property.detail ?? "not the whole domain")
+                case .failed, .other:
+                    .counterexample(Counterexample(input: property.input, detail: property.detail ?? property.verdict.text))
                 }
             return PropertyResult(name: property.name, verdict: verdict)
         }
-        if results.isEmpty || (verdict != "proved" && results.allSatisfy(\.verdict.isProved)) {
+        if results.isEmpty || (verdict != .proved && results.allSatisfy(\.verdict.isProved)) {
             let detail = "the walk's record says \(verdict)"
             results.append(PropertyResult(name: "never traps", verdict: .counterexample(Counterexample(input: nil, detail: detail))))
         }
@@ -236,7 +237,7 @@ extension WalkLog.Line {
             case .walked(let report, let proved, let accepted):
                 let severity: WalkIssue.Severity? = proved ? nil : accepted ? .warning : .error
                 let text = severity == .warning ? "bounded, accepted with allowBounded (not a proof):\n" + report : report
-                let failed = childLine?.properties.filter { $0.verdict == "failed" }.map(\.input) ?? [nil]
+                let failed = childLine?.properties.filter { $0.verdict == .failed }.map(\.input) ?? [nil]
                 return WalkFindings(
                     message: text, severity: severity, failingInputs: severity == .error ? failed : [], listsEveryFailure: false)
             case .trapped(let trap), .trappedWhileChecking(let trap):
@@ -265,8 +266,8 @@ extension WalkLog.Line {
                 (input, evaluated, domainSize) = (describeInput(trap.input), trap.step.step + 1, trap.step.domainCount)
             }
             var line = WalkLog.Line(
-                subject: subject, verdict: "failed", evaluated: evaluated, domainSize: domainSize, domainComplete: false,
-                properties: [WalkLog.Property(name: "never traps", verdict: "failed", input: input, detail: description)], file: "",
+                subject: subject, verdict: .failed, evaluated: evaluated, domainSize: domainSize, domainComplete: false,
+                properties: [WalkLog.Property(name: "never traps", verdict: .failed, input: input, detail: description)], file: "",
                 line: 0, test: nil, inputType: String(reflecting: inputType))
             line.place(at: location)
             return line

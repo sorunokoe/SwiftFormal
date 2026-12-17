@@ -137,7 +137,7 @@ private func five(_ a: Bool, b: Bool, c: Surface?, _ d: Surface, e: UInt8) -> In
 @Verify
 private func six(_ a: Bool, _ b: Bool, _ c: Bool, _ d: Bool, _ e: Bool, f: Bool = false) -> Int {
     #ensures { $0 >= 0 && $0 <= 6 }
-    [a, b, c, d, e, f].filter { $0 }.count
+    [a, b, c, d, e, f].filter(\.self).count
 }
 
 @Verify(over: .product(.bool, .bool, .bool, .bool, .int(0...3)))
@@ -150,7 +150,7 @@ private func fiveOver(_ a: Bool, _ b: Bool, _ c: Bool, _ d: Bool, _ e: Int) -> I
 @Verify(over: .product(.bool, .bool, .bool, .bool, .bool, .int(0...2)))
 private func sixOver(_ a: Bool, _ b: Bool, _ c: Bool, _ d: Bool, _ e: Bool, _ f: Int) -> Int {
     #ensures { $0 >= f }
-    f + [a, b, c, d, e].filter { $0 }.count
+    f + [a, b, c, d, e].filter(\.self).count
 }
 // swiftlint:enable function_parameter_count
 

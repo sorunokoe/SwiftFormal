@@ -45,8 +45,8 @@ public struct Domain<Value>: @unchecked Sendable {
     /// Keeps values that satisfy `isIncluded`. Scans the whole domain eagerly, so it is meant for
     /// domains of at most ten million values; build valid values with `map` for larger ones.
     public func filter(_ isIncluded: @escaping (Value) -> Bool) -> Domain<Value> {
-        precondition(count <= Domain.filterScanLimit, "filter scans eagerly; use map to build valid values instead")
-        return Domain.of((0..<count).map(element).filter(isIncluded)).withCompleteness(complete)
+        precondition(count <= Self.filterScanLimit, "filter scans eagerly; use map to build valid values instead")
+        return Self.of((0..<count).map(element).filter(isIncluded)).withCompleteness(complete)
     }
 
     /// Declares the domain a sample rather than the whole input space.
@@ -59,7 +59,7 @@ public struct Domain<Value>: @unchecked Sendable {
         guard count > limit else { return self }
         // Full width: `index * (count - 1)` overflows `Int` for a domain near `Int.max`; the quotient always fits.
         let picks = limit == 1 ? [0] : (0..<limit).map { (limit - 1).dividingFullWidth((count - 1).multipliedFullWidth(by: $0)).quotient }
-        return Domain(
+        return Self(
             count: picks.count,
             complete: false,
             element: { element(picks[$0]) },
@@ -70,7 +70,7 @@ public struct Domain<Value>: @unchecked Sendable {
     static var filterScanLimit: Int { 10_000_000 }
 
     func withCompleteness(_ complete: Bool) -> Domain<Value> {
-        Domain(count: count, complete: complete, element: element, random: random)
+        Self(count: count, complete: complete, element: element, random: random)
     }
 }
 

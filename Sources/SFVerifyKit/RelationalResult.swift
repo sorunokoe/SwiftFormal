@@ -47,7 +47,7 @@ package struct RelationalResult: Codable, Sendable, Equatable {
 
     /// Of the results of one request in two configurations (debug and release): a counterexample in either, else the
     /// first that is not a proof, else the proof with the assumptions of both.
-    static func worse(_ a: RelationalResult, _ b: RelationalResult) -> RelationalResult {
+    static func worse(_ a: Self, _ b: Self) -> Self {
         if a.verdict == .refuted { return a }
         if b.verdict == .refuted { return b }
         // An unknown that read the rule in either configuration is not one that found nothing.

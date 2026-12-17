@@ -368,7 +368,7 @@ private enum FoldOracle {
         let prefix = "$s7Fixture"
         guard symbol.hasPrefix(prefix) else { return nil }
         let rest = symbol.dropFirst(prefix.count)
-        let digits = rest.prefix { $0.isNumber }
+        let digits = rest.prefix(while: \.isNumber)
         guard let length = Int(digits) else { return nil }
         let name = rest.dropFirst(digits.count).prefix(length)
         guard name.hasPrefix("probe") else { return nil }
@@ -424,7 +424,7 @@ private struct NativeHarness {
             """
     }
 
-    static func build(fixture: String, specs: [Spec], optimization: Optimization) throws -> (NativeHarness, seconds: Double) {
+    static func build(fixture: String, specs: [Spec], optimization: Optimization) throws -> (Self, seconds: Double) {
         let started = Date()
         let directory = NSTemporaryDirectory() + "sf-oracle-\(UUID().uuidString)"
         try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
@@ -436,7 +436,7 @@ private struct NativeHarness {
             try? FileManager.default.removeItem(atPath: directory)
             throw SILError.compilerFailed(build.error)
         }
-        return (NativeHarness(directory: directory, binary: binary), Date().timeIntervalSince(started))
+        return (Self(directory: directory, binary: binary), Date().timeIntervalSince(started))
     }
 
     func cleanup() { try? FileManager.default.removeItem(atPath: directory) }
@@ -812,7 +812,7 @@ private enum Int8Fixture {
         DispatchQueue.concurrentPerform(iterations: specs.count) { k in
             slots.set(k, Int8Report.check(spec: specs[k], index: k, module: module, native: native))
         }
-        let reports = slots.items.compactMap { $0 }
+        let reports = slots.items.compactMap(\.self)
         #expect(reports.count == specs.count)
         let failures = reports.compactMap(\.error)
         #expect(failures.isEmpty, "\(failures)")
@@ -932,8 +932,8 @@ private struct Int8Report: Sendable {
     static let trapSample = 200
     static let foldSample = 500
 
-    static func check(spec: Spec, index k: Int, module: SILModule, native: NativeHarness) -> Int8Report {
-        var report = Int8Report()
+    static func check(spec: Spec, index k: Int, module: SILModule, native: NativeHarness) -> Self {
+        var report = Self()
         report.name = spec.name
         do {
             let symbol = try module.symbol(module: "Fixture", name: spec.name)
@@ -976,7 +976,7 @@ private struct Int8Report: Sendable {
 
             // Sampled: edge pairs first (trap boundaries), then a fixed pseudo-random fill. Each must crash.
             let edge: Set<UInt64> = [0, 1, 2, 127, 128, 255]
-            var chosen = trapList.filter { edge.contains(pairs[$0][0]) && edge.contains(pairs[$0][1]) }.prefix(trapSample / 4).map { $0 }
+            var chosen = trapList.filter { edge.contains(pairs[$0][0]) && edge.contains(pairs[$0][1]) }.prefix(trapSample / 4).map(\.self)
             var state = UInt64(k + 1) &* 0x9E37_79B9_7F4A_7C15
             var attempts = 0
             while chosen.count < min(trapSample, trapList.count), attempts < 100_000 {

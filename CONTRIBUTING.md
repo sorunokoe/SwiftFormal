@@ -43,6 +43,19 @@ Every check, its command and where it runs: [docs/TESTING.md](docs/TESTING.md#wh
   builder keeps its `return` with `// swift-format-ignore: OmitExplicitReturns`.
 - **Lint:** `swiftlint lint --baseline Scripts/baseline/swiftlint-baseline.json --strict` (`.swiftlint.yml`). Old
   findings are in the baseline and never block you; a new one fails. SwiftLint checks meaning, never whitespace.
+  Besides the built-in rules, `.swiftlint.yml` has custom rules that keep the code type-driven:
+  - `no_string_verdicts`: compare a verdict with an enum case, never with a string.
+  - `no_logic_on_rendered_text`: decide from `Diagnostic.severity`, not from `"error:"` in text. Reading the
+    compiler's own output is allowed with a `// compiler output:` comment on the line.
+  - `no_assert_in_sources`: `assert` vanishes under `-O`; use `precondition` or a type.
+  - `justified_default_in_engines`: in the engines, switch exhaustively; a `default:` over an open set (a `String`,
+    an `Int`) says so with `// open set: <why>`.
+  - `justified_try_optional`: in the engines, a `try?` says what the nil means with `// miss: <why>` (a warning).
+  - `no_unsupported_prefix_parsing`: read an error's case, not its `"UNSUPPORTED: "` text.
+
+  Every custom rule has a line under `Scripts/lint-fixtures` that must trip it, and lines that must pass.
+  `python3 Scripts/check-lint-fixtures.py` (in the safety net and CI) checks both, so a broken regex cannot go quiet.
+  A new custom rule gets fixture lines in the same change.
 - **Ratchets:** `python3 Scripts/check-ratchet.py` fails if a quality number got worse (lint findings, `try!`,
   `Unsafe`, TODOs, trusted code size). If you improved one, record it with `--update` in the same change.
 - **Examples:** README snippets are copied from `Examples/`. If you change a public name they use, run

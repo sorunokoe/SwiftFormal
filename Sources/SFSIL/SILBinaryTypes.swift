@@ -72,7 +72,7 @@ package struct BinaryTypes: Sendable, Equatable {
     package init() {}
 
     /// Adds what another module knows; this module's `opaqueCalls` stays.
-    mutating func link(_ other: BinaryTypes) {
+    mutating func link(_ other: Self) {
         enums.merge(other.enums) { first, _ in first }
         modules.formUnion(other.modules)
         origins.merge(other.origins) { first, _ in first }
@@ -159,7 +159,7 @@ extension TypeContext {
             }
             do {
                 cases.append(
-                    ValueType.Case(name: k.name, payload: try k.payload.map { (p) throws(SILError) in try resolve(p, depth: depth + 1) }))
+                    ValueType.Case(name: k.name, payload: try k.payload.map { p throws(SILError) in try resolve(p, depth: depth + 1) }))
             } catch {
                 guard case .unsupported(let why) = error else { throw error }
                 let place = binary.origin(of: declared.module).place(declared.module)

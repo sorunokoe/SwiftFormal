@@ -294,7 +294,7 @@ package enum Verifier {
             good = c.and(good, c.or(f.throwing ?? c.falseLit, c.and(c.and(-e.trap, -e.undefined), e.result.bits[0])))
         }
         let literal = c.and(specSafe, c.or(-assumption, good))
-        let summarized = assumed.compactMap { $0 }
+        let summarized = assumed.compactMap(\.self)
         guard !summarized.isEmpty else { return MadeClaim(literal: literal, approximations: approximations, contracts: contracts) }
         let all = summarized.reduce(c.trueLit) { c.and($0, $1) }
         return MadeClaim(literal: c.or(-all, literal), approximations: approximations, contracts: contracts)
@@ -329,7 +329,7 @@ package enum Verifier {
         ),
         ({ $0.hasPrefix("Optional<") || $0.hasSuffix("?") }, "optionals"),
         ({ $0 == "String" || $0 == "Substring" || $0 == "Character" }, "strings"),
-        ({ $0.hasPrefix("Dictionary<") || $0.hasPrefix("Set<") || Verifier.isDictionaryLiteralType($0) }, "dictionaries and sets"),
+        ({ $0.hasPrefix("Dictionary<") || $0.hasPrefix("Set<") || Self.isDictionaryLiteralType($0) }, "dictionaries and sets"),
         ({ $0.hasPrefix("Array<") || $0.hasPrefix("[") || $0.hasPrefix("ContiguousArray<") }, "arrays"),
         ({ $0.contains("Iterator") }, "for-in loops"),
         (

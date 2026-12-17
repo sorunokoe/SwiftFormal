@@ -308,7 +308,7 @@ package struct WalkCheck: Codable, Sendable, Equatable {
         }
     }
 
-    func withKind(_ kind: Kind) -> WalkCheck {
+    func withKind(_ kind: Kind) -> Self {
         var walk = self
         walk.kind = kind
         return walk

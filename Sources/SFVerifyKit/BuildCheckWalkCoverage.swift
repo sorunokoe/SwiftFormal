@@ -22,7 +22,7 @@ struct WalkCoverage {
     /// `the walk at File.swift:12 (Suite.test)` for a linked walk.
     var description: String? {
         guard let linked else { return nil }
-        let test = [linked.suite, linked.test].compactMap { $0 }.joined(separator: ".")
+        let test = [linked.suite, linked.test].compactMap(\.self).joined(separator: ".")
         return "the walk at \((linked.file as NSString).lastPathComponent):\(linked.line)" + (test.isEmpty ? "" : " (\(test))")
     }
 }

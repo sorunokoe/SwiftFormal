@@ -15,10 +15,10 @@ package struct CheckJob: Equatable, Sendable {
     }
 
     /// Both jobs in one: every target of either, in order, without repeats. The newer job's settings win.
-    package func merged(with newer: CheckJob) -> CheckJob {
+    package func merged(with newer: Self) -> Self {
         var scans = self.scans
         for scan in newer.scans where !scans.contains(scan) { scans.append(scan) }
-        return CheckJob(scans: scans, tests: newer.tests ?? tests, walks: newer.walks || walks, budget: newer.budget ?? budget)
+        return Self(scans: scans, tests: newer.tests ?? tests, walks: newer.walks || walks, budget: newer.budget ?? budget)
     }
 
     /// The command-line arguments after `swiftformal`.

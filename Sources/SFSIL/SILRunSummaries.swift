@@ -13,8 +13,14 @@ extension FunctionRun {
     func equate(_ type: String, when condition: Int32, site: String) throws {
         if module.hasLibraryConformance(type) { return }
         let gate = c.and(condition, c.input(width: 1).bits[0])
-        if let wrapped = StdlibSummary.optionalWrapped(type) { return try equate(wrapped, when: gate, site: site) }
-        if let element = TypeContext.arrayElement(type) { return try equate(element, when: gate, site: site) }
+        if let wrapped = StdlibSummary.optionalWrapped(type) {
+            try equate(wrapped, when: gate, site: site)
+            return
+        }
+        if let element = TypeContext.arrayElement(type) {
+            try equate(element, when: gate, site: site)
+            return
+        }
         if let collection = HashedCollection.parse(type) {
             try hash(collection.key, fresh(try module.resolve(collection.key)), when: gate)
             for component in collection.components { try equate(component, when: gate, site: site) }
@@ -41,11 +47,11 @@ extension FunctionRun {
                 }
                 for (i, leaf) in leaves.enumerated() { cells["\(reference.id)#\(reference.leaf + i)"] = leaf }
             },
-            value: { [self] in env[$0].flatMap(self.leaves) },
+            value: { [self] in env[$0].flatMap(leaves) },
             trap: { [self] in trap($0, site: .stdlib(id: request.id, message: $1)) },
             hash: { [self] type, value, condition in
                 try requireDefaultRawHash(type)
-                try hash(type, try value ?? self.fresh(try self.module.resolve(type)), when: condition)
+                try hash(type, try value ?? fresh(try module.resolve(type)), when: condition)
             },
             equate: { [self] in try equate($0, when: $1, site: request.id) },
             call: { [self] in try call($0, $1, at: request.id, when: $2) },
@@ -62,10 +68,22 @@ extension FunctionRun {
             env[request.id] = make(request.type, result)
             return
         }
-        if let operation = try entry.arrayOperation(for: request.substitutions) { return try applyArray(operation, entry, request) }
-        if entry.summary == .recordsAccess { return try recordAccess(entry, request) }
-        if case .computed(let computed) = entry.summary { return try applyComputed(computed, entry, request) }
-        if case .range(let operation) = entry.summary { return try applyRange(operation, entry, request) }
+        if let operation = try entry.arrayOperation(for: request.substitutions) {
+            try applyArray(operation, entry, request)
+            return
+        }
+        if entry.summary == .recordsAccess {
+            try recordAccess(entry, request)
+            return
+        }
+        if case .computed(let computed) = entry.summary {
+            try applyComputed(computed, entry, request)
+            return
+        }
+        if case .range(let operation) = entry.summary {
+            try applyRange(operation, entry, request)
+            return
+        }
         // A switch over case texts or an integer printed as text (`SILStringFacts.swift`); nil: the row's summary.
         if entry.isTextFact, let result = try encoder.textFact(entry, summaryCall(entry, request)) {
             guard result.map(\.width) == request.type.leafWidths else {
@@ -74,7 +92,10 @@ extension FunctionRun {
             env[request.id] = make(request.type, result)
             return
         }
-        if case .text(let operation) = entry.summary { return try applyText(operation, entry, request) }
+        if case .text(let operation) = entry.summary {
+            try applyText(operation, entry, request)
+            return
+        }
         try applyValueSummary(entry, request)
     }
 
@@ -99,7 +120,7 @@ extension FunctionRun {
     /// A summary that does not change counts or record reads: the call's results are unknown or exact.
     func applyValueSummary(_ entry: StdlibSummary.Entry, _ request: SummarizedCall) throws {
         let subject = try entry.subject(of: request.substitutions)
-        /// The values of the address arguments that are read, in order.
+        // The values of the address arguments that are read, in order.
         func readValues() throws -> [[BV]] {
             try zip(request.names, request.conventions).filter { $0.1 == .indirect }.map { try slotValue($0.0).leaves }
         }
@@ -306,7 +327,8 @@ extension FunctionRun {
         if let wrapped = StdlibSummary.optionalWrapped(type) {
             let layout = try module.resolve(type)
             let some = c.eq(value[0], c.constant(1, width: value[0].width))
-            return try hash(wrapped, Array(value[layout.payloadLeafRange(ofCase: 1)]), when: c.and(condition, some))
+            try hash(wrapped, Array(value[layout.payloadLeafRange(ofCase: 1)]), when: c.and(condition, some))
+            return
         }
         if let contents = HashedCollection.contents(of: type) {
             // Each element (key, value) is hashed: run its code on an unknown one, if there is one.
@@ -333,7 +355,8 @@ extension FunctionRun {
         if let wrapped = StdlibSummary.optionalWrapped(type) {
             let layout = try module.resolve(type)
             let some = c.eq(value[0], c.constant(1, width: value[0].width))
-            return try describe(wrapped, Array(value[layout.payloadLeafRange(ofCase: 1)]), when: c.and(condition, some))
+            try describe(wrapped, Array(value[layout.payloadLeafRange(ofCase: 1)]), when: c.and(condition, some))
+            return
         }
         if let contents = HashedCollection.contents(of: type) {
             // Each element (key, value) is printed: run its code on an unknown one, if there is one.

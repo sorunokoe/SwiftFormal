@@ -88,6 +88,8 @@ jobs:
         run: command -v swiftlint || brew install swiftlint
       - name: SwiftLint (old findings are in the baseline; any new finding fails)
         run: swiftlint lint --quiet --baseline Scripts/baseline/swiftlint-baseline.json --strict
+      - name: SwiftLint custom rules still trip on their fixtures
+        run: python3 Scripts/check-lint-fixtures.py
 
   # Every example is its own package. The README snippets are copied from them, so a broken example fails CI (Task 9.2).
   # Scripts/check-examples.sh runs Walk (swift test), Prove (swift run) and the gated package (swift build), then the

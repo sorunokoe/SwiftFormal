@@ -33,12 +33,12 @@ public struct Property<Input, Output> {
     }
 
     /// A property that keeps state across inputs.
-    @_spi(Extending) public static func custom(_ name: String, makeObserver: @escaping () -> Observer) -> Property {
-        Property(name: name, makeObserver: makeObserver)
+    @_spi(Extending) public static func custom(_ name: String, makeObserver: @escaping () -> Observer) -> Self {
+        Self(name: name, makeObserver: makeObserver)
     }
 
     /// A property decided one input at a time. Return a message to fail.
-    public static func perInput(_ name: String, _ check: @escaping (Input, Output) -> String?) -> Property {
+    public static func perInput(_ name: String, _ check: @escaping (Input, Output) -> String?) -> Self {
         custom(name) { Observer(observe: { input, output, _ in check(input, output) }) }
     }
 }
@@ -52,9 +52,9 @@ public enum PropertyBuilder<Input, Output> {
     /// Turns one property into a part.
     public static func buildExpression(_ property: Property<Input, Output>) -> Part { [property] }
     /// Joins the parts of a closure body.
-    public static func buildBlock(_ parts: Part...) -> Part { parts.flatMap { $0 } }
+    public static func buildBlock(_ parts: Part...) -> Part { parts.flatMap(\.self) }
     /// Joins the parts produced by a `for` loop.
-    public static func buildArray(_ parts: [Part]) -> Part { parts.flatMap { $0 } }
+    public static func buildArray(_ parts: [Part]) -> Part { parts.flatMap(\.self) }
     /// Joins the part of an `if` without `else`, or nothing.
     public static func buildOptional(_ part: Part?) -> Part { part ?? [] }
     /// Takes the part of the first branch of an `if`/`else`.

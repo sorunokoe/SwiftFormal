@@ -59,8 +59,8 @@ import Testing
     /// and integers.
     private enum Pack {
         case string(String)
-        case array([Pack])
-        case map([(Pack, Pack)])
+        case array([Self])
+        case map([(Self, Self)])
         case none
         case bool(Bool)
         case int(UInt16)

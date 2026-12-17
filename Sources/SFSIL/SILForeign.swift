@@ -44,7 +44,7 @@ struct ForeignTypes: Sendable {
     /// The confirmed types that no foreign supertype of a read class converts to (a compile probe); nil before.
     var unrelated: Set<String>?
 
-    mutating func link(_ other: ForeignTypes) {
+    mutating func link(_ other: Self) {
         symbols.formUnion(other.symbols)
         confirmed.merge(other.confirmed) { first, _ in first }
         inherited.formUnion(other.inherited)
@@ -54,8 +54,8 @@ struct ForeignTypes: Sendable {
     }
 
     /// Reads the mangled names, inheritance clauses, `@objc` thunks and run-time method replacements of SIL `lines`.
-    static func scan(_ lines: [String]) -> ForeignTypes {
-        var found = ForeignTypes()
+    static func scan(_ lines: [String]) -> Self {
+        var found = Self()
         // The demangled name SIL prints above a function (`// @objc GKTDomainX.count.getter`), before other comments.
         var objcComment = ""
         for line in lines {

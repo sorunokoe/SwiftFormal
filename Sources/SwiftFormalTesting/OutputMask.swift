@@ -14,7 +14,7 @@ enum OutputMask {
         var dashes = 0
         var previous: UInt8 = 0
         for byte in text.utf8 {
-            if previous == UInt8(ascii: "0") && byte == UInt8(ascii: "x") { hasHexPrefix = true }
+            if previous == UInt8(ascii: "0"), byte == UInt8(ascii: "x") { hasHexPrefix = true }
             if byte == UInt8(ascii: "-") { dashes += 1 }
             previous = byte
         }
@@ -30,7 +30,7 @@ enum OutputMask {
         var scalars = text.unicodeScalars[...]
         while let first = scalars.first {
             if first == "0", scalars.dropFirst().first == "x" {
-                let digits = scalars.dropFirst(2).prefix(while: { $0.properties.isASCIIHexDigit })
+                let digits = scalars.dropFirst(2).prefix(while: \.properties.isASCIIHexDigit)
                 if digits.count >= 6 {
                     result += "0x*"
                     scalars = scalars.dropFirst(2 + digits.count)

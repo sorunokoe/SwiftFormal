@@ -77,12 +77,12 @@ package struct CompilerToolchain: Codable, Sendable, Equatable {
     }
 
     private static let detected = Result {
-        try CompilerToolchain(
+        try Self(
             swiftcVersion: runTool(["swiftc", "-version"]), sdkVersion: runTool(["--show-sdk-version"]))
     }
 
     /// The installed toolchain. Detected once per process.
-    package static func installed() throws -> CompilerToolchain { try detected.get() }
+    package static func installed() throws -> Self { try detected.get() }
 
     private static func runTool(_ arguments: [String]) throws -> String {
         let process = Process()
@@ -134,8 +134,8 @@ package struct CompilerFingerprint: Codable, Sendable, Equatable {
     }
 
     /// The fingerprint for the installed compiler. Spawns `xcrun` on first use only.
-    package static func current(optimization: Optimization) throws -> CompilerFingerprint {
-        CompilerFingerprint(toolchain: try .installed(), optimization: optimization)
+    package static func current(optimization: Optimization) throws -> Self {
+        Self(toolchain: try .installed(), optimization: optimization)
     }
 
     /// Unambiguous text form, used inside keys.
@@ -330,9 +330,8 @@ package enum SemanticsDigest {
             let values: [UInt64] = [0, 1, 5, 0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF, 0xFFFF_FFFE, 0x4000_0000]
             for symbol in module.symbols {
                 let function = try module.function(symbol)
-                var cases: [[UInt64]] = [values.map { [$0] + Array(repeating: 3, count: function.parameterWidths.count - 1) }].flatMap {
-                    $0
-                }
+                var cases: [[UInt64]] = [values.map { [$0] + Array(repeating: 3, count: function.parameterWidths.count - 1) }].flatMap(
+                    \.self)
                 if function.parameterWidths.count > 1 {
                     cases = values.flatMap { a in
                         values.map { b in [a, b] + Array(repeating: 9, count: function.parameterWidths.count - 2) }

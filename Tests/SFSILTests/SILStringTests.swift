@@ -92,7 +92,7 @@ enum StringFixture {
             Issue.record("isEmpty then x + 1")
             return
         }
-        #expect(empty.first.flatMap(StringIdentity.text(of:)) == "", "\(empty)")
+        #expect(empty.first.flatMap(StringIdentity.text(of:))?.isEmpty == true, "\(empty)")
         // The length of a string that is not a literal stays unknown: neither proved nor reported.
         #expect(try Self.verdict("lenPlusOne") == .unknown)
     }

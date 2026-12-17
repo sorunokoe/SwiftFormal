@@ -23,8 +23,8 @@ package struct InputSnapshot: Equatable, Sendable {
     package init() {}
 
     /// The files under `roots` (skipping `.build`, `.git`, …, hidden folders and hidden files), hashing Swift sources when `hash`.
-    package static func capture(roots: [String], context: [String: String], hash: Bool) -> InputSnapshot {
-        var snapshot = InputSnapshot()
+    package static func capture(roots: [String], context: [String: String], hash: Bool) -> Self {
+        var snapshot = Self()
         snapshot.context = context
         let fm = FileManager.default
         for root in Set(roots) {
@@ -46,7 +46,7 @@ package struct InputSnapshot: Equatable, Sendable {
 
     /// The paths whose signature differs between the two snapshots (added, removed or changed), and whether the
     /// context changed.
-    package func changes(to later: InputSnapshot) -> (paths: Set<String>, context: Bool) {
+    package func changes(to later: Self) -> (paths: Set<String>, context: Bool) {
         var paths: Set<String> = []
         for (path, signature) in files where later.files[path] != signature { paths.insert(path) }
         for path in later.files.keys where files[path] == nil { paths.insert(path) }

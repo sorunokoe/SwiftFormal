@@ -132,7 +132,7 @@ package enum Gate {
             case .undecided:
                 diagnostics.append(undecided(function))
             case .unsupported:
-                let why = [function.category, function.detail].compactMap { $0 }.joined(separator: ": ")
+                let why = [function.category, function.detail].compactMap(\.self).joined(separator: ": ")
                 diagnostics.append(
                     error(
                         function.location,
@@ -327,7 +327,7 @@ extension SFVerify {
             CompilerDiagnostic.diagnostic($0, .error, Gate.markerMessage, tag: "[sfverify]", fallback: "sfverify")
         }
         let asked = promises.count + contracts.count
-        if promises.isEmpty && contracts.isEmpty { return GateResult(findings: stale, gated: 0, proved: 0) }
+        if promises.isEmpty, contracts.isEmpty { return GateResult(findings: stale, gated: 0, proved: 0) }
         var narrowed = options
         narrowed.only = Array(Set(promises.map(\.name)).union(contracts)).sorted()
         // The gate fails closed on a compiler the reader was not validated against; there is no override (K2).
@@ -349,7 +349,7 @@ extension SFVerify {
             let reason = "\(error)"
             // The compiler's own error lines, read from its output, so the editor shows them where they are.
             let lines = reason.split(separator: "\n").map { String($0).replacingOccurrences(of: "COMPILER FAILED: ", with: "") }
-                .filter { $0.contains(": error:") }
+                .filter { $0.contains(": error:") }  // compiler output: swiftc's error lines
             let stopped =
                 "sfverify: error: [sfverify] could not compile \(compile.moduleName) to SIL, so nothing could be proved"
                 + (lines.isEmpty ? ": \(reason.prefix(300))" : "")

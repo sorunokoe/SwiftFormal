@@ -14,11 +14,11 @@ func stripComment(_ line: String) -> String {
         let ch = line[index]
         if escaped {
             escaped = false
-        } else if ch == "\\" && quoted {
+        } else if ch == "\\", quoted {
             escaped = true
         } else if ch == "\"" {
             quoted.toggle()
-        } else if !quoted && line[index...].hasPrefix("//") {
+        } else if !quoted, line[index...].hasPrefix("//") {
             return String(line[..<index])
         }
         index = line.index(after: index)
@@ -39,7 +39,7 @@ func splitTopLevel(_ text: String) -> [String] {
         if !quoted {
             if ch == "(" || ch == "<" { depth += 1 }
             if ch == ")" || (ch == ">" && previous != "-") { depth -= 1 }
-            if ch == "," && depth == 0 {
+            if ch == ",", depth == 0 {
                 parts.append(current.trimmingCharacters(in: .whitespaces))
                 current = ""
                 continue
@@ -126,10 +126,10 @@ func parseFunction(symbol: String, header given: String, body: [String], types: 
     // `(@out A, @out B)`: several indirect results (real compiler output, plan item V8); only one is read.
     if signature.result.contains("@out ") { throw SILError.unsupported("several @out results in \(symbol)") }
     let (conventions, objectParameter) = try types.objectConventions(signature)
-    let paramTypes = try signature.parameters.map { (p) throws(SILError) in try types.resolveObjectOrValue(p.type) }
-    let indirectResult = try signature.indirectResult.map { (t) throws(SILError) in try types.resolve(t) }
+    let paramTypes = try signature.parameters.map { p throws(SILError) in try types.resolveObjectOrValue(p.type) }
+    let indirectResult = try signature.indirectResult.map { t throws(SILError) in try types.resolve(t) }
     let resultType = try types.resolveObjectOrValue(signature.result)
-    let errorType = try signature.errorType.map { (t) throws(SILError) in try types.resolve(t) }
+    let errorType = try signature.errorType.map { t throws(SILError) in try types.resolve(t) }
     let widths = paramTypes.flatMap(\.leafWidths)
 
     // Group lines into blocks.
@@ -290,7 +290,7 @@ func matchingClose(_ text: Substring, open: Character, close: Character) -> Subs
         let ch = text[i]
         defer { previous = ch }
         if ch == open { depth += 1 }
-        if ch == close && !(close == ">" && previous == "-") {
+        if ch == close, !(close == ">" && previous == "-") {
             depth -= 1
             if depth == 0 { return i }
         }
@@ -302,7 +302,7 @@ private func parseBlockHeader(_ text: String, types: TypeContext) throws(SILErro
     guard let open = text.firstIndex(of: "(") else { return (text, []) }
     guard text.hasSuffix(")") else { throw SILError.invalid("bad block header: \(text)") }
     let inner = String(text[text.index(after: open)..<text.index(before: text.endIndex)])
-    let parameters = try splitTopLevel(inner).map { (p) throws(SILError) -> BlockParameter in
+    let parameters = try splitTopLevel(inner).map { p throws(SILError) -> BlockParameter in
         let parts = p.components(separatedBy: " : ")
         guard parts.count == 2, isValue(parts[0]) else { throw SILError.unsupported("block parameter: \(p)") }
         var type = parts[1]

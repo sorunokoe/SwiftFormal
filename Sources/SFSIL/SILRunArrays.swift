@@ -188,14 +188,14 @@ extension FunctionRun {
             let n = try arrayArgument(call, 1)
             let index = operation == .first ? zero : c.sub(n, c.constant(1, width: 64)).difference
             var exact = true
-            try setOutResult(call) {
-                if case .enumeration(_, let cases) = $0, cases.count == 2, let wrapped = cases[1].payload,
+            try setOutResult(call) { type in
+                if case .enumeration(_, let cases) = type, cases.count == 2, let wrapped = cases[1].payload,
                     let element = encoder.literalElement(n, at: index, widths: wrapped.leafWidths)
                 {
-                    return try optionalLeaves(call, $0, isNone: c.eq(n, zero), payload: element)
+                    return try optionalLeaves(call, type, isNone: c.eq(n, zero), payload: element)
                 }
                 exact = false
-                return try optionalLeaves(call, $0, isNone: c.eq(n, zero))
+                return try optionalLeaves(call, type, isNone: c.eq(n, zero))
             }
             if exact { return (nil, false) }
         case .indices:

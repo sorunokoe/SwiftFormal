@@ -149,20 +149,20 @@ while !args.isEmpty {
 }
 
 // Flags that are accepted but have no effect in this combination: say so instead of silently ignoring them.
-if stats && !json { warn("--stats has no effect without --json") }
-if !gate && (stamp != nil || timeLimit != nil) { warn("--stamp and --time-limit only apply with --gate") }
-if gate && mutate { warn("--mutate is ignored with --gate") }
-if gate && !only.isEmpty { warn("--only is ignored with --gate: the gate proves every gated function") }
+if stats, !json { warn("--stats has no effect without --json") }
+if !gate, stamp != nil || timeLimit != nil { warn("--stamp and --time-limit only apply with --gate") }
+if gate, mutate { warn("--mutate is ignored with --gate") }
+if gate, !only.isEmpty { warn("--only is ignored with --gate: the gate proves every gated function") }
 if let selector, gate { fail("\(selector) and --gate exclude each other: the gate proves every gated function") }
 if let selector, !only.isEmpty { fail("\(selector) and --only exclude each other: --at and --symbol pick exactly one function") }
-if json && xcode { warn("--xcode is ignored with --json") }
-if gate && (emitTests != nil || confirm) { warn("--emit-tests and --confirm are ignored with --gate") }
+if json, xcode { warn("--xcode is ignored with --json") }
+if gate, emitTests != nil || confirm { warn("--emit-tests and --confirm are ignored with --gate") }
 if let format, json || xcode { warn("--format \(format) is ignored with --json or --xcode") }
-if buildLog == nil && cacheDirectory != nil { warn("--cache-dir only applies with --build-log") }
-if noProofCache && proofCacheDirectory != nil { fail("--proof-cache and --no-proof-cache exclude each other") }
-if gate && proofCacheDirectory != nil { warn("--proof-cache is ignored with --gate") }
-if buildLog != nil && build { fail("--build and --build-log exclude each other: --build-log reads a build that already ran") }
-if buildLog != nil && target == nil { fail("--build-log needs --target") }
+if buildLog == nil, cacheDirectory != nil { warn("--cache-dir only applies with --build-log") }
+if noProofCache, proofCacheDirectory != nil { fail("--proof-cache and --no-proof-cache exclude each other") }
+if gate, proofCacheDirectory != nil { warn("--proof-cache is ignored with --gate") }
+if buildLog != nil, build { fail("--build and --build-log exclude each other: --build-log reads a build that already ran") }
+if buildLog != nil, target == nil { fail("--build-log needs --target") }
 // The scratch path of --build-log: given, or `<package>/.build`, or a DerivedData folder given as the log, or the
 // log's own folder.
 let logScratch =

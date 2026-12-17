@@ -51,7 +51,7 @@ import Testing
                 let got = inst.evaluate(call)
                 names.insert(inst.builtinName)
                 checked += 1
-                if got != .values(want) && mismatches.count < 5 {
+                if got != .values(want), mismatches.count < 5 {
                     mismatches.append("\(line): interpreter says \(got)")
                 }
             }

@@ -23,7 +23,7 @@ enum UnlinkedModules {
         // A source excerpt line (`8 |     @State`, `|  `- error: …`) repeats the message; the diagnostic line comes first.
         // Not excerpt lines, nor the links to diagnostic groups printed at the end (`[#DeprecatedDeclaration]: <…>`).
         let diagnostics = cleaned.filter { !$0.isEmpty && !$0.contains(/^[0-9]*\s*\|/) && !$0.hasPrefix("[#") }
-        let error = diagnostics.first { $0.contains("error:") }
+        let error = diagnostics.first { $0.contains("error:") }  // compiler output: a line swiftc printed
         let other = diagnostics.first { !$0.contains("warning:") && !$0.contains("note:") && !$0.contains("remark:") }
         let line = error ?? other ?? "the compiler failed; its error is past the part of the compiler output Scan keeps"
         return line.count > 300 ? String(line.prefix(300)) + "…" : line

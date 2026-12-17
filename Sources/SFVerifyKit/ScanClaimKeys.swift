@@ -12,7 +12,7 @@ struct ScanClaimKeys {
     init(_ compiled: CompiledModule, targets: [FunctionInfo], specs: SpecIndex, cache: ScanProofCache) {
         let roots = targets.flatMap { info -> [String] in
             let contract = specs.contract(for: info)
-            return [info.symbol] + [contract.requires?.symbol, contract.ensures?.symbol].compactMap { $0 }
+            return [info.symbol] + [contract.requires?.symbol, contract.ensures?.symbol].compactMap(\.self)
         }
         self.cache = cache
         context = ScanKeyContext(

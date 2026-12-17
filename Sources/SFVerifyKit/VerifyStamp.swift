@@ -125,8 +125,8 @@ package final class VerifyStampCheck: @unchecked Sendable {
                 options?.dependencies = read
                 let digest = options.map { inputs.module($0) }
                 lock.withLock {
-                    if digest == .some(nil) || asked[name].map({ $0 != digest.flatMap { $0 } }) == true { unstampable = true }
-                    asked[name] = digest.flatMap { $0 }
+                    if digest == .some(nil) || asked[name].map({ $0 != digest.flatMap(\.self) }) == true { unstampable = true }
+                    asked[name] = digest.flatMap(\.self)
                 }
                 return options
             } catch {

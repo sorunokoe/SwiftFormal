@@ -46,7 +46,7 @@ package final class LLVMEncoder {
     /// encoder follows.
     indirect enum Value {
         case scalar(Val)
-        case aggregate([Value])
+        case aggregate([Self])
         case address(region: Int, offset: Int)
     }
 
@@ -204,8 +204,8 @@ package final class LLVMEncoder {
         switch operand {
         case .local(let name):
             switch env[name] {
-            case .scalar(let v)? where v.width == 64: return .scalar(v)
-            case .address(let r, let o)?: return .address(region: r, offset: o)
+            case .scalar(let v) where v.width == 64: return .scalar(v)
+            case .address(let r, let o): return .address(region: r, offset: o)
             default: throw LLVMError.invalid("%\(name) is not a pointer in \(symbol)")
             }
         case .null, .zero: return .scalar(Val(bits: c.constant(0, width: 64), poison: c.falseLit))

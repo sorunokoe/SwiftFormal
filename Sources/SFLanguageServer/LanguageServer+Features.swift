@@ -36,7 +36,7 @@ extension LanguageServer {
             let range = ranges.range(line: location.line, column: location.column)
             return range.contains(line + 1) ? (result, range) : nil
         }
-        guard let smallest = around.map({ $0.1.count }).min() else { return nil }
+        guard let smallest = around.map(\.1.count).min() else { return nil }
         return Located(path: path, text: text, results: around.filter { $0.1.count == smallest }.map(\.0))
     }
 

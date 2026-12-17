@@ -174,7 +174,7 @@ struct LiteralWriter {
         // `(code: Int8, Bool)`: labels and types of each element; one unlabeled payload is stored as itself.
         let elements = Self.payloadElements(declared)
         let fields: [(ValueType, ArraySlice<UInt64>)]
-        if elements.count == 1 && elements[0].label == nil {
+        if elements.count == 1, elements[0].label == nil {
             fields = [(payloadType, payload)]
         } else {
             guard case .aggregate(_, let tupleFields) = payloadType, tupleFields.count == elements.count else {
@@ -283,7 +283,7 @@ func splitAtTopLevelCommas(_ text: String) -> [String] {
     var previous: Character = " "
     for character in text {
         defer { previous = character }
-        if character == "\"" && previous != "\\" { quoted.toggle() }
+        if character == "\"", previous != "\\" { quoted.toggle() }
         if !quoted {
             if "([{<".contains(character) { depth += 1 }
             if ")]}".contains(character) || (character == ">" && previous != "-") { depth -= 1 }

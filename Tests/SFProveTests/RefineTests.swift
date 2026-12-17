@@ -138,7 +138,7 @@ private func claims(_ n: Int) -> [Claim] {
                 },
                 holds: { v in
                     let (a, b) = (signed(v[0], n), signed(v[1], n))
-                    guard (-4...3).contains(a) && (-4...3).contains(b) else { return true }
+                    guard (-4...3).contains(a), (-4...3).contains(b) else { return true }
                     return (-(1 << Int64(n - 1))..<(1 << Int64(n - 1))).contains(a * b)
                 }))
     }
@@ -196,7 +196,7 @@ private func claims(_ n: Int) -> [Claim] {
                 },
                 holds: { v in
                     let (a, b) = (signed(v[0], n), signed(v[1], n))
-                    guard (-8...7).contains(a) && (-8...7).contains(b) else { return true }
+                    guard (-8...7).contains(a), (-8...7).contains(b) else { return true }
                     let p = a * b
                     return p >= -(1 << Int64(n - 1)) && p < (1 << Int64(n - 1))
                 }))

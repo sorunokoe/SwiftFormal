@@ -143,7 +143,7 @@ package enum ScanSchedule {
         func proving<Value>(_ compiler: String?, _ work: () throws -> Value) rethrows -> Value {
             condition.withLock {
                 waiting[compiler, default: 0] += 1
-                while proving > 0 && (provingCompiler != compiler || waiting.contains { $0.key != compiler && $0.value > 0 }) {
+                while proving > 0, provingCompiler != compiler || (waiting.contains { $0.key != compiler && $0.value > 0 }) {
                     condition.wait()
                 }
                 waiting[compiler, default: 0] -= 1
@@ -164,7 +164,7 @@ package enum ScanSchedule {
             var emitted = 0
             while true {
                 condition.lock()
-                while emitted == notes[index].count && results[index] == nil { condition.wait() }
+                while emitted == notes[index].count, results[index] == nil { condition.wait() }
                 let lines = Array(notes[index][emitted...])
                 let result = emitted + lines.count == notes[index].count ? results[index] : nil
                 condition.unlock()

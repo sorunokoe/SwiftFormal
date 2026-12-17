@@ -295,7 +295,7 @@ struct LoopKey: Hashable, Comparable {
 struct LoopShape {
     let params: [[Int]]
     let cells: [(key: String, width: Int)]
-    var widths: [Int] { params.flatMap { $0 } + cells.map(\.width) }
+    var widths: [Int] { params.flatMap(\.self) + cells.map(\.width) }
 }
 
 /// The loop structure of a function and the shape of each header state, found by encoding the function once with
@@ -364,8 +364,8 @@ struct LoopPlan {
     }
 
     static func flatten(_ params: [[BV]], _ cells: [String: BV], shape: LoopShape, name: String) throws -> [BV] {
-        var flat = params.flatMap { $0 }
-        guard flat.map(\.width) == shape.params.flatMap({ $0 }) else { throw SILError.invalid("state shape mismatch at \(name)") }
+        var flat = params.flatMap(\.self)
+        guard flat.map(\.width) == shape.params.flatMap(\.self) else { throw SILError.invalid("state shape mismatch at \(name)") }
         for (key, width) in shape.cells {
             guard let v = cells[key], v.width == width else {
                 throw SILError.unsupported("stack cell \(key) is not tracked on every path to loop header \(name)")

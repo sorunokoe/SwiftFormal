@@ -22,7 +22,7 @@ CI runs on pull requests to `main`. There is no scheduled run: "by hand" checks 
 | Command-line contract (3) | `python3 Scripts/check-cli.py` | every commit | safety net, CI `fast` |
 | Portability (4) | `python3 Scripts/check-portability.py` | every commit | safety net, CI `fast` |
 | Prover cost and JSON schema ([PERFORMANCE](PERFORMANCE.md)) | `python3 Scripts/metrics.py` | every commit | safety net |
-| Format, lint | `swift format lint --strict ...`, `swiftlint ... --baseline` | every commit | safety net, CI `lint` |
+| Format, lint | `swift format lint --strict ...`, `swiftlint ... --baseline`, `check-lint-fixtures.py` | every commit | safety net, CI `lint` |
 | Links and README snippets (5) | `python3 Scripts/check-links.py` | every commit | safety net, CI `links` |
 | Examples build and run (6) | `Scripts/check-examples.sh` | pull request | CI `examples` |
 | README install lines: one `--product` each (7) | `python3 Scripts/check-readme-install.py` | every commit | safety net, CI `links` |

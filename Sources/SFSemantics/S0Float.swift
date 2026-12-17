@@ -133,7 +133,7 @@ package struct S0FloatInstance: Hashable, Sendable {
 
     private func orderedLess(_ a: UInt64, _ b: UInt64) -> Bool {
         let (ma, mb) = (magnitude(a), magnitude(b))
-        if ma == 0 && mb == 0 { return false }
+        if ma == 0, mb == 0 { return false }
         switch (sign(a), sign(b)) {
         case (true, false): return true
         case (false, true): return false
@@ -175,7 +175,7 @@ package struct S0FloatInstance: Hashable, Sendable {
         let (e, f) = fields
         let bias = (1 << (e - 1)) - 1
         let infinity = Self.mask(e) << UInt64(f)
-        /// The bit pattern of the smallest value of the format that is `>= 2^k + (plusOne ? 1 : 0)`.
+        // The bit pattern of the smallest value of the format that is `>= 2^k + (plusOne ? 1 : 0)`.
         func atLeast(_ k: Int, plusOne: Bool) -> UInt64 {
             guard k + bias < (1 << e) - 1 else { return infinity }
             let exponent = UInt64(k + bias) << UInt64(f)
@@ -296,7 +296,7 @@ package enum S0FloatClass: Hashable, Sendable {
 
     /// Whether `bits` (a value of the IEEE format of that width) is in this class.
     package func evaluate(_ bits: UInt64, width: Int) -> Bool {
-        let (e, f) = S0FloatClass.fields(width)
+        let (e, f) = Self.fields(width)
         let exponent = (bits >> UInt64(f)) & ((1 << UInt64(e)) - 1)
         let fraction = bits & ((1 << UInt64(f)) - 1)
         let (allOnes, zeroExponent, zeroFraction) = (exponent == (1 << UInt64(e)) - 1, exponent == 0, fraction == 0)
@@ -304,7 +304,7 @@ package enum S0FloatClass: Hashable, Sendable {
     }
 
     package func encode(_ c: CNFBuilder, _ x: BV) -> Int32 {
-        let (e, f) = S0FloatClass.fields(x.width)
+        let (e, f) = Self.fields(x.width)
         let exponent = x.bits[f..<(f + e)]
         let fraction = x.bits[0..<f]
         let allOnes = exponent.reduce(c.trueLit) { c.and($0, $1) }

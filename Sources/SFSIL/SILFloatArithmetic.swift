@@ -202,7 +202,7 @@ package struct FloatCircuit {
 
     /// `fpext` or `fptrunc` of `x`, a value of `source`, to this format.
     package func convert(_ x: BV, from source: FloatFormat) -> (value: BV, nan: Int32) {
-        let u = FloatCircuit(c, source).unpack(x)
+        let u = Self(c, source).unpack(x)
         let lsb = minus(widen(u.effectiveExponent), constant(source.bias + source.fractionBits))
         let finite = round(sign: u.sign, significand: u.significand, sticky: c.falseLit, exponent: lsb)
         return result(nan: u.isNaN, signaling: u.isSignaling, c.select(u.isInfinite, infinity(u.sign), finite))

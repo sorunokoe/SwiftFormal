@@ -99,7 +99,7 @@ extension CNFBuilder {
     /// literals, so it can never disagree with the circuit.
     public func signedWidth(_ a: BV) -> Int {
         var k = a.width
-        while k > 1 && a.bits[k - 1] == a.bits[k - 2] { k -= 1 }
+        while k > 1, a.bits[k - 1] == a.bits[k - 2] { k -= 1 }
         return k
     }
 
@@ -163,7 +163,7 @@ extension CNFBuilder {
 
     public func signedAddOverflows(_ a: BV, _ b: BV, narrowing: Bool = true) -> Int32 {
         requireSameWidth(a, b)
-        if narrowing && max(signedWidth(a), signedWidth(b)) + 1 <= a.width { return falseLit }
+        if narrowing, max(signedWidth(a), signedWidth(b)) + 1 <= a.width { return falseLit }
         let s = add(a, b).sum
         let top = a.width - 1
         return and(-xor(a.bits[top], b.bits[top]), xor(a.bits[top], s.bits[top]))
@@ -171,7 +171,7 @@ extension CNFBuilder {
 
     public func signedSubOverflows(_ a: BV, _ b: BV, narrowing: Bool = true) -> Int32 {
         requireSameWidth(a, b)
-        if narrowing && max(signedWidth(a), signedWidth(b)) + 1 <= a.width { return falseLit }
+        if narrowing, max(signedWidth(a), signedWidth(b)) + 1 <= a.width { return falseLit }
         let d = sub(a, b).difference
         let top = a.width - 1
         return and(xor(a.bits[top], b.bits[top]), xor(a.bits[top], d.bits[top]))

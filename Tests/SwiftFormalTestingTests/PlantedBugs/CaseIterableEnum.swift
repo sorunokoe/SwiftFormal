@@ -43,5 +43,5 @@ func barsFixed_ensures(_ signal: SignalStrength, _ bars: Int) -> Bool {
 // A hand-written `allCases` that forgets `.high`: a generated domain checks the list and falls back to a sample.
 enum Volume: CaseIterable {
     case mute, low, high
-    static var allCases: [Volume] { [.mute, .low] }
+    static var allCases: [Self] { [.mute, .low] }
 }

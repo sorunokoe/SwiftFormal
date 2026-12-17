@@ -20,7 +20,7 @@ final class VerifyInputs: @unchecked Sendable {
     /// Keeps the bytes it hashes of the files in `keeping`.
     init(toolchain: ScanToolchain, keeping: [String] = []) {
         self.keeping = Set(keeping.map { URL(fileURLWithPath: $0).standardizedFileURL.path })
-        var roots = [toolchain.resourceDirectory, toolchain.sdk].compactMap { $0 }
+        var roots = [toolchain.resourceDirectory, toolchain.sdk].compactMap(\.self)
         let toolchainRoot = (toolchain.toolchainUsr as NSString).deletingLastPathComponent
         if toolchainRoot.hasSuffix(".xctoolchain") { roots.append(toolchainRoot) }
         // A toolchain of its own (`/Library/Developer/CommandLineTools/usr`, `/opt/swift/usr`), not the system's `/usr`.
@@ -62,7 +62,7 @@ final class VerifyInputs: @unchecked Sendable {
     /// when it names a relative path, or may (a source file, the value of an option that takes a path).
     static func paths(in argument: String, after previous: String) -> [String]? {
         let value = !argument.hasPrefix("-")
-        if !argument.hasPrefix("/") && (pathOptions.contains(previous) || value && (previous == "-Xcc" || argument.hasSuffix(".swift"))) {
+        if !argument.hasPrefix("/"), pathOptions.contains(previous) || value && (previous == "-Xcc" || argument.hasSuffix(".swift")) {
             return nil
         }
         guard argument.contains("/") else { return [] }
@@ -193,7 +193,7 @@ final class VerifyInputs: @unchecked Sendable {
     /// directory above `file` that has a `Package.swift`; `none` when there is none.
     private func manifests(near file: String) -> String? {
         var directory = (URL(fileURLWithPath: file).standardizedFileURL.path as NSString).deletingLastPathComponent
-        while directory != "/" && !directory.isEmpty {
+        while directory != "/", !directory.isEmpty {
             if FileManager.default.fileExists(atPath: directory + "/Package.swift") {
                 let names = ((try? FileManager.default.contentsOfDirectory(atPath: directory)) ?? []).filter {
                     $0 == "Package.resolved" || $0.hasPrefix("Package") && $0.hasSuffix(".swift")
@@ -234,21 +234,21 @@ struct FileStatus: Equatable {
     struct Time: Comparable {
         var nanoseconds: Int64
 
-        static var now: Time {
+        static var now: Self {
             var time = timespec()
             clock_gettime(CLOCK_REALTIME, &time)
-            return Time(time)
+            return Self(time)
         }
 
         init(_ time: timespec) { nanoseconds = Int64(time.tv_sec) * 1_000_000_000 + Int64(time.tv_nsec) }
 
-        func adding(seconds: Int64) -> Time {
+        func adding(seconds: Int64) -> Self {
             var time = self
             time.nanoseconds += seconds * 1_000_000_000
             return time
         }
 
-        static func < (a: Time, b: Time) -> Bool { a.nanoseconds < b.nanoseconds }
+        static func < (a: Self, b: Self) -> Bool { a.nanoseconds < b.nanoseconds }
     }
 
     var device: UInt64

@@ -37,7 +37,7 @@ extension Check {
             // A file whose comments and literals cannot be told apart for sure may declare anything: nothing is followed.
             let stripped = sources.map(ForwarderSource.strippingComments)
             guard !stripped.contains(nil) else { return }
-            let texts = stripped.compactMap { $0 }
+            let texts = stripped.compactMap(\.self)
             var declarations: [String: Int] = [:]
             var protocols: [String: [String: Bool]] = [:]
             var candidates: [ForwarderCandidate] = []
@@ -92,7 +92,7 @@ extension Check {
         let testTexts = testFiles.map(read)
         guard !testTexts.contains(nil) else { return walks }
         return resolvingForwarders(
-            walks, testTexts: testTexts.compactMap { $0 }, scanned: scanned,
+            walks, testTexts: testTexts.compactMap(\.self), scanned: scanned,
             targets: roots.flatMap { sourceTargets(under: $0, extensions: ["swift", "h"]) }, read: read
         )
     }
@@ -261,7 +261,7 @@ enum ForwarderSource {
 
     private static func header(_ text: Substring) -> Header? {
         guard let open = text.firstIndex(of: "{") else { return nil }
-        var head = text[..<open].drop { $0.isWhitespace }
+        var head = text[..<open].drop(while: \.isWhitespace)
         if head.first == "<" {
             var depth = 0
             head = head.drop { character in
@@ -269,8 +269,8 @@ enum ForwarderSource {
                 return depth > 0 || character == ">"
             }
         }
-        let constrained = head.range(of: "where") != nil
-        let list = head.drop { $0.isWhitespace }
+        let constrained = head.contains("where")
+        let list = head.drop(while: \.isWhitespace)
         guard list.first == ":" else { return Header(inherited: [], constrained: constrained, open: open) }
         let clause = list.dropFirst().components(separatedBy: " where ")[0]
         var inherited: Set<String> = []
@@ -340,7 +340,7 @@ enum ForwarderSource {
     /// `body`, `return body`, `self.body`, `return self.body` → (`body`, false); `make()` and the like → (`make`, true).
     static func forwardedMember(_ body: Substring) -> (member: String, isCall: Bool)? {
         var text = body.trimmingCharacters(in: .whitespacesAndNewlines)[...]
-        if text.hasPrefix("return "), let after = Optional(text.dropFirst(7).drop { $0.isWhitespace }) { text = after }
+        if text.hasPrefix("return "), let after = Optional(text.dropFirst(7).drop(while: \.isWhitespace)) { text = after }
         if text.hasPrefix("self.") { text = text.dropFirst(5) }
         var isCall = false
         if text.hasSuffix("()") {
@@ -373,10 +373,10 @@ enum ForwarderSource {
         if let range = body.range(of: " in "),
             body[..<range.lowerBound].allSatisfy({ $0.isLetter || $0.isNumber || " _,():$".contains($0) })
         {
-            body = body[range.upperBound...].drop { $0.isWhitespace }
+            body = body[range.upperBound...].drop(while: \.isWhitespace)
         }
         for keyword in ["return ", "try ", "await "] where body.hasPrefix(keyword) {
-            body = body.dropFirst(keyword.count).drop { $0.isWhitespace }
+            body = body.dropFirst(keyword.count).drop(while: \.isWhitespace)
         }
         guard body.hasPrefix(type + "("), body.hasSuffix(").\(member)()") else { return false }
         let arguments = body.dropFirst(type.count).dropLast(member.count + 3)

@@ -61,7 +61,7 @@ extension Verifier {
 
     /// `info` and its spec functions.
     private static func symbols(_ info: FunctionInfo, _ specs: Contract) -> [String] {
-        [info.symbol] + [specs.requires?.symbol, specs.ensures?.symbol].compactMap { $0 }
+        [info.symbol] + [specs.requires?.symbol, specs.ensures?.symbol].compactMap(\.self)
     }
 
     /// Undecided, or refused only because the inlined call chain is too deep; not a function with loops (its proof

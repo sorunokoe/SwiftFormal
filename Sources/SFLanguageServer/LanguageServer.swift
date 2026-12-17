@@ -98,10 +98,12 @@ package final class LanguageServer: @unchecked Sendable {
         switch message {
         case .request(let id, let method, let params):
             guard initialized || method == "initialize" else {
-                return send(.errorResponse(id: id, code: RPCMessage.ErrorCode.serverNotInitialized, message: "not initialized"))
+                send(.errorResponse(id: id, code: RPCMessage.ErrorCode.serverNotInitialized, message: "not initialized"))
+                return
             }
             guard !shuttingDown || method == "shutdown" else {
-                return send(.errorResponse(id: id, code: RPCMessage.ErrorCode.invalidRequest, message: "shutting down"))
+                send(.errorResponse(id: id, code: RPCMessage.ErrorCode.invalidRequest, message: "shutting down"))
+                return
             }
             request(id: id, method: method, params: params)
         case .notification(let method, let params):

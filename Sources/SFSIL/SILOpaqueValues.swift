@@ -166,7 +166,7 @@ extension ComputedSummary {
             throw SILError.invalid("\(call.name) of unexpected shape")
         }
         var effect = ComputedEffect()
-        /// Binds the call's result (direct or `@out`) to `leaves`; every other written argument becomes unknown.
+        // Binds the call's result (direct or `@out`) to `leaves`; every other written argument becomes unknown.
         func deliver(_ leaves: [BV]) throws {
             guard leaves.map(\.width) == output.leafWidths else { throw SILError.invalid("\(call.name): result of unexpected shape") }
             let others = call.writtenTypes.dropFirst(returnsThroughAddress ? 1 : 0).flatMap(fresh)

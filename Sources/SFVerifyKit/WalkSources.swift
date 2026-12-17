@@ -34,7 +34,7 @@ struct WalkSources {
     /// that name is declared too (`A.Halve` and `B.Halve`: `neverTraps: B.Halve.self` must not read `A.Halve`).
     func walkCall(of name: String) -> String? {
         guard typeDeclarations[name] == 1 else { return nil }
-        return calls[name].flatMap { $0 }
+        return calls[name].flatMap(\.self)
     }
 
     /// The type `name` is declared with in the test sources: `let name = Type(…)` (or `let name: Type = Type(…)`), the

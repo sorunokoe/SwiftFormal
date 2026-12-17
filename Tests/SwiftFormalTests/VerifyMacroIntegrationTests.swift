@@ -22,10 +22,10 @@ func brokenDiscount(_ price: Int, rate percent: Int) -> Int {
 func label(_ surface: IntegrationSurface?) -> String {
     #ensures { !$0.isEmpty }
     switch surface {
-    case .pondCenter?, .pondEdge?: return "pond"
-    case .grass?: return "grass"
-    case .gravel?: return "gravel"
-    case .sand?: return "sand"
+    case .pondCenter, .pondEdge: return "pond"
+    case .grass: return "grass"
+    case .gravel: return "gravel"
+    case .sand: return "sand"
     case nil: return "none"
     }
 }

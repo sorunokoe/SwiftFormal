@@ -20,7 +20,7 @@ import Testing
         let report = try SFVerify.run(CompileOptions(files: [file], moduleName: "Two"), options)
         let ratio = try #require(report.functions.first { $0.name.hasPrefix("ratio(") })
         #expect(ratio.status == .mayTrap)
-        let failures = ([ratio.counterexample] + (ratio.moreTraps ?? []).map { $0 }).compactMap { $0?.failure }
+        let failures = ([ratio.counterexample] + (ratio.moreTraps ?? []).map(\.self)).compactMap { $0?.failure }
         #expect(failures.contains { $0.contains("overflow") }, "\(failures)")
         #expect(failures.contains { $0.contains("Division by zero") || $0.contains("division") }, "\(failures)")
         var off = options

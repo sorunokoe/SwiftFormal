@@ -241,7 +241,7 @@ package enum Playback {
             }
         }
         let conditional = sources.contains { (try? String(contentsOfFile: $0, encoding: .utf8))?.contains("#if") ?? true }
-        if conditional && !defines.isSuperset(of: ["DEBUG", "SWIFT_PACKAGE"]) { exact = false }
+        if conditional, !defines.isSuperset(of: ["DEBUG", "SWIFT_PACKAGE"]) { exact = false }
         return BuildSettings(swiftc: swiftc, languageMode: mode, exact: exact)
     }
 
@@ -299,7 +299,7 @@ package enum Playback {
         guard !confirmation.exact else { return (confirming(report, confirmation.outcomes), []) }
         let failed = Set(confirmation.outcomes.filter { !$0.value }.keys)
         let names = report.functions.filter { failed.contains($0.symbol) }.map(\.name)
-        return (confirming(report, confirmation.outcomes.filter { $0.value }), names)
+        return (confirming(report, confirmation.outcomes.filter(\.value)), names)
     }
 
     private static func run(_ executable: String, _ arguments: [String]) throws -> (status: Int32, output: String) {

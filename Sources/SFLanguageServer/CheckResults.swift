@@ -40,8 +40,8 @@ package struct CheckResults: Decodable, Sendable {
     package var modules: [CheckReport.Module]?
 
     /// Reads a report; fails on a schema version other than 1.
-    package static func read(_ data: Data) throws -> CheckResults {
-        let results = try JSONDecoder().decode(CheckResults.self, from: data)
+    package static func read(_ data: Data) throws -> Self {
+        let results = try JSONDecoder().decode(Self.self, from: data)
         guard results.schemaVersion == 1 else { throw ReadError.schemaVersion(results.schemaVersion) }
         return results
     }

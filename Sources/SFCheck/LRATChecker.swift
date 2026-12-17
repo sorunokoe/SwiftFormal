@@ -33,7 +33,7 @@ package struct LRATProof: Sendable, Equatable {
 
     /// Parses text LRAT. Blank lines and lines starting with `c` are skipped. RAT hints (negative IDs) parse fine
     /// and are rejected by the checker.
-    package static func parse(_ text: String) throws -> LRATProof {
+    package static func parse(_ text: String) throws -> Self {
         var steps: [LRATStep] = []
         for (index, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
             let tokens = line.split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "\r" })
@@ -42,7 +42,7 @@ package struct LRATProof: Sendable, Equatable {
             guard tokens.last == "0" else { throw fail("line does not end with 0") }
             guard let id = Int(tokens[0]), id > 0 else { throw fail("bad clause ID") }
             var numbers: [Int] = []
-            if tokens.count > 1 && tokens[1] == "d" {
+            if tokens.count > 1, tokens[1] == "d" {
                 for token in tokens[2...] {
                     guard let n = Int(token) else { throw fail("bad number \(token)") }
                     numbers.append(n)
@@ -62,7 +62,7 @@ package struct LRATProof: Sendable, Equatable {
             guard literals.allSatisfy({ $0 >= Int(Int32.min) && $0 <= Int(Int32.max) }) else { throw fail("literal out of range") }
             steps.append(.add(id: id, clause: literals.map { Int32($0) }, hints: Array(numbers[(split + 1)..<(numbers.count - 1)])))
         }
-        return LRATProof(steps: steps)
+        return Self(steps: steps)
     }
 }
 

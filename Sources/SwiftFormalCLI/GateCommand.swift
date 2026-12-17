@@ -116,9 +116,9 @@ private struct GateRequest {
 
     /// Options that exclude or need each other.
     private func validate() {
-        if noProofCache && proofCache != nil { fail("--proof-cache and --no-proof-cache exclude each other") }
-        if buildLog != nil && targets.count != 1 { fail("--build-log needs exactly one --target") }
-        if buildLog == nil && (scratchPath != nil || cacheDirectory != nil) { fail("--scratch-path and --cache-dir need --build-log") }
+        if noProofCache, proofCache != nil { fail("--proof-cache and --no-proof-cache exclude each other") }
+        if buildLog != nil, targets.count != 1 { fail("--build-log needs exactly one --target") }
+        if buildLog == nil, scratchPath != nil || cacheDirectory != nil { fail("--scratch-path and --cache-dir need --build-log") }
     }
 
     /// An option with a value; any other option of `check` is a usage error here, not silently ignored.
@@ -328,7 +328,7 @@ private func check(
 /// Prints why target `name` could not be built or read, as an error line; the gate then fails.
 private func couldNotBuild(_ name: String, _ error: any Error) -> Bool {
     let reason = "\(error)"
-    for line in reason.split(separator: "\n") where line.contains(": error:") { print(line) }
+    for line in reason.split(separator: "\n") where line.contains(": error:") { print(line) }  // compiler output: swiftc's
     print("swiftformal: error: [SwiftFormal] could not build \(name) to check it: \(reason.prefix(400))")
     return false
 }

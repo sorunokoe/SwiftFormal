@@ -6,15 +6,15 @@ package struct ScanUsageError: Error, CustomStringConvertible, Sendable {
     package init(_ description: String) { self.description = description }
 
     /// `no target 'Bogus' in <root>; its targets under Sources/ are: A, B`.
-    static func unknownTarget(_ target: String, root: String, known: [String]) -> ScanUsageError {
+    static func unknownTarget(_ target: String, root: String, known: [String]) -> Self {
         let list = known.isEmpty ? "" : "; its targets under Sources/ are: " + known.sorted().joined(separator: ", ")
-        return ScanUsageError("no target '\(target)' in \(root)\(list)")
+        return Self("no target '\(target)' in \(root)\(list)")
     }
 
     /// A build log without the compile command of `target` (the build compiled nothing), and no command saved for
     /// that build (plan item K5).
-    static func upToDate(_ target: String) -> ScanUsageError {
-        ScanUsageError(
+    static func upToDate(_ target: String) -> Self {
+        Self(
             "the build log has no compile command for \(target): the build had nothing to compile, and no command was saved "
                 + "for this build. Change or touch a file of \(target) (for example `touch Sources/\(target)/*.swift`) and run "
                 + "again; the command is then saved for the next builds that compile nothing")

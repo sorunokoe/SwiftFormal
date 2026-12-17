@@ -195,7 +195,7 @@ import Testing
             let subject = try #require(Check.findWalks(in: [file]).first).subject
             let plan = Check.plan(scans: [report], walks: [walk(subject)])
             let merged = Check.merge(scans: [report], plan: plan, records: [], knownIssues: [])
-            return merged.entries.filter { !$0.walks.isEmpty }.map { $0.function.name }
+            return merged.entries.filter { !$0.walks.isEmpty }.map(\.function.name)
         }
         #expect(try linked("it: LanguageOption.init(from:)) {}") == ["LanguageOption.init(from:)"])
         #expect(try linked("it: { LanguageOption(rawValue: $0) }) {}") == ["LanguageOption.init(rawValue:), scope 7"])

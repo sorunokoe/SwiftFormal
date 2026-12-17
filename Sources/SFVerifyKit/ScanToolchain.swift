@@ -48,13 +48,13 @@ package struct ScanToolchain: Sendable, Equatable {
     package var description: String { "'\(versionLine)' at \(swiftc) (\(origin))" }
 
     /// The toolchain of `swiftc` (a path), or of the located compiler when nil. Cached per path.
-    package static func resolve(swiftc: String? = nil) throws -> ScanToolchain {
+    package static func resolve(swiftc: String? = nil) throws -> Self {
         let located = try swiftc.map { Located(path: $0, origin: "SwiftPM build log") } ?? Locator.current.swiftc()
         if let known = state.withLock({ $0.cache[located.path] }) { return known }
         let answers = try probe(located.path)
         let info = try TargetInfo(json: answers.targetInfo)
         let compiler = CompilerToolchain(swiftcVersion: info.versionOutput, sdkVersion: answers.sdkVersion)
-        var found = ScanToolchain(swiftc: located.path, toolchain: compiler)
+        var found = Self(swiftc: located.path, toolchain: compiler)
         found.triple = info.triple
         found.unversionedTriple = info.unversionedTriple
         found.platform = info.platform
@@ -116,13 +116,13 @@ package struct ScanToolchain: Sendable, Equatable {
     }
 
     /// The compiler every spawn of this process uses: set by `select`, else the located one.
-    package static func current() throws -> ScanToolchain {
+    package static func current() throws -> Self {
         try state.withLock { $0.selected } ?? resolve()
     }
 
     /// Makes `swiftc` (a path; nil: the located compiler) the compiler of every later spawn, and returns it.
     @discardableResult
-    package static func select(swiftc: String?) throws -> ScanToolchain {
+    package static func select(swiftc: String?) throws -> Self {
         let found = try resolve(swiftc: swiftc)
         state.withLock { $0.selected = found }
         return found
@@ -208,7 +208,7 @@ extension ScanToolchain {
         }
 
         /// This process: its environment, the real file system and `xcrun`.
-        static let current = Locator(
+        static let current = Self(
             environment: ProcessInfo.processInfo.environment, hasXcrun: FileManager.default.isExecutableFile(atPath: xcrun),
             isExecutable: { FileManager.default.isExecutableFile(atPath: $0) }, xcrunFind: { try Spawn.xcrunLine(["--find", "swiftc"]) })
 
@@ -254,7 +254,7 @@ extension ScanToolchain {
                 guard let data = FileManager.default.contents(atPath: directory + "/" + file),
                     let plist = try? PropertyListDecoder().decode(ToolchainPlist.self, from: data)
                 else { continue }
-                names += [plist.CFBundleIdentifier, plist.Identifier].compactMap { $0 } + (plist.Aliases ?? [])
+                names += [plist.CFBundleIdentifier, plist.Identifier].compactMap(\.self) + (plist.Aliases ?? [])
             }
             self.init(directory: directory, names: names)
         }

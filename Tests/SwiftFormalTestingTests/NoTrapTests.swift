@@ -81,7 +81,7 @@
                 seed: 1, allowBounded: false)
             let trapWalk = await NoTrapChild.run(request, over: SelectedTab.inputs)
             let line = trapWalk.checkLine(subject: "Tabs.selectedTab", inputType: Int.self, at: #_sourceLocation)
-            #expect(line.verdict == "failed" && line.subject == "Tabs.selectedTab")
+            #expect(line.verdict == .failed && line.subject == "Tabs.selectedTab")
             #expect(line.properties.map(\.name) == ["never traps"] && line.properties[0].input == "2")
             #expect(line.file == #filePath && line.domainComplete == false && line.evaluated == 3)
 
@@ -91,7 +91,7 @@
                     allowBounded: false),
                 over: CheckedTab.inputs)
             let proved = clean.checkLine(subject: "Tabs.checkedTab", inputType: Int.self, at: #_sourceLocation)
-            #expect(proved.verdict == "proved" && proved.evaluated == 4 && proved.domainSize == 4 && proved.domainComplete)
+            #expect(proved.verdict == .proved && proved.evaluated == 4 && proved.domainSize == 4 && proved.domainComplete)
             #expect(proved.inputType == "Swift.Int" && proved.line == #line - 2)
         }
 
@@ -99,14 +99,14 @@
         /// next to properties that are, is a failure.
         @Test func aRecordReadBackFailsClosed() {
             var line = WalkLog.Line(
-                subject: "f", verdict: "failed", evaluated: 3, domainSize: 3, domainComplete: true, properties: [], file: "",
+                subject: "f", verdict: .failed, evaluated: 3, domainSize: 3, domainComplete: true, properties: [], file: "",
                 line: 0, test: nil, inputType: nil)
             #expect(!line.report.isProved && !line.report.hasNoCounterexample)
-            line.properties = [WalkLog.Property(name: "total", verdict: "proved", checked: 3)]
+            line.properties = [WalkLog.Property(name: "total", verdict: .proved, checked: 3)]
             #expect(!line.report.isProved)
-            line.verdict = "proved"
+            line.verdict = .proved
             #expect(line.report.isProved)
-            line.properties.append(WalkLog.Property(name: "never traps", verdict: "trapped", input: "2"))
+            line.properties.append(WalkLog.Property(name: "never traps", verdict: .other("trapped"), input: "2"))
             #expect(line.report.counterexamples.map(\.counterexample.input) == ["2"])
         }
 

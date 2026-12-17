@@ -109,7 +109,7 @@ import Testing
         #expect(SpecIndex.passingForm("@out Loading<Details>") == ["Loading<Details>"])
         #expect(SpecIndex.passingForm("(Int, @out Optional<Data>)") == ["Int", "Optional<Data>"])
         #expect(SpecIndex.passingForm("((Int8, Int8), Bool)") == ["Int8", "Int8", "Bool"])
-        #expect(SpecIndex.passingForm("()") == [])
+        #expect(SpecIndex.passingForm("()").isEmpty)
         #expect(SpecIndex.passingForm("(Dictionary<Int, Int>)") == ["(Dictionary<Int, Int>)"])
         #expect(SpecIndex.passingForm("@guaranteed @callee_guaranteed (Int) -> Int") == ["@callee_guaranteed (Int) -> Int"])
     }

@@ -3,25 +3,25 @@ import Foundation
 /// A Swift type spelling, parsed far enough to choose a domain for it.
 indirect enum TypeSpelling: Equatable {
     case named(String)
-    case optional(TypeSpelling)
-    case array(TypeSpelling)
+    case optional(Self)
+    case array(Self)
     case existential(String)
     case unsupported(String)
 
     /// Parses the spelling the symbol graph gives a parameter or property, such as `[Surface]?` or `any Shape`.
-    static func parse(_ raw: String) -> TypeSpelling {
+    static func parse(_ raw: String) -> Self {
         var text = raw.trimmingCharacters(in: .whitespaces)
         for noise in ["@escaping ", "@Sendable ", "inout ", "borrowing ", "consuming ", "__owned "] where text.hasPrefix(noise) {
             text = String(text.dropFirst(noise.count))
         }
         if text.contains("->") { return .unsupported("closure type \(text)") }
-        if text.hasSuffix("?") || text.hasSuffix("!") { return wrap(parse(String(text.dropLast())), in: TypeSpelling.optional) }
-        if text.hasPrefix("[") && text.hasSuffix("]") {
+        if text.hasSuffix("?") || text.hasSuffix("!") { return wrap(parse(String(text.dropLast())), in: Self.optional) }
+        if text.hasPrefix("["), text.hasSuffix("]") {
             let inner = String(text.dropFirst().dropLast())
             if topLevelColon(inner) { return .unsupported("dictionary type \(text)") }
-            return wrap(parse(inner), in: TypeSpelling.array)
+            return wrap(parse(inner), in: Self.array)
         }
-        if text.hasPrefix("(") && text.hasSuffix(")") && !topLevelComma(String(text.dropFirst().dropLast())) {
+        if text.hasPrefix("("), text.hasSuffix(")"), !topLevelComma(String(text.dropFirst().dropLast())) {
             return parse(String(text.dropFirst().dropLast()))
         }
         if text.hasPrefix("(") { return .unsupported("tuple type \(text)") }
@@ -34,7 +34,7 @@ indirect enum TypeSpelling: Equatable {
         return isPlainName(text) ? .named(text.hasPrefix("Swift.") ? String(text.dropFirst(6)) : text) : .unsupported(text)
     }
 
-    private static func wrap(_ inner: TypeSpelling, in make: (TypeSpelling) -> TypeSpelling) -> TypeSpelling {
+    private static func wrap(_ inner: Self, in make: (Self) -> Self) -> Self {
         if case .unsupported = inner { return inner }
         return make(inner)
     }

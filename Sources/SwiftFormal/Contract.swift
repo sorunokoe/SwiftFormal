@@ -22,7 +22,7 @@ public enum Contract {
     ) {
         // The condition first: reading the task-local recorder costs more than a typical condition, and it is only
         // needed when the condition fails. Inside a verification the walk already excludes inputs outside `#requires`.
-        if !condition() && recorder == nil { assertionFailure("requires failed: \(text())", file: file, line: line) }
+        if !condition(), recorder == nil { assertionFailure("requires failed: \(text())", file: file, line: line) }
     }
 
     /// A postcondition on the value being returned. A violation names the returned value, shortened to 300 characters.

@@ -352,7 +352,7 @@ extension Doctor {
             let found = [
                 target.markers > 0 ? "\(target.markers) `// sf:verify` comment\(target.markers == 1 ? "" : "s")" : nil,
                 target.contracts > 0 ? "\(target.contracts) hand-written contract\(target.contracts == 1 ? "" : "s") (f_ensures)" : nil,
-            ].compactMap { $0 }.joined(separator: " and ")
+            ].compactMap(\.self).joined(separator: " and ")
             checks.append(
                 DoctorCheck(
                     name: name, outcome: .failure, message: "\(found): no longer read; `swiftformal check --gate` fails on each",

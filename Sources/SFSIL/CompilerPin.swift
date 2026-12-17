@@ -16,7 +16,7 @@ package struct CompilerPin: Codable, Sendable, Equatable {
     }
 
     /// The compilers listed in `SILFrontendVersion.verifiedCompilers`.
-    package static let verified = CompilerPin(acceptedVersions: SILFrontendVersion.verifiedCompilers)
+    package static let verified = Self(acceptedVersions: SILFrontendVersion.verifiedCompilers)
 
     private static func normalized(_ line: String) -> String {
         CompilerToolchain(swiftcVersion: line, sdkVersion: "").versionLine
@@ -25,10 +25,10 @@ package struct CompilerPin: Codable, Sendable, Equatable {
     package func accepts(_ toolchain: CompilerToolchain) -> Bool { acceptedVersions.contains(toolchain.versionLine) }
 
     /// A pin that also accepts `version` (any `swiftc --version` output; only its first line is kept).
-    package func adding(_ version: String) -> CompilerPin { CompilerPin(acceptedVersions: acceptedVersions + [version]) }
+    package func adding(_ version: String) -> Self { Self(acceptedVersions: acceptedVersions + [version]) }
 
-    package static func load(from url: URL) throws -> CompilerPin {
-        try JSONDecoder().decode(CompilerPin.self, from: Data(contentsOf: url))
+    package static func load(from url: URL) throws -> Self {
+        try JSONDecoder().decode(Self.self, from: Data(contentsOf: url))
     }
 
     package func save(to url: URL) throws {

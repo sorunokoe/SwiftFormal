@@ -65,7 +65,7 @@ package struct VerifyMacro: PeerMacro, BodyMacro {
         let target = try VerifyTarget.forBody(declaration, in: context)
         let debugOnly = try checksAreDebugOnly(node)
         let parsed = ParsedBody(target.body)
-        if parsed.requires.isEmpty && parsed.ensures.isEmpty { return parsed.statements }
+        if parsed.requires.isEmpty, parsed.ensures.isEmpty { return parsed.statements }
 
         // Plain `if` checks rather than calls with autoclosures, so Scan reads the conditions from the compiled
         // function; it treats the `...Failed` calls as traps.

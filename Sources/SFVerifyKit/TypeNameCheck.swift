@@ -63,7 +63,7 @@ enum TypeNameCheck {
         let failed = SILError.compilerFailed("could not check that type names are unique:\n" + result.errors.prefix(4000))
         for line in result.errors.replacing(/\u{1B}\[[0-9;]*m/, with: "").split(separator: "\n") {
             guard let diagnostic = parse(line, file: file) else {
-                if line.contains("error:") { throw failed }
+                if line.contains("error:") { throw failed }  // compiler output: a line swiftc printed
                 continue
             }
             let index = diagnostic.line - header.count - 1
@@ -109,7 +109,7 @@ enum TypeNameCheck {
         var failed: Set<Int> = []
         for line in result.errors.replacing(/\u{1B}\[[0-9;]*m/, with: "").split(separator: "\n") {
             guard let diagnostic = parse(line, file: file) else {
-                if line.contains("error:") { return [] }
+                if line.contains("error:") { return [] }  // compiler output: a line swiftc printed
                 continue
             }
             let index = (diagnostic.line - header.count - 1) / 2

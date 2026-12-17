@@ -39,7 +39,7 @@ struct VerifyTarget {
     // MARK: Reading the declaration
 
     /// The target of the body role: the function, or the getter whose property is the innermost lexical context.
-    static func forBody(_ declaration: some DeclSyntaxProtocol, in context: some MacroExpansionContext) throws -> VerifyTarget {
+    static func forBody(_ declaration: some DeclSyntaxProtocol, in context: some MacroExpansionContext) throws -> Self {
         if let function = declaration.as(FunctionDeclSyntax.self) { return try Self.function(function) }
         if let accessor = declaration.as(AccessorDeclSyntax.self) {
             guard let variable = context.lexicalContext.first?.as(VariableDeclSyntax.self) else {
@@ -54,14 +54,14 @@ struct VerifyTarget {
     /// The target of the peer role: the function or the computed property. Nil for `@Verify` on a `get` accessor,
     /// which can add no declarations next to the property (the compiler would put them inside the accessor list); a
     /// warning says so.
-    static func forPeers(_ declaration: some DeclSyntaxProtocol, in context: some MacroExpansionContext) throws -> VerifyTarget? {
+    static func forPeers(_ declaration: some DeclSyntaxProtocol, in context: some MacroExpansionContext) throws -> Self? {
         if let function = declaration.as(FunctionDeclSyntax.self) { return try Self.function(function) }
         if let variable = declaration.as(VariableDeclSyntax.self) {
             let binding = try onlyBinding(of: variable)
             switch binding.accessorBlock?.accessors {
-            case .getter(let statements)?:
+            case .getter(let statements):
                 return try getter(of: variable, accessor: nil, body: CodeBlockSyntax(statements: statements))
-            case .accessors?:
+            case .accessors:
                 let message =
                     "@Verify on a property applies to its getter: write the getter's code directly (`var x: T { … }`), "
                     + "or, with a setter, put @Verify on the `get`"
@@ -84,11 +84,11 @@ struct VerifyTarget {
         throw ContractError("@Verify applies to a function or to a computed property")
     }
 
-    private static func function(_ function: FunctionDeclSyntax) throws -> VerifyTarget {
+    private static func function(_ function: FunctionDeclSyntax) throws -> Self {
         guard let body = function.body else { throw ContractError("@Verify applies to a function with a body") }
         let effects = function.signature.effectSpecifiers
         if effects?.asyncSpecifier != nil { throw ContractError("@Verify does not support async functions yet") }
-        return VerifyTarget(
+        return Self(
             kind: .function, name: function.name.text,
             parameters: function.signature.parameterClause.parameters.map(Parameter.init),
             returnType: function.signature.returnClause?.type.trimmedDescription ?? "Void",
@@ -99,7 +99,7 @@ struct VerifyTarget {
 
     /// The getter of `variable`: `accessor` is the `get` (nil for a property whose braces hold the getter's code).
     private static func getter(of variable: VariableDeclSyntax, accessor: AccessorDeclSyntax?, body: CodeBlockSyntax) throws
-        -> VerifyTarget
+        -> Self
     {
         let binding = try onlyBinding(of: variable)
         if let accessor {
@@ -115,7 +115,7 @@ struct VerifyTarget {
         guard let type = binding.typeAnnotation?.type.trimmedDescription else {
             throw ContractError("@Verify needs the type of '\(name)' written out (`var \(name): T`)")
         }
-        return VerifyTarget(
+        return Self(
             kind: .getter, name: name, parameters: [], returnType: type,
             throwsClause: accessor?.effectSpecifiers?.throwsClause?.trimmedDescription, isMutating: false,
             peerPrefix: peerPrefix(variable.modifiers), body: body, function: nil)

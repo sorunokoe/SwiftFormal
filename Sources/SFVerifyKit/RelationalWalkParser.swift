@@ -59,7 +59,7 @@ enum RelationalWalkParser {
     /// `Matches("name", {…})`, or a trailing closure for the last argument.
     static func property(_ statement: Substring) -> Claim? {
         let text = statement.trimmingCharacters(in: .whitespacesAndNewlines)[...]
-        let name = text.prefix { $0.isLetter }
+        let name = text.prefix(while: \.isLetter)
         guard ["Injective", "RoundTrip", "Agrees", "Matches"].contains(name),
             let arguments = arguments(text.dropFirst(name.count).drop { $0 == " " })
         else { return nil }
@@ -111,7 +111,7 @@ enum RelationalWalkParser {
         var parameter = "$0"
         if let range = body.range(of: #"\sin\s"#, options: .regularExpression), let named = parameterName(body[..<range.lowerBound]) {
             parameter = named
-            body = body[range.upperBound...].drop { $0.isWhitespace }
+            body = body[range.upperBound...].drop(while: \.isWhitespace)
         }
         // A chain may continue on the next line (`\n    .execute()`); anything else on two lines is not one chain.
         body = Substring(body.replacingOccurrences(of: #"\s*\n\s*\."#, with: ".", options: .regularExpression))

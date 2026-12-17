@@ -11,7 +11,7 @@ private func plainMask(_ text: String) -> String {
     var scalars = text.unicodeScalars[...]
     while let first = scalars.first {
         if first == "0", scalars.dropFirst().first == "x" {
-            let digits = scalars.dropFirst(2).prefix(while: { $0.properties.isASCIIHexDigit })
+            let digits = scalars.dropFirst(2).prefix(while: \.properties.isASCIIHexDigit)
             if digits.count >= 6 {
                 result += "0x*"
                 scalars = scalars.dropFirst(2 + digits.count)

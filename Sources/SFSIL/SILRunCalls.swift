@@ -21,7 +21,10 @@ extension FunctionRun {
         let (id, names, type, substitutions, conventions) = (
             request.id, request.names, request.type, request.substitutions, request.conventions
         )
-        guard case .function(let target) = try lookup(callee) else { return try applyClosureValue(callee, request) }
+        guard case .function(let target) = try lookup(callee) else {
+            try applyClosureValue(callee, request)
+            return
+        }
         // An Objective-C method or a String bridge: its result is a foreign result (`SILForeignCalls.swift`).
         if ForeignCall.answers(target) {
             guard module.opaqueCalls != .none else {
@@ -159,10 +162,12 @@ extension FunctionRun {
     /// its error when it does. Write-backs through `inout` are refused: on a throw they are not modelled.
     func tryApply(_ request: TryApply) throws {
         if case .function(let target) = try lookup(request.callee), let transform = OptionalTransform.symbols[target] {
-            return try optionalTransform(transform, request)
+            try optionalTransform(transform, request)
+            return
         }
         if case .function(let target) = try lookup(request.callee), let operation = CollectionOperation.symbols[target] {
-            return try collectionCall(operation, request)
+            try collectionCall(operation, request)
+            return
         }
         guard case .function(let target) = try lookup(request.callee), request.substitutions.isEmpty,
             StdlibSummary.table[target] == nil
@@ -199,7 +204,7 @@ extension FunctionRun {
                     source: blockIndex, target: target, isBackEdge: isBack, condition: condition,
                     parameters: parameters, cells: cells))
         }
-        if !isBack && (!cfg.isHeader[target] || assumed.contains(target)) {
+        if !isBack, !cfg.isHeader[target] || assumed.contains(target) {
             incoming[target, default: []].append(Incoming(condition: condition, parameters: parameters, cells: cells))
         }
     }

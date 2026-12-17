@@ -23,7 +23,7 @@ import SFSemantics
 enum OptionalTransform: Sendable {
     case map, flatMap
 
-    static let symbols: [String: OptionalTransform] = [
+    static let symbols: [String: Self] = [
         "$sSq3mapyqd_0_Sgqd_0_xqd__YKXEqd__YKs5ErrorRd__Ri_d_0_r0_lF": .map,
         "$sSq7flatMapyqd_0_SgABxqd__YKXEqd__YKs5ErrorRd__Ri_d_0_r0_lF": .flatMap,
     ]

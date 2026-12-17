@@ -77,7 +77,7 @@ package enum BuildCheck {
             if let message = function.ignoredContractMessage {
                 // A contract the author wrote and Scan does not read: never a kept promise (fail closed).
                 result.findings.append(line(function.location, .error, "\(function.name): contract not read: \(message)"))
-                if index == nil && !function.hasContract {
+                if index == nil, !function.hasContract {
                     result.checked += 1
                     result.unproved += 1
                     continue
@@ -163,7 +163,7 @@ package enum BuildCheck {
             why = "logic cannot read its contract (\(function.detail ?? "not paired"))"
         default:
             let reason =
-                [function.category, function.detail].compactMap { $0 }.joined(separator: ": ")
+                [function.category, function.detail].compactMap(\.self).joined(separator: ": ")
                 + (function.typePath.map { ", at \($0)" } ?? "")
             why = "logic cannot read it yet (\(reason.isEmpty ? "unsupported" : reason))"
         }

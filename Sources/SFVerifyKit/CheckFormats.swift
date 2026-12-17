@@ -11,7 +11,7 @@ extension CheckReport {
         var column: Int
         var severity: CompilerDiagnostic.Severity
         var message: String
-        var notes: [Finding] = []
+        var notes: [Self] = []
     }
 
     /// The diagnostics as findings: each `note:` line belongs to the error or warning before it.

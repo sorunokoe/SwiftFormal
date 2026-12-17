@@ -117,7 +117,7 @@ package struct Solver {
 
     /// Solves with a deterministic budget on the number of conflicts. An `unsat` answer carries a RUP proof.
     package static func solve(_ cnf: CNF, conflictBudget: Int = 1_000_000) -> SolveResult {
-        var solver = Solver(cnf: cnf)
+        var solver = Self(cnf: cnf)
         switch solver.run(conflictBudget: conflictBudget) {
         case .sat(let model): return .sat(model: model)
         case .unsat: return .unsat(proof: LRATLog(steps: solver.trimmedLog()).rupProof)
@@ -132,7 +132,7 @@ package struct Solver {
 
     /// Like `solveLRAT`, and also reports what the run spent (`SolveStats`). The answer is the one `solveLRAT` gives.
     package static func solveLRATReporting(_ cnf: CNF, conflictBudget: Int = 1_000_000) -> LRATSolveReport {
-        var solver = Solver(cnf: cnf)
+        var solver = Self(cnf: cnf)
         let outcome: LRATSolveResult
         switch solver.run(conflictBudget: conflictBudget) {
         case .sat(let model): outcome = .sat(model: model)
@@ -166,7 +166,7 @@ package struct Solver {
         if unsatAtLoad { return }
         var lits: [Int32] = []
         for ext in clause {
-            let lit = Solver.internalLit(ext)
+            let lit = Self.internalLit(ext)
             if lits.contains(lit) { continue }
             if lits.contains(lit ^ 1) { return }  // tautology
             lits.append(lit)
@@ -192,7 +192,7 @@ package struct Solver {
     private mutating func attach(_ lits: [Int32], learnt: Bool, lbd: Int, id: Int32) -> Int32 {
         let cref = Int32(arena.count)
         arena.append(Int32(lits.count))
-        arena.append((learnt ? Solver.learntFlag : 0) | (Int32(lbd) << Solver.lbdShift))
+        arena.append((learnt ? Self.learntFlag : 0) | (Int32(lbd) << Self.lbdShift))
         arena.append(id)
         arena.append(contentsOf: lits)
         let tag = lits.count == 2 ? ~cref : cref
@@ -250,7 +250,7 @@ package struct Solver {
             var levels = lv.mutableSpan
             var reasons = rs.mutableSpan
             var positions = tp.mutableSpan
-            while head < size && conflict < 0 {
+            while head < size, conflict < 0 {
                 let falseLit = t[head] ^ 1
                 head += 1
                 var ws = Self.take(&watches[Int(falseLit)])
@@ -290,20 +290,20 @@ package struct Solver {
                             }
                             continue
                         }
-                        let base = Int(watch.cref) + Solver.headerSize
+                        let base = Int(watch.cref) + Self.headerSize
                         if m[base] == falseLit {
                             m[base] = m[base + 1]
                             m[base + 1] = falseLit
                         }
                         let first = m[base]
-                        if first != watch.blocker && vals[Int(first)] == 1 {
+                        if first != watch.blocker, vals[Int(first)] == 1 {
                             w[j] = Watch(cref: watch.cref, blocker: first)
                             j += 1
                             continue
                         }
                         let end = base + Int(m[Int(watch.cref)])
                         var k = base + 2
-                        while k < end && vals[Int(m[k])] == -1 { k += 1 }
+                        while k < end, vals[Int(m[k])] == -1 { k += 1 }
                         if k < end {
                             let replacement = m[k]
                             m[base + 1] = replacement
@@ -370,7 +370,7 @@ package struct Solver {
         while true {
             var child = 2 * i + 1
             if child >= n { break }
-            if child + 1 < n && heapBefore(heap[child + 1], heap[child]) { child += 1 }
+            if child + 1 < n, heapBefore(heap[child + 1], heap[child]) { child += 1 }
             if !heapBefore(heap[child], x) { break }
             heap[i] = heap[child]
             heapPos[Int(heap[i])] = Int32(i)
@@ -435,18 +435,18 @@ package struct Solver {
     private mutating func touch(_ cref: Int32) {
         let c = Int(cref)
         let flags = arena[c + 1]
-        guard flags & Solver.learntFlag != 0 else { return }
+        guard flags & Self.learntFlag != 0 else { return }
         var newFlags = flags
-        let oldLBD = Int(flags >> Solver.lbdShift)
+        let oldLBD = Int(flags >> Self.lbdShift)
         if oldLBD > 2 {
             let size = Int(arena[c])
-            let fresh = lbd(of: arena[(c + Solver.headerSize)..<(c + Solver.headerSize + size)])
+            let fresh = lbd(of: arena[(c + Self.headerSize)..<(c + Self.headerSize + size)])
             if fresh < oldLBD {
-                newFlags = (newFlags & Solver.lbdShiftMask) | (Int32(fresh) << Solver.lbdShift)
+                newFlags = (newFlags & Self.lbdShiftMask) | (Int32(fresh) << Self.lbdShift)
             }
         }
-        let usedLevel: Int32 = Int(newFlags >> Solver.lbdShift) <= 6 ? 2 : 1
-        newFlags = (newFlags & ~Solver.usedMask) | (usedLevel << Solver.usedShift)
+        let usedLevel: Int32 = Int(newFlags >> Self.lbdShift) <= 6 ? 2 : 1
+        newFlags = (newFlags & ~Self.usedMask) | (usedLevel << Self.usedShift)
         arena[c + 1] = newFlags
     }
 
@@ -471,8 +471,8 @@ package struct Solver {
             let c = Int(reason[Int(q >> 1)])
             minimizedVars.append(q >> 1)
             let size = Int(arena[c])
-            var k = Solver.headerSize
-            while k < Solver.headerSize + size {
+            var k = Self.headerSize
+            while k < Self.headerSize + size {
                 let l = arena[c + k]
                 k += 1
                 let v = Int(l >> 1)
@@ -482,7 +482,7 @@ package struct Solver {
                     continue
                 }
                 if seen[v] != 0 { continue }
-                if reason[v] >= 0 && (1 << UInt32(level[v] & 31)) & abstractLevels != 0 {
+                if reason[v] >= 0, (1 << UInt32(level[v] & 31)) & abstractLevels != 0 {
                     seen[v] = 1
                     stack.append(l)
                     toClear.append(l)
@@ -517,10 +517,10 @@ package struct Solver {
             touch(current)
             let c = Int(current)
             let size = Int(arena[c])
-            var k = Solver.headerSize
+            var k = Self.headerSize
             let skipVar = p < 0 ? -1 : Int(p >> 1)
             if p >= 0 { hintVars.append(p >> 1) }
-            while k < Solver.headerSize + size {
+            while k < Self.headerSize + size {
                 let q = arena[c + k]
                 k += 1
                 let v = Int(q >> 1)
@@ -589,7 +589,7 @@ package struct Solver {
         var minimized = 0
         while walked >= 0 || minimized < hintKeys.count {
             let next = walked >= 0 ? Int(hintVars[walked]) : -1
-            if minimized < hintKeys.count && (next < 0 || hintKeys[minimized] >> 32 < UInt64(trailPos[next])) {
+            if minimized < hintKeys.count, next < 0 || hintKeys[minimized] >> 32 < UInt64(trailPos[next]) {
                 hints.append(Int32(truncatingIfNeeded: hintKeys[minimized]))
                 minimized += 1
             } else {
@@ -622,8 +622,8 @@ package struct Solver {
 
     private func isLocked(_ cref: Int32) -> Bool {
         // Binary clauses may propagate either of their two literals.
-        let first = arena[Int(cref) + Solver.headerSize]
-        let second = arena[Int(cref) + Solver.headerSize + 1]
+        let first = arena[Int(cref) + Self.headerSize]
+        let second = arena[Int(cref) + Self.headerSize + 1]
         return (values[Int(first)] == 1 && reason[Int(first >> 1)] == cref)
             || (values[Int(second)] == 1 && reason[Int(second >> 1)] == cref)
     }
@@ -634,11 +634,11 @@ package struct Solver {
         for cref in learnts {
             let c = Int(cref)
             var flags = arena[c + 1]
-            let glue = Int(flags >> Solver.lbdShift)
+            let glue = Int(flags >> Self.lbdShift)
             if glue <= 2 || isLocked(cref) { continue }
-            let used = (flags & Solver.usedMask) >> Solver.usedShift
+            let used = (flags & Self.usedMask) >> Self.usedShift
             if used > 0 {
-                flags = (flags & ~Solver.usedMask) | ((used - 1) << Solver.usedShift)
+                flags = (flags & ~Self.usedMask) | ((used - 1) << Self.usedShift)
                 arena[c + 1] = flags
                 continue
             }
@@ -646,7 +646,7 @@ package struct Solver {
         }
         candidates.sort { $0.key != $1.key ? $0.key > $1.key : $0.cref < $1.cref }
         for (_, cref) in candidates.prefix(candidates.count / 2) {
-            arena[Int(cref) + 1] |= Solver.garbageFlag
+            arena[Int(cref) + 1] |= Self.garbageFlag
         }
         compact(simplifying: false)
     }
@@ -662,16 +662,16 @@ package struct Solver {
         while cref < arena.count {
             let size = Int(arena[cref])
             let flags = arena[cref + 1]
-            let start = cref + Solver.headerSize
+            let start = cref + Self.headerSize
             defer { cref = start + size }
-            if flags & Solver.garbageFlag != 0 || (simplifying && arena[start..<(start + size)].contains(where: { values[Int($0)] == 1 })) {
+            if flags & Self.garbageFlag != 0 || (simplifying && arena[start..<(start + size)].contains(where: { values[Int($0)] == 1 })) {
                 deleted.append(arena[cref + 2])
                 continue
             }
             let new = Int32(fresh.count)
             fresh.append(contentsOf: arena[cref..<(start + size)])
             arena[cref + 1] = new
-            if flags & Solver.learntFlag != 0 { freshLearnts.append(new) }
+            if flags & Self.learntFlag != 0 { freshLearnts.append(new) }
         }
         for lit in trail[0..<trailSize] {
             let v = Int(lit >> 1)
@@ -685,12 +685,12 @@ package struct Solver {
         var c = 0
         while c < arena.count {
             let size = Int(arena[c])
-            let l0 = arena[c + Solver.headerSize]
-            let l1 = arena[c + Solver.headerSize + 1]
+            let l0 = arena[c + Self.headerSize]
+            let l1 = arena[c + Self.headerSize + 1]
             let tag = size == 2 ? ~Int32(c) : Int32(c)
             watches[Int(l0)].append(Watch(cref: tag, blocker: l1))
             watches[Int(l1)].append(Watch(cref: tag, blocker: l0))
-            c += Solver.headerSize + size
+            c += Self.headerSize + size
         }
     }
 
@@ -729,7 +729,7 @@ package struct Solver {
             if r < 0 { continue }
             hints.removeAll(keepingCapacity: true)
             for k in 0..<Int(arena[r]) {
-                let other = Int(arena[r + Solver.headerSize + k] >> 1)
+                let other = Int(arena[r + Self.headerSize + k] >> 1)
                 if other != v { hints.append(unitID[other]) }
             }
             hints.append(arena[r + 2])
@@ -757,7 +757,7 @@ package struct Solver {
                 steps.append(
                     .add(
                         id: Int(logID[step]),
-                        clause: logLits[litRange(step)].map(Solver.externalLit),
+                        clause: logLits[litRange(step)].map(Self.externalLit),
                         hints: logHints[hintRange(step)].map { Int($0) }))
             } else {
                 let ids = logHints[hintRange(step)].filter { needed[Int($0)] }.map { Int($0) }
@@ -789,7 +789,7 @@ package struct Solver {
                 if decisionLevel == 0 {
                     var hints: [Int32] = []
                     let c = Int(conflict)
-                    for k in 0..<Int(arena[c]) { hints.append(unitID[Int(arena[c + Solver.headerSize + k] >> 1)]) }
+                    for k in 0..<Int(arena[c]) { hints.append(unitID[Int(arena[c + Self.headerSize + k] >> 1)]) }
                     hints.append(arena[c + 2])
                     logAdd(id: newID(), lits: [], hints: hints)
                     return .unsat
@@ -811,7 +811,7 @@ package struct Solver {
                     enqueue(learnt[0], reason: cref)
                 }
             } else {
-                if sinceRestart >= 2 && fast.estimate > margin * slow.estimate {
+                if sinceRestart >= 2, fast.estimate > margin * slow.estimate {
                     sinceRestart = 0
                     backtrack(to: 0)
                     if trailSize > simplifiedTrail {

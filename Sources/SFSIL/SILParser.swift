@@ -89,7 +89,7 @@ package struct SILModule: Sendable {
     /// bodies are known here. SIL names types without their module, so a type name declared in both becomes
     /// ambiguous (never resolved), and a conformance the two disagree on is dropped. Symbols are mangled with their
     /// module, so a body present in both is the same function.
-    package mutating func link(_ other: SILModule) {
+    package mutating func link(_ other: Self) {
         for (symbol, body) in other.bodies where bodies[symbol] == nil {
             bodies[symbol] = body
             headers[symbol] = other.headers[symbol]
@@ -361,7 +361,7 @@ package struct SILModule: Sendable {
     package func bodyLines(of symbol: String) -> [String]? { bodies[symbol] }
 
     /// A copy of the module in which `symbol` has the body `lines`.
-    package func replacingBody(of symbol: String, with lines: [String]) -> SILModule {
+    package func replacingBody(of symbol: String, with lines: [String]) -> Self {
         var copy = self
         copy.bodies[symbol] = lines
         return copy

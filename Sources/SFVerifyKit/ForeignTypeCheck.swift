@@ -121,7 +121,7 @@ enum ForeignTypeCheck {
         var errors: [Int: [String]] = [:]
         for line in text.replacing(/\u{1B}\[[0-9;]*m/, with: "").split(separator: "\n") {
             guard line.hasPrefix(file + ":") else {
-                if line.contains("error:") { return nil }
+                if line.contains("error:") { return nil }  // compiler output: a line swiftc printed
                 continue
             }
             let parts = line.dropFirst(file.count + 1).split(separator: ":", maxSplits: 3)

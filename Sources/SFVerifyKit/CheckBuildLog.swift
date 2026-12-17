@@ -30,7 +30,7 @@ extension Check {
 
     /// Verifies the target of `scan` from its build log, as `scan(_:settings:jobs:builtPackage:note:)` verifies a
     /// SwiftPM target. The proof cache is `settings.proofCacheDirectory` only: a log has no package of its own.
-    package static func scan(_ scan: BuildLogScan, settings: ScanSettings, note: @escaping @Sendable (String) -> Void) throws
+    package static func scan(_ scan: BuildLogScan, settings: ScanSettings, note: @Sendable (String) -> Void) throws
         -> ScanReport
     {
         let started = Date()

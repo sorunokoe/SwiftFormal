@@ -24,7 +24,7 @@ extension ScanReport {
     /// hand-written contract Scan did not read (`ignoredContracts`) also gets a warning, whatever its verdict.
     package func findings(showUnsupported: Bool = false) -> [ScanFinding] {
         functions.flatMap { f in
-            [verdictFinding(f, showUnsupported: showUnsupported), Self.ignoredContractFinding(f)].compactMap { $0 }
+            [verdictFinding(f, showUnsupported: showUnsupported), Self.ignoredContractFinding(f)].compactMap(\.self)
         }
     }
 

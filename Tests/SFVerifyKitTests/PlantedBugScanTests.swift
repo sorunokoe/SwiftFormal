@@ -80,7 +80,7 @@ import Testing
         #expect(buggy.status == .mayTrap)
         // `percent = Double.nan`, or a NaN written as its bits.
         let input = Self.inputs(buggy)
-        let bits = input.split(separator: "0x").last.flatMap { UInt64($0.prefix { $0.isHexDigit }, radix: 16) }
+        let bits = input.split(separator: "0x").last.flatMap { UInt64($0.prefix(while: \.isHexDigit), radix: 16) }
         #expect(input == "percent = Double.nan" || bits.map { Double(bitPattern: $0).isNaN } == true, "\(input)")
         #expect(try Self.function("wholePercentFixed(_:)").status == .safe)
     }
@@ -262,7 +262,7 @@ import Testing
         let nan = try Self.function("wholeMinutesBuggy(_:)")
         #expect(nan.status == .mayTrap, "\(nan.detail ?? "")")
         let input = Self.inputs(nan)
-        let bits = input.split(separator: "0x").last.flatMap { UInt64($0.prefix { $0.isHexDigit }, radix: 16) }
+        let bits = input.split(separator: "0x").last.flatMap { UInt64($0.prefix(while: \.isHexDigit), radix: 16) }
         #expect(input == "seconds = Double.nan" || bits.map { Double(bitPattern: $0).isNaN } == true, "\(input)")
         #expect(try Self.function("wholeMinutesFixed(_:)").status == .safe)
     }
