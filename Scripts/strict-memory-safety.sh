@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The strict-memory-safety lane (plan item H7, SE-0458): builds every target with `-strict-memory-safety` and checks the
-# warnings per file of Sources/ and Plugins/ against Scripts/baseline/quality.json. The count may only fall.
-# The package stays at tools-version 6.0 (`.strictMemorySafety()` needs 6.2), so the flag comes from the command line.
+# warnings per file of Sources/ against Scripts/baseline/quality.json. The count may only fall.
+# The package stays at tools-version 6.1 (`.strictMemorySafety()` needs 6.2), so the flag comes from the command line.
 # The build starts from an empty scratch path: an incremental build does not print the warnings of files it skips.
 #   Scripts/strict-memory-safety.sh            check (by hand)
 #   Scripts/strict-memory-safety.sh --update   record today's counts, in the change that lowered them

@@ -175,7 +175,7 @@ These numbers may stay or improve, never get worse. They live in `Scripts/baseli
 - SwiftLint baseline findings (total and per rule), `try!` in `Sources`, lines with `Unsafe` in `Sources`, TODO and
   FIXME markers.
 - Size of the trusted code (`SFCheck`, the compiler pin, the SIL semantic model): at most 10% growth, with a note in
-  [TRUST.md](TRUST.md). Measure with `python3 Scripts/measure-trust.py`.
+  [TRUST.md](TRUST.md). Measure with `python3 Scripts/check-ratchet.py --trust-table`.
 - Coverage per module (by hand), against a floor: the measured value minus one point.
 - `-strict-memory-safety` warnings per file (by hand). Record a fall with `Scripts/strict-memory-safety.sh --update`.
 
@@ -185,7 +185,7 @@ findings fail.
 
 ### Strict memory safety warnings
 
-The package stays at tools-version 6.0 and `.strictMemorySafety()` needs 6.2, so the flag comes from the command line.
+The package stays at tools-version 6.1 and `.strictMemorySafety()` needs 6.2, so the flag comes from the command line.
 Marking sites `unsafe` needs 6.2 syntax, which the 6.0 floor cannot parse.
 
 On Apple Swift 6.4: 38 warnings in 8 files. What is left is real: the in-process demangler's `dlopen`/`dlsym` (11); the

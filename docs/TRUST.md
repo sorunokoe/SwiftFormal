@@ -429,7 +429,7 @@ that answer (`FormulaMemo`, only for answers that took 2,000 conflicts or more).
   only `Foundation`, `Swift` and `SFCNF`, never `SFSAT`, `SFBV` or `SFProve`. In `SFProve` every `case .unsat` needs a
   call to `LRATChecker.check` or `RUPChecker.check` in the same file. This is a source rule, not a proof;
   `SelfVerificationTests` and the checker fuzzing in `SoundnessZooTests` exercise it.
-- **Size** (`Scripts/measure-trust.py`, `Scripts/check-ratchet.py`): code lines (non-blank, non-comment) of the trusted
+- **Size** (`Scripts/check-ratchet.py --trust-table`): code lines (non-blank, non-comment) of the trusted
   pieces are in `Scripts/baseline/quality.json`. CI fails if one grows by more than 10% without a new baseline and a
   note here saying why.
 
