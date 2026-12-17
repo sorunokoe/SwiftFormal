@@ -116,6 +116,9 @@ public enum ContractChecks: Sendable {
 /// Structs: the product of the stored properties' domains. Enums: the union of the cases, each the product of
 /// its payloads. Every property type must be `Finite`; `@Values` overrides one.
 ///
+/// A `let` with a value is a constant and is left out. A `var` with a default value is walked only with `@Values`;
+/// without it, the domain keeps the default, so it is a sample (walks over it say `bounded`) and the macro warns.
+///
 /// ```swift
 /// @Finite struct Order {
 ///     @Values(.int(0 ... 3)) var quantity: Int

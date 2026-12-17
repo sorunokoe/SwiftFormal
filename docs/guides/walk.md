@@ -216,6 +216,9 @@ A `Finite` type that cannot hold invalid values needs no `#requires`.
   @Finite enum Plan { case free, paid(Bool) }
   ```
 
+  A `var` with a default value is walked only with `@Values`. Without it, the domain keeps the default, so it is a
+  sample (`bounded`) and the macro warns. A `let` with a value is a constant and is left out.
+
 - Foreign types (Kotlin sealed classes, types from other packages) cannot be derived. List their values once:
   `Domain.of([...])`, or `Domain.union([...])` for payload cases, or generate them (below).
 - Any sampled part makes the verdict `bounded`.
