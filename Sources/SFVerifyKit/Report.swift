@@ -112,7 +112,7 @@ public struct ScanReport: Codable, Sendable {
 
     /// How many of `functions` are proofs that rest on assumptions (`Summary.withAssumptions`); nil for none.
     private static func assuming(_ functions: [FunctionReport]) -> Int? {
-        let k = functions.count { [.safe, .contractHolds].contains($0.status) && $0.assumptions != nil }
+        let k = functions.count { $0.status.isProved && $0.assumptions != nil }
         return k > 0 ? k : nil
     }
 

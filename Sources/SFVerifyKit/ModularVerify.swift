@@ -135,7 +135,7 @@ extension Verifier {
     /// exclusivity checks, and a caller may hold an access to the same object, which would make them trap. Logic does
     /// not know what callers hold, so a proof of such a function is `undecided`; a counterexample is still reported.
     static func heldByCaller(_ report: FunctionReport, module: SILModule) -> FunctionReport {
-        guard report.status == .safe || report.status == .contractHolds,
+        guard report.status.isProved,
             (try? module.function(report.symbol))?.objectParameter != nil
         else { return report }
         var undecided = report

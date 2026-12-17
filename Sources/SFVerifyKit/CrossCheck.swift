@@ -27,11 +27,10 @@ extension SFVerify {
     static func crossChecked(
         _ reports: [FunctionReport], compiled: CompiledModule, compile: CompileOptions, options: VerifyOptions
     ) -> [FunctionReport] {
-        let proved: Set<ScanStatus> = [.safe, .contractHolds]
-        guard reports.contains(where: { proved.contains($0.status) }) else { return reports }
+        guard reports.contains(where: \.status.isProved) else { return reports }
         let ir: Result<LLVMModule, any Error> = Result { try LLVMModule(text: try ModuleCompiler.emitIR(compile)) }
         return reports.map { report in
-            guard proved.contains(report.status) else { return report }
+            guard report.status.isProved else { return report }
             var checked = report
             let outcome: String
             do {

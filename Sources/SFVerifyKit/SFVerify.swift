@@ -117,11 +117,11 @@ public enum SFVerify {
         _ reports: [FunctionReport], first: CompiledModule, second: CompiledModule, configuration: BuildConfiguration,
         options: VerifyOptions
     ) -> [FunctionReport] {
-        let open: Set<ScanStatus> = [.safe, .contractHolds, .undecided]
+        func isOpen(_ status: ScanStatus) -> Bool { status.isProved || status == .undecided }
         var comparison = ClosureComparison(first: first.module, second: second.module)
-        comparison.prepare(reports.filter { open.contains($0.status) }.map(\.symbol))
+        comparison.prepare(reports.filter { isOpen($0.status) }.map(\.symbol))
         var changed: Set<String> = []
-        for report in reports where open.contains(report.status) && !comparison.isUnchanged(report.symbol) {
+        for report in reports where isOpen(report.status) && !comparison.isUnchanged(report.symbol) {
             changed.insert(report.symbol)
         }
         guard !changed.isEmpty else { return reports }

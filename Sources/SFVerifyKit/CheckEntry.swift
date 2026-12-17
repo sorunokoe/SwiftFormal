@@ -36,6 +36,16 @@ public struct CheckEntry: Codable, Sendable {
         case walkMissing
         /// Neither engine says anything about this function.
         case unchecked
+
+        /// Whether the function counts as proved: by logic, by walks over their whole domain, or both, or logic
+        /// proved it cannot trap and no walk states other promises. Every case is listed, so a new outcome must be
+        /// placed here.
+        public var isProved: Bool {
+            switch self {
+            case .provedByLogic, .provedByLogicAndWalk, .provedByWalk, .cannotTrap: true
+            case .bounded, .counterexample, .knownIssue, .conflict, .typeWalkFailed, .walkMissing, .unchecked: false
+            }
+        }
     }
 
     public var module: String

@@ -4,21 +4,6 @@ import SFCNF
 import SFProve
 package import SFSIL
 
-public enum ScanStatus: String, Codable, Sendable {
-    /// No input makes the function trap or hit undefined behaviour (proved for all inputs).
-    case safe
-    /// Some input makes the function trap; a concrete input is given.
-    case mayTrap
-    /// `requires ⇒ cannot trap ∧ ensures` holds for all inputs.
-    case contractHolds
-    /// The contract is false for a concrete input (the function, the spec, or both are wrong).
-    case contractFails
-    case undecided
-    case unsupported
-    /// The prover itself failed (proof or model rejected by the independent checker).
-    case internalError
-}
-
 public struct ScanCounterexample: Codable, Sendable {
     /// `x = -128` for each parameter, in order.
     public var inputs: [String]
