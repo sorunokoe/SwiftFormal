@@ -1,11 +1,11 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
 import SFLLVM
 import SFProve
 import SFSIL
 import SFTestSupport
+import Testing
 
 /// The multiplier abstraction applied to real `swiftc` output: the encoders build ordinary products, and the
 /// builder's multiplier hooks route them through `MulAbstraction`.
@@ -78,8 +78,12 @@ private enum MulFixture {
         let v = try SILVerifier.proveEquivalent(
             MulFixture.s("mulAB"), in: m, MulFixture.s("mulWrong"), in: m, refining: true
         )
-        guard case .counterexample(let inputs) = v else { Issue.record("expected a counterexample, got \(v)"); return }
-        let a = Int32(truncatingIfNeeded: inputs[0]), b = Int32(truncatingIfNeeded: inputs[1])
+        guard case .counterexample(let inputs) = v else {
+            Issue.record("expected a counterexample, got \(v)")
+            return
+        }
+        let a = Int32(truncatingIfNeeded: inputs[0])
+        let b = Int32(truncatingIfNeeded: inputs[1])
         #expect(a &* b != (b &* a) &+ 1)
     }
 

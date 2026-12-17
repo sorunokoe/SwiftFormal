@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import SFVerifyKit
 
 /// A contract Scan cannot read is never dropped in silence (round 6, L9), and it never hides a trap (L5). A

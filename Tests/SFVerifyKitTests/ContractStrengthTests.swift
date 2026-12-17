@@ -219,7 +219,8 @@ private enum StrengthFixture {
     }
 
     @Test func withoutMutateNothingChanges() throws {
-        let plain = try StrengthFixture.plain.get(), mutated = try StrengthFixture.mutated.get()
+        let plain = try StrengthFixture.plain.get()
+        let mutated = try StrengthFixture.mutated.get()
         #expect(plain.functions.map(\.status) == mutated.functions.map(\.status))
         #expect(plain.functions.allSatisfy { $0.weakContract == nil })
         #expect(plain.summary.weakContracts == nil)

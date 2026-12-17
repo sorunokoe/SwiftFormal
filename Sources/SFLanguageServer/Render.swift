@@ -99,7 +99,10 @@ package enum Render {
 
     /// LSP severities.
     package enum Severity: Int, Sendable {
-        case error = 1, warning, information, hint
+        case error = 1
+        case warning
+        case information
+        case hint
     }
 
     /// The diagnostic for a current result, or nil when there is nothing to say (proved, unchecked, or not current).

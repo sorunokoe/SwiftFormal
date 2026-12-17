@@ -42,7 +42,8 @@ enum ForeignTypeCheck {
 
     /// `clangTypes(in:)` on the printed trees.
     static func clangTypes(inTrees text: String) -> (classes: Set<String>, protocols: Set<String>) {
-        var classes: Set<String> = [], protocols: Set<String> = []
+        var classes: Set<String> = []
+        var protocols: Set<String> = []
         let lines = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         for (i, line) in lines.enumerated() where i + 2 < lines.count && (line == "kind=Class" || line == "kind=Protocol") {
             guard lines[i + 1] == "kind=Module, text=\"__C\"", lines[i + 2].hasPrefix("kind=Identifier, text=\""),

@@ -1,8 +1,9 @@
 import SFBV
 import SFCNF
-@testable import SFProve
 import SFSAT
 import Testing
+
+@testable import SFProve
 
 /// An answer is reused only for a formula equal clause for clause, and only when it was costly.
 @Suite struct FormulaMemoTests {

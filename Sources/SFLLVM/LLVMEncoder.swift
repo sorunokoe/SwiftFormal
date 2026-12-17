@@ -727,14 +727,27 @@ package final class LLVMEncoder {
             let (a, b) = (try int(0), try int(1))
             guard returns == .tuple([.int(a.width), .int(1)]) else { throw LLVMError.invalid("\(name) result type") }
             let poison = c.or(a.poison, b.poison)
-            let value: BV, overflow: Int32
+            let value: BV
+            let overflow: Int32
             switch base.prefix(4) {
-            case "sadd": value = c.addSigned(a.bits, b.bits); overflow = c.signedAddOverflows(a.bits, b.bits)
-            case "uadd": value = c.add(a.bits, b.bits).sum; overflow = c.unsignedAddOverflows(a.bits, b.bits)
-            case "ssub": value = c.subSigned(a.bits, b.bits); overflow = c.signedSubOverflows(a.bits, b.bits)
-            case "usub": value = c.sub(a.bits, b.bits).difference; overflow = c.unsignedSubOverflows(a.bits, b.bits)
-            case "smul": value = c.mul(a.bits, b.bits); overflow = c.signedMulOverflows(a.bits, b.bits)
-            default: value = c.mul(a.bits, b.bits); overflow = c.unsignedMulOverflows(a.bits, b.bits)
+            case "sadd":
+                value = c.addSigned(a.bits, b.bits)
+                overflow = c.signedAddOverflows(a.bits, b.bits)
+            case "uadd":
+                value = c.add(a.bits, b.bits).sum
+                overflow = c.unsignedAddOverflows(a.bits, b.bits)
+            case "ssub":
+                value = c.subSigned(a.bits, b.bits)
+                overflow = c.signedSubOverflows(a.bits, b.bits)
+            case "usub":
+                value = c.sub(a.bits, b.bits).difference
+                overflow = c.unsignedSubOverflows(a.bits, b.bits)
+            case "smul":
+                value = c.mul(a.bits, b.bits)
+                overflow = c.signedMulOverflows(a.bits, b.bits)
+            default:
+                value = c.mul(a.bits, b.bits)
+                overflow = c.unsignedMulOverflows(a.bits, b.bits)
             }
             return .value(.aggregate([.scalar(Val(bits: value, poison: poison)), .scalar(Val(bits: bit(overflow), poison: poison))]))
         case "smin", "smax", "umin", "umax":
@@ -808,7 +821,7 @@ package final class LLVMEncoder {
         while let i = stack.popLast() {
             for s in try successors(function.blocks[i]) where reachable.insert(s).inserted { stack.append(s) }
         }
-        var indegree = [Int: Int]()
+        var indegree: [Int: Int] = [:]
         for i in reachable { for s in try successors(function.blocks[i]) { indegree[s, default: 0] += 1 } }
         guard indegree[0, default: 0] == 0 else { throw LLVMError.unsupported("loop through the entry block in \(function.symbol)") }
         var order: [Int] = []

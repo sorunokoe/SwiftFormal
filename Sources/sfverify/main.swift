@@ -78,7 +78,9 @@ while !args.isEmpty {
         a = String(a[..<equals])
     }
     switch a {
-    case "-h", "--help": print(usage); exit(0)
+    case "-h", "--help":
+        print(usage)
+        exit(0)
     case "--module": module = value(a)
     case "--package": package = value(a)
     case "--target": target = value(a)

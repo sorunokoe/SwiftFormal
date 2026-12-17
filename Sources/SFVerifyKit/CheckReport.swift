@@ -242,7 +242,10 @@ extension CheckReport {
         for entry in entries {
             for result in entry.walks {
                 let key = result.walk.place
-                if byWalk[key] == nil { order.append(key); byWalk[key] = (result, []) }
+                if byWalk[key] == nil {
+                    order.append(key)
+                    byWalk[key] = (result, [])
+                }
                 byWalk[key]?.functions.append(entry.function.name)
             }
         }

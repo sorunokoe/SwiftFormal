@@ -1,6 +1,7 @@
 import Foundation
-@testable import SFGenKit
 import Testing
+
+@testable import SFGenKit
 
 /// A symbol graph written by hand in the shape `swift symbolgraph-extract` emits, for the parts `sfgen domains` reads.
 private struct Graph {

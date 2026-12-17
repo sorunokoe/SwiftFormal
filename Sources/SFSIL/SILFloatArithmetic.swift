@@ -207,7 +207,6 @@ package struct FloatCircuit {
         let finite = round(sign: u.sign, significand: u.significand, sticky: c.falseLit, exponent: lsb)
         return result(nan: u.isNaN, signaling: u.isSignaling, c.select(u.isInfinite, infinity(u.sign), finite))
     }
-
 }
 
 extension FloatCircuit {

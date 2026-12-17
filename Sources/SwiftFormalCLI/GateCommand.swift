@@ -98,7 +98,9 @@ private struct GateRequest {
         while !args.isEmpty {
             let a = args.removeFirst()
             switch a {
-            case "-h", "--help": print(gateUsage); exit(0)
+            case "-h", "--help":
+                print(gateUsage)
+                exit(0)
             case "--gate": continue
             case "--strict": strict = true
             case "--force": force = true
@@ -297,7 +299,7 @@ private func check(
     let (name, files, read, started) = (target.name, target.files, target.read, target.started)
     let promises = BuildCheck.promises(in: files, read: read)
     guard let names = BuildCheck.names(of: promises.promises, contractNames: Gate.contractNames(in: files, read: read)) else {
-        promises.problems.forEach { print($0.text) }  // only `// sf:verify` comments: errors, no compiler run
+        for problem in promises.problems { print(problem.text) }  // only `// sf:verify` comments: errors, no compiler run
         note("gate: \(name): no promises")
         return !promises.problems.contains { $0.severity == .error }
     }

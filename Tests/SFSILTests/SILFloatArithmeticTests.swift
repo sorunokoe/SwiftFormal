@@ -44,7 +44,8 @@ import Testing
     }
 
     static func bits<T: BinaryFloatingPoint>(_ x: T) -> UInt64 {
-        let f = UInt64(T.significandBitCount), e = UInt64(T.exponentBitCount)
+        let f = UInt64(T.significandBitCount)
+        let e = UInt64(T.exponentBitCount)
         let sign: UInt64 = x.sign == .minus ? 1 : 0
         return sign << (e + f) | UInt64(x.exponentBitPattern) << f | UInt64(x.significandBitPattern)
     }
@@ -70,7 +71,8 @@ import Testing
     /// A random value: random sign and fraction, an exponent biased towards zero, one, the top and the middle.
     static func randomValue<T: BinaryFloatingPoint, G: RandomNumberGenerator>(_: T.Type, using rng: inout G) -> T {
         let width = 1 + T.exponentBitCount + T.significandBitCount
-        let e = T.exponentBitCount, f = T.significandBitCount
+        let e = T.exponentBitCount
+        let f = T.significandBitCount
         let maxExponent = UInt64(1) << UInt64(e) - 1
         let exponent: UInt64
         switch Int.random(in: 0..<8, using: &rng) {
@@ -92,7 +94,8 @@ import Testing
     }
 
     static func value<T: BinaryFloatingPoint>(_: T.Type, _ bits: UInt64) -> T {
-        let f = UInt64(T.significandBitCount), e = UInt64(T.exponentBitCount)
+        let f = UInt64(T.significandBitCount)
+        let e = UInt64(T.exponentBitCount)
         return T(
             sign: bits >> (e + f) & 1 == 1 ? .minus : .plus, exponentBitPattern: T.RawExponent((bits >> f) & (1 << e - 1)),
             significandBitPattern: T.RawSignificand(bits & (1 << f - 1)))
@@ -195,7 +198,8 @@ import Testing
             #expect(Self.circuit("sitofp_Int64_FPIEEE64", [v]) == Self.expected(Double(s)), "Double(\(s))")
             #expect(Self.circuit("uitofp_Int64_FPIEEE64", [v]) == Self.expected(Double(v)), "Double(\(v) as UInt64)")
             #expect(Self.circuit("sitofp_Int64_FPIEEE32", [v]) == Self.expected(Float(s)), "Float(\(s))")
-            let s32 = Int32(truncatingIfNeeded: s), s8 = Int8(truncatingIfNeeded: s)
+            let s32 = Int32(truncatingIfNeeded: s)
+            let s8 = Int8(truncatingIfNeeded: s)
             #expect(
                 Self.circuit("sitofp_Int32_FPIEEE64", [UInt64(UInt32(bitPattern: s32))]) == Self.expected(Double(s32)), "Double(\(s32))")
             #expect(Self.circuit("sitofp_Int8_FPIEEE32", [UInt64(UInt8(bitPattern: s8))]) == Self.expected(Float(s8)), "Float(\(s8))")

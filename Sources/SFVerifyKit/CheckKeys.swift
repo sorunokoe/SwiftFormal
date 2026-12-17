@@ -66,5 +66,4 @@ extension Check {
         guard !subjectKey.contains("."), first.isUppercase else { return false }
         return functionKey.hasPrefix(subjectKey + ".")
     }
-
 }

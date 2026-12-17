@@ -1,9 +1,9 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
 import SFProve
 import SFSIL
+import Testing
 
 /// Strings, hashing, `inout` parameters and protocol witnesses in real `swiftc` output.
 enum StringFixture {
@@ -83,9 +83,15 @@ enum StringFixture {
     @Test func equalityAndEmptinessOfStringsAreExact() throws {
         // A string is the handle of its value, and an ASCII literal has a fixed handle: `s == "x"` and `s.isEmpty`
         // pick out exactly one string, so the overflow behind them is a real bug with a real input.
-        guard case .counterexample(let eq) = try Self.verdict("dependsOnEq") else { Issue.record("s == \"x\" then x + 1"); return }
+        guard case .counterexample(let eq) = try Self.verdict("dependsOnEq") else {
+            Issue.record("s == \"x\" then x + 1")
+            return
+        }
         #expect(eq.first.flatMap(StringIdentity.text(of:)) == "x" && eq.last == UInt64(Int32.max), "\(eq)")
-        guard case .counterexample(let empty) = try Self.verdict("dependsOnEmpty") else { Issue.record("isEmpty then x + 1"); return }
+        guard case .counterexample(let empty) = try Self.verdict("dependsOnEmpty") else {
+            Issue.record("isEmpty then x + 1")
+            return
+        }
         #expect(empty.first.flatMap(StringIdentity.text(of:)) == "", "\(empty)")
         // The length of a string that is not a literal stays unknown: neither proved nor reported.
         #expect(try Self.verdict("lenPlusOne") == .unknown)
@@ -120,7 +126,8 @@ enum StringFixture {
 
     @Test func aTrapThatHappensWhateverTheStringIsIsFound() throws {
         guard case .counterexample(let v) = try Self.verdict("realTrap") else {
-            Issue.record("x + 1 overflows for every string"); return
+            Issue.record("x + 1 overflows for every string")
+            return
         }
         #expect(v.last == UInt64(Int32.max), "\(v)")
     }
@@ -128,12 +135,14 @@ enum StringFixture {
     @Test func userCodeBehindWitnessesIsChecked() throws {
         // String interpolation calls Score.description, whose `v + 1` overflows.
         guard case .counterexample(let s) = try Self.verdict("shown") else {
-            Issue.record("description traps at Int32.max"); return
+            Issue.record("description traps at Int32.max")
+            return
         }
         #expect(s == [UInt64(Int32.max)])
         // The synthesized Wrap.hash(into:) calls Hasher.combine(b), which runs Bad.hash(into:) and its `v + 1`.
         guard case .counterexample(let w) = try Self.verdict("hashWrap") else {
-            Issue.record("Bad.hash(into:) traps at Int32.max"); return
+            Issue.record("Bad.hash(into:) traps at Int32.max")
+            return
         }
         #expect(w.first == UInt64(Int32.max), "\(w)")
     }
@@ -141,7 +150,10 @@ enum StringFixture {
     @Test func printingWithoutADescriptionRunsTheDescriptionsOfTheParts() throws {
         // Swift prints a value without a description of its own by reflection, which runs each part's description.
         for name in ["shownOuter", "shownSlot", "shownTuple"] {
-            guard case .counterexample = try Self.verdict(name) else { Issue.record("\(name): Score.description traps"); continue }
+            guard case .counterexample = try Self.verdict(name) else {
+                Issue.record("\(name): Score.description traps")
+                continue
+            }
         }
         #expect(try Self.verdict("shownPlain") == .proved)
         #expect(throws: SILError.self) { try Self.verdict("shownMirrored") }
@@ -155,7 +167,8 @@ enum StringFixture {
         var state: UInt64 = 0x1234_5678
         for _ in 0..<200 {
             state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            let a = Int32(truncatingIfNeeded: state >> 7), b = Int16(truncatingIfNeeded: state >> 41)
+            let a = Int32(truncatingIfNeeded: state >> 7)
+            let b = Int16(truncatingIfNeeded: state >> 41)
             let by = Int32(truncatingIfNeeded: state >> 23)
             let c = CNFBuilder()
             let inputs = zip(
@@ -169,7 +182,8 @@ enum StringFixture {
             #expect(written == [UInt64(UInt32(bitPattern: a &+ by)), UInt64(UInt16(bitPattern: b &+ 1))], "a \(a) b \(b) by \(by)")
         }
         guard case .counterexample(let v) = try Self.verdict("checkedBump") else {
-            Issue.record("c.a += 1 overflows"); return
+            Issue.record("c.a += 1 overflows")
+            return
         }
         #expect(v.first == UInt64(Int32.max))
     }

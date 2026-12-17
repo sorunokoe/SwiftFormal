@@ -264,7 +264,7 @@ private func readApply(_ t: InstructionText) throws(SILError) -> Instruction {
 
 /// `end_apply`, `abort_apply`.
 private func readEndApply(_ t: InstructionText) throws(SILError) -> Instruction {
-    return .ignored
+    .ignored
 }
 
 /// `thin_to_thick_function`, `partial_apply`.

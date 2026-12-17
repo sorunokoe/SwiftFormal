@@ -1,7 +1,7 @@
 import Foundation
-import Testing
 import SFSemantics
 import SFTestSupport
+import Testing
 
 /// Compares the S0 reference interpreter with the compiler's own `Builtin.*` operations, executed natively.
 /// `tools/builtin-oracle/oracle.swift` calls the builtins directly (`swiftc -parse-stdlib`), so this does not
@@ -39,10 +39,12 @@ import SFTestSupport
             for line in String(decoding: result.output, as: UTF8.self).split(separator: "\n") {
                 let fields = line.split(separator: " ")
                 guard fields.count == 4, let a = UInt64(fields[1]), let b = UInt64(fields[2]) else {
-                    Issue.record("malformed oracle line: \(line)"); return
+                    Issue.record("malformed oracle line: \(line)")
+                    return
                 }
                 guard let inst = S0Instance(builtinName: String(fields[0])) else {
-                    Issue.record("oracle emitted a builtin the table rejects: \(fields[0])"); return
+                    Issue.record("oracle emitted a builtin the table rejects: \(fields[0])")
+                    return
                 }
                 let want = fields[3].split(separator: ",").map { UInt64($0)! }
                 let call: [UInt64] = inst.arity == 1 ? [a] : (inst.arity == 3 ? [a, b, 0] : [a, b])

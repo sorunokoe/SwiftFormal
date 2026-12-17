@@ -37,7 +37,8 @@ import Testing
 
     /// `product` visits every pair exactly once, in row-major order.
     @Test func productVisitsEveryPairOnceInOrder() {
-        let width = 5, height = 7
+        let width = 5
+        let height = 7
         let pairs = Domain<(Int, Int)>.product(.int(0...width - 1), .int(0...height - 1))
         let walked = (0..<pairs.count).map { pairs[$0] }
         let expected = (0..<width).flatMap { a in (0..<height).map { b in (a, b) } }

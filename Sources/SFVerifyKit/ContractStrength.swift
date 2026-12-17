@@ -163,7 +163,8 @@ enum ContractStrength {
     /// same result, error and written-back values.
     private static func same(_ c: CNFBuilder, _ a: EncodedFunction, _ b: EncodedFunction) -> Int32 {
         let alike = c.and(-c.xor(a.trap, b.trap), -c.xor(a.undefined, b.undefined))
-        let thrownA = a.throwing ?? c.falseLit, thrownB = b.throwing ?? c.falseLit
+        let thrownA = a.throwing ?? c.falseLit
+        let thrownB = b.throwing ?? c.falseLit
         var outputs = -c.xor(thrownA, thrownB)
         outputs = c.and(outputs, equal(c, a.writtenBack, b.writtenBack))
         outputs = c.and(outputs, c.or(thrownA, equal(c, a.results, b.results)))

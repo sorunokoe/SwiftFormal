@@ -1,10 +1,10 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
 import SFProve
 import SFSIL
 import SFTestSupport
+import Testing
 
 /// End-to-end tests of the SIL frontend: real `swiftc` output is parsed, encoded, proved about, and compared
 /// with the same source compiled and run natively.
@@ -78,7 +78,8 @@ enum Fixture {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
         process.arguments = args
-        let out = Pipe(), err = Pipe()
+        let out = Pipe()
+        let err = Pipe()
         process.standardOutput = out
         process.standardError = err
         try process.run()
@@ -118,7 +119,10 @@ enum Fixture {
             """
     }
 
-    private enum Native: Equatable { case trap, value(UInt64) }
+    private enum Native: Equatable {
+        case trap
+        case value(UInt64)
+    }
 
     /// Runs every case natively. A crash marks the case it died on as a trap and the run resumes after it.
     private static func runNative(binary: String, cases: [String]) throws -> [Native] {
@@ -205,7 +209,8 @@ enum Fixture {
             let native = try Self.runNative(binary: binary, cases: cases)
             try #require(native.count == cases.count)
 
-            var trapsSeen = 0, mismatches: [String] = []
+            var trapsSeen = 0
+            var mismatches: [String] = []
             for (i, m) in meta.enumerated() {
                 let c = CNFBuilder()
                 let args = zip(m.widths, m.args).map { c.constant($0.1, width: $0.0) }
@@ -213,7 +218,8 @@ enum Fixture {
                 guard e.trap == c.trueLit || e.trap == c.falseLit, e.undefined == c.falseLit,
                     let value = c.constantValue(e.result)
                 else {
-                    mismatches.append("\(cases[i]): circuit is not constant or reports undefined behaviour"); continue
+                    mismatches.append("\(cases[i]): circuit is not constant or reports undefined behaviour")
+                    continue
                 }
                 let model: Native = e.trap == c.trueLit ? .trap : .value(value & Self.mask(m.resultWidth))
                 var expected = native[i]
@@ -242,7 +248,10 @@ enum Fixture {
         let bad = try SILVerifier.prove(
             try Fixture.symbol("clamp", module), in: module,
             ensures: { c, a, r in c.and(c.sle(a[1], r), c.sle(r, a[2])) })
-        guard case .counterexample(let v) = bad else { Issue.record("expected a counterexample, got \(bad)"); return }
+        guard case .counterexample(let v) = bad else {
+            Issue.record("expected a counterexample, got \(bad)")
+            return
+        }
         #expect(Int32(truncatingIfNeeded: v[1]) > Int32(truncatingIfNeeded: v[2]))
     }
 
@@ -251,7 +260,8 @@ enum Fixture {
         let module = optimization == .none ? Fixture.onone : Fixture.speed
         let symbol = try Fixture.symbol("avg", module)
         guard case .counterexample(let v) = try SILVerifier.prove(symbol, in: module) else {
-            Issue.record("avg must be able to trap"); return
+            Issue.record("avg must be able to trap")
+            return
         }
         let (a, b) = (Int32(truncatingIfNeeded: v[0]), Int32(truncatingIfNeeded: v[1]))
         #expect(a.addingReportingOverflow(b).overflow)
@@ -273,7 +283,8 @@ enum Fixture {
         }
         #expect(try SILVerifier.prove(symbol, in: module, requires: safe) == .proved)
         guard case .counterexample(let v) = try SILVerifier.prove(symbol, in: module) else {
-            Issue.record("division must be able to trap"); return
+            Issue.record("division must be able to trap")
+            return
         }
         let (a, b) = (Int32(truncatingIfNeeded: v[0]), Int32(truncatingIfNeeded: v[1]))
         #expect(b == 0 || (a == .min && b == -1))
@@ -291,7 +302,8 @@ enum Fixture {
             ensures: { c, a, r in c.eq(c.signExtend(r, to: 32), a[0]) })
         #expect(value == .proved)
         guard case .counterexample(let v) = try SILVerifier.prove(symbol, in: module) else {
-            Issue.record("narrowing must be able to trap"); return
+            Issue.record("narrowing must be able to trap")
+            return
         }
         #expect(Int8(exactly: Int32(truncatingIfNeeded: v[0])) == nil)
     }
@@ -353,7 +365,8 @@ enum Fixture {
         let positive: (CNFBuilder, [BV]) -> Int32 = { c, a in c.slt(c.constant(0, width: 64), a[0]) }
         #expect(try SILVerifier.prove(symbol, in: module, requires: positive) == .proved)
         guard case .counterexample(let v) = try SILVerifier.prove(symbol, in: module) else {
-            Issue.record("precondition must be able to trap"); return
+            Issue.record("precondition must be able to trap")
+            return
         }
         #expect(Int64(bitPattern: v[0]) <= 0)
     }
@@ -363,7 +376,8 @@ enum Fixture {
     @Test func optimizedAndUnoptimizedCodeAgreeOnEverySupportedFunction() throws {
         var compared = 0
         for f in Fixture.functions {
-            let a = try Fixture.symbol(f.name, Fixture.onone), b = try Fixture.symbol(f.name, Fixture.speed)
+            let a = try Fixture.symbol(f.name, Fixture.onone)
+            let b = try Fixture.symbol(f.name, Fixture.speed)
             guard (try? Fixture.onone.function(a)) != nil, (try? Fixture.speed.function(b)) != nil else { continue }
             let verdict = try SILVerifier.proveEquivalent(a, in: Fixture.onone, b, in: Fixture.speed)
             #expect(verdict == .proved, "\(f.name): -Onone and -O differ: \(verdict)")

@@ -63,6 +63,7 @@ package final class LanguageServer: @unchecked Sendable {
 
     /// - Parameters:
     ///   - runner: starts checks (`ProcessCheckRunner` in the CLI; a fake in tests).
+    ///   - manifests: the package manifests read so far, shared with the checks.
     ///   - send: writes a message to the client; called on the server's queue.
     ///   - onExit: called once, after `exit`, when no check runs any more, with the process's exit status.
     package init(

@@ -150,7 +150,7 @@ package struct FiniteMacro: ExtensionMacro {
         for element in variable.attributes {
             guard let attribute = element.as(AttributeSyntax.self),
                 attribute.attributeName.trimmedDescription == "Values",
-                case let .argumentList(arguments)? = attribute.arguments,
+                case .argumentList(let arguments)? = attribute.arguments,
                 let first = arguments.first
             else { continue }
             return first.expression.trimmedDescription

@@ -51,7 +51,8 @@ extension LLVMModule {
 
     /// As LLVM's `StructLayout`: each field at its alignment taking its alloc size, and the struct ending on its alignment.
     private func structLayout(_ fields: [LType], depth: Int) throws -> TypeLayout {
-        var offset = 0, align = 1
+        var offset = 0
+        var align = 1
         for field in fields {
             let l = try layout(of: field, depth: depth + 1)
             offset = (offset + l.align - 1) / l.align * l.align + l.allocSize

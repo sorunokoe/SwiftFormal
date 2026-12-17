@@ -1,6 +1,7 @@
 import Foundation
-@testable import SwiftFormalTesting
 import Testing
+
+@testable import SwiftFormalTesting
 
 // `OutputMask.mask` looks at the bytes before it runs the scalar walk and the UUID regex. The result must equal
 // the plain version on every kind of text, including text that has only part of what the slow path looks for.

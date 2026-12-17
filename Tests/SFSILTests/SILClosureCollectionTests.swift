@@ -1,7 +1,7 @@
 import Foundation
-import Testing
 import SFProve
 import SFSIL
+import Testing
 
 /// The closure-taking calls of `Array` with a closure literal (`SILClosureCollections.swift`), in real `swiftc -Onone`
 /// output: over a literal the closure runs on each element, exactly; over an array of unknown length only a scan's

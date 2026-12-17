@@ -1,7 +1,8 @@
 import Foundation
 import SwiftFormal
-@testable import SwiftFormalTesting
 import Testing
+
+@testable import SwiftFormalTesting
 
 private func coversAllPairs(_ rows: [[Int]], levels: [Int]) -> Bool {
     for i in levels.indices {

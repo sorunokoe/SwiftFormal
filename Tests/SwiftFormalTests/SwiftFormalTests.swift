@@ -1,4 +1,5 @@
 import Testing
+
 @_spi(Extending) @testable import SwiftFormal
 
 private enum Terrain: CaseIterable, Equatable { case meadow, field, sand, pondCenter, pondEdge, unknown }
@@ -79,7 +80,7 @@ private func surface(_ terrain: Terrain) -> Surface {
         let report = runWalk("mutated", mutated, over: .allCases) {
             Property.matches(surface)
         }
-        guard case let .counterexample(example) = report.results[1].verdict else {
+        guard case .counterexample(let example) = report.results[1].verdict else {
             Issue.record("expected a counterexample\n\(report)")
             return
         }
@@ -88,7 +89,7 @@ private func surface(_ terrain: Terrain) -> Surface {
 
     @Test func injectivityNamesTheCollision() {
         let report = runWalk("surface", surface, over: .allCases) { .injective() }
-        guard case let .counterexample(example) = report.results[1].verdict else {
+        guard case .counterexample(let example) = report.results[1].verdict else {
             Issue.record("surface is not injective\n\(report)")
             return
         }
@@ -118,7 +119,7 @@ private func surface(_ terrain: Terrain) -> Surface {
 
     @Test func sampleDomainNeverProves() {
         let report = runWalk("surface", surface, over: Domain.samples([.meadow, .sand])) { .deterministic() }
-        guard case let .bounded(checked, _) = report.results[1].verdict else {
+        guard case .bounded(let checked, _) = report.results[1].verdict else {
             Issue.record("expected bounded\n\(report)")
             return
         }
@@ -150,7 +151,7 @@ private func surface(_ terrain: Terrain) -> Surface {
         // Passes at 0, 1, 99, 100 (typical example-test inputs) but fails at exactly 37.
         let f: (Int) -> Int = { $0 == 37 ? -1 : $0 }
         let report = runWalk("f", f, over: .int(0...100)) { .satisfies("nonnegative") { _, out in out >= 0 } }
-        guard case let .counterexample(example) = report.results[1].verdict else {
+        guard case .counterexample(let example) = report.results[1].verdict else {
             Issue.record("expected counterexample")
             return
         }
@@ -170,7 +171,7 @@ private func surface(_ terrain: Terrain) -> Surface {
         let f: (Int) throws -> Int = { if $0 == 3 { throw Boom() } else { $0 } }
         let report = runWalk("f", f, over: .int(0...5)) { .deterministic() }
         #expect(report.results[0].verdict.isCounterexample)
-        guard case let .bounded(_, reason) = report.results[1].verdict else {
+        guard case .bounded(_, let reason) = report.results[1].verdict else {
             Issue.record("deterministic must not be proved when an input threw")
             return
         }
@@ -178,7 +179,10 @@ private func surface(_ terrain: Terrain) -> Surface {
     }
 
     @Test func productDomainOfRuleLikeInputIsExhaustive() {
-        struct Input { let terrain: Terrain; let name: String? }
+        struct Input {
+            let terrain: Terrain
+            let name: String?
+        }
         let domain = Domain<(Terrain, String?)>.product(.allCases, .optional(.just("x"))).map(Input.init)
         let report = runWalk("describe", { (i: Input) in "\(i.terrain)-\(i.name ?? "none")" }, over: domain) {
             Property.injective()
@@ -189,7 +193,10 @@ private func surface(_ terrain: Terrain) -> Surface {
 
     /// Sampling draws with replacement: the same input drawn twice is not a collision.
     @Test func injectiveIgnoresTheSameInputDrawnTwice() {
-        struct Point { let x: Int; let y: Int }
+        struct Point {
+            let x: Int
+            let y: Int
+        }
         let budget = Budget(maxEvaluations: 20_000)
         let grid = Domain<(Int, Int)>.product(.int(0...150), .int(0...150))
         let reports = [
@@ -206,7 +213,10 @@ private func surface(_ terrain: Terrain) -> Surface {
 
     /// Two different inputs with the same output still fail, sampled or not, also when only their parts can be compared.
     @Test func injectiveStillReportsRealCollisionsWhileSampling() {
-        struct Point { let x: Int; let y: Int }
+        struct Point {
+            let x: Int
+            let y: Int
+        }
         let budget = Budget(maxEvaluations: 20_000)
         let grid = Domain<(Int, Int)>.product(.int(0...150), .int(0...150))
         let reports = [

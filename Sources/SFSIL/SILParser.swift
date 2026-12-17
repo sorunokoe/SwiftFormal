@@ -51,7 +51,10 @@ package struct SILModule: Sendable {
             Self.recordLetGlobal(line, into: &letGlobals)
             if line.hasPrefix("sil "), let at = line.range(of: " @"), line.hasSuffix("{") {
                 let rest = line[line.index(after: at.lowerBound)...]
-                guard let end = rest.range(of: " : ") else { i += 1; continue }
+                guard let end = rest.range(of: " : ") else {
+                    i += 1
+                    continue
+                }
                 let symbol = String(rest[rest.index(after: rest.startIndex)..<end.lowerBound])
                 bodies[symbol] = Self.body(lines, after: &i)
                 headers[symbol] = line
@@ -63,7 +66,8 @@ package struct SILModule: Sendable {
             } else if let name = Self.importedModule(line) {
                 if !imports.contains(name) { imports.append(name) }
             } else if line.hasPrefix("sil_witness_table "), line.hasSuffix("{") {
-                let table = Self.body(lines, after: &i), entries = table.compactMap(Self.witnessEntry)
+                let table = Self.body(lines, after: &i)
+                let entries = table.compactMap(Self.witnessEntry)
                 if let type = Self.witnessTableType(line) {
                     for entry in entries { addWitness("\(type): \(entry.requirement)", entry.symbol) }
                     associatedTypes.add(of: type, table: table)
@@ -213,7 +217,10 @@ package struct SILModule: Sendable {
             let line = lines[i]
             let lineIndent = line.prefix { $0 == " " }.count
             let member = line.trimmingCharacters(in: .whitespaces)
-            if lineIndent == indent, member.hasPrefix("}") { i += 1; break }
+            if lineIndent == indent, member.hasPrefix("}") {
+                i += 1
+                break
+            }
             if lineIndent > indent, member.hasSuffix("{"), declarationKind(line) != nil {
                 i = scanDeclaration(lines, from: i, prefix: name + ".", into: &types)
                 continue

@@ -1,7 +1,7 @@
 import Foundation
+import SFTestSupport
 import SFVerifyKit
 import Testing
-import SFTestSupport
 
 /// The soundness zoo for Scan (`sfverify`): functions with a known fate, run through the whole pipeline (compile,
 /// encode, prove or refute), then replayed natively.

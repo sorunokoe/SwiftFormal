@@ -266,7 +266,7 @@
         @discardableResult
         package func expectNoTrap(sourceLocation: SourceLocation = #_sourceLocation) -> Bool {
             switch outcome {
-            case let .walked(report, proved, accepted):
+            case .walked(let report, let proved, let accepted):
                 if proved { return true }
                 let text = accepted ? "bounded, accepted with allowBounded (not a proof):\n" + report : report
                 Issue.record(Comment(rawValue: text), severity: accepted ? .warning : .error, sourceLocation: sourceLocation)
@@ -295,7 +295,7 @@
                 let alone = trap.alone == .traps ? "; the function alone traps on it too" : ""
                 return "\(subject): a property, observer or #requires trapped while checking input "
                     + "\(describeMasked(trap.input)) (\(trap.step), \(Self.name(trap)))\(alone)"
-            case let .trappedInputUnknown(signal, detail):
+            case .trappedInputUnknown(let signal, let detail):
                 return "\(subject) trapped (\(TrapWalkProtocol.signalName(signal))); the input is unknown: \(detail)"
             case .unexpectedExit(let detail):
                 return "\(subject): the walk's process ended unexpectedly: \(detail)"

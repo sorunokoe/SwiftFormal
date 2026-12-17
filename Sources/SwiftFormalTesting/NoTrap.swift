@@ -1,3 +1,6 @@
+public import SwiftFormal
+public import Testing
+
 // The trap check in one call: `await Prove(neverTraps: MyWalk.self)`. The walk runs in an exit test that this
 // file declares, so a test writes no `#expect(processExitsWith:)` of its own. An exit test's body runs in a new process
 // and can capture only `Codable` values, so the function under test cannot cross as a closure: it crosses as the
@@ -10,8 +13,6 @@
     #endif
     internal import Foundation
 #endif
-public import SwiftFormal
-public import Testing
 
 /// A function and the inputs to walk it over, declared as a type so a trap check can run it in another process.
 ///
@@ -232,7 +233,7 @@ extension WalkLog.Line {
         /// What the walk found, for its issues.
         var findings: WalkFindings {
             switch outcome {
-            case let .walked(report, proved, accepted):
+            case .walked(let report, let proved, let accepted):
                 let severity: WalkIssue.Severity? = proved ? nil : accepted ? .warning : .error
                 let text = severity == .warning ? "bounded, accepted with allowBounded (not a proof):\n" + report : report
                 let failed = childLine?.properties.filter { $0.verdict == "failed" }.map(\.input) ?? [nil]

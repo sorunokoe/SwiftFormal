@@ -1,9 +1,9 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
 import SFProve
 import SFSIL
+import Testing
 
 /// Arrays in real `swiftc -Onone` output: logic knows an array's count exactly and treats its elements as unknown.
 enum ArrayFixture {
@@ -111,12 +111,18 @@ enum ArrayFixture {
 
     @Test func indexOutOfRangeIsFound() throws {
         // `a[i]` on an empty array, or with a negative index.
-        guard case .counterexample(let v) = try Self.verdict("at") else { Issue.record("a[i] traps for i >= count"); return }
+        guard case .counterexample(let v) = try Self.verdict("at") else {
+            Issue.record("a[i] traps for i >= count")
+            return
+        }
         #expect(Int64(bitPattern: v[1]) < 0 || v[1] >= v[0], "\(v)")
         #expect(try Self.verdict("head") == .counterexample([0]))
         #expect(try Self.verdict("removeLastOf") == .counterexample([0]))
         for name in ["setAt", "removeAt", "insertAt", "repeated"] {
-            guard case .counterexample = try Self.verdict(name) else { Issue.record("\(name) traps for a bad index or count"); continue }
+            guard case .counterexample = try Self.verdict(name) else {
+                Issue.record("\(name) traps for a bad index or count")
+                continue
+            }
         }
         guard case .counterexample(let r) = try Self.verdict("repeated") else { return }
         #expect(Int64(bitPattern: r[0]) < 0)

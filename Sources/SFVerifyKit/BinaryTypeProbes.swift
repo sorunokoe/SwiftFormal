@@ -107,7 +107,8 @@ extension BinaryTypeCheck {
         if text.hasPrefix("static ") { text.removeFirst("static ".count) }
         if let type = text.range(of: " : ") { text = String(text[..<type.lowerBound]) }
         for accessor in [".getter", ".setter", ".modify", ".read"] where text.hasSuffix(accessor) { text.removeLast(accessor.count) }
-        var result = "", depth = 0
+        var result = ""
+        var depth = 0
         for c in text {
             if c == "<" { depth += 1 } else if c == ">" && depth > 0 { depth -= 1 } else if depth == 0 { result.append(c) }
         }
@@ -122,7 +123,9 @@ struct SystemLocations: Sendable {
     var frameworkDirectories: [String]
 
     init(sdk: String?, toolchain: ScanToolchain) {
-        var roots: [String] = [], modules: [String] = [], frameworks: [String] = []
+        var roots: [String] = []
+        var modules: [String] = []
+        var frameworks: [String] = []
         let usr = toolchain.toolchainUsr
         roots.append((usr as NSString).deletingLastPathComponent + "/")
         if let resources = toolchain.resourceDirectory {

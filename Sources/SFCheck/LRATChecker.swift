@@ -203,7 +203,9 @@ package enum LRATChecker {
                 for lit in lits {
                     switch value(lit) {
                     case 1: throw LRATError.hintSatisfied(step: step, id: id)
-                    case 0: open = lit; openCount += 1
+                    case 0:
+                        open = lit
+                        openCount += 1
                     default: break
                     }
                 }

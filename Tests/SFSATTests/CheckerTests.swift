@@ -1,6 +1,6 @@
-import Testing
 import SFCNF
 import SFCheck
+import Testing
 
 @Suite struct CheckerTests {
     // (a ∨ b) (¬a ∨ b) (a ∨ ¬b) (¬a ∨ ¬b) is unsatisfiable.

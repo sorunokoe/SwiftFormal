@@ -99,7 +99,7 @@
                 walkInThisExitTest("averageFixed", { averageFixed($0.0, $0.1) }, over: bytePairs)
             }
             let walk = TrapWalk(child, over: bytePairs)
-            guard case let .walked(report, proved, accepted) = walk.outcome else {
+            guard case .walked(let report, let proved, let accepted) = walk.outcome else {
                 Issue.record("expected a walk, got \(walk)")
                 return
             }
@@ -116,7 +116,7 @@
                     properties: { Property.satisfies("below 200") { _, output in output < 200 } })
             }
             let walk = TrapWalk(child, over: UInt8.domain)
-            guard case let .walked(report, proved, accepted) = walk.outcome else {
+            guard case .walked(let report, let proved, let accepted) = walk.outcome else {
                 Issue.record("expected a walk, got \(walk)")
                 return
             }

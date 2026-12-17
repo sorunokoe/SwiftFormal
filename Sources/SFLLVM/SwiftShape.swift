@@ -121,7 +121,8 @@ indirect enum SwiftShape {
     /// Fields in declaration order, each at the next offset its alignment allows; the size has no tail padding.
     private static func record(_ shapes: [SwiftShape]) throws -> SwiftShape {
         var placed: [(offset: Int, shape: SwiftShape)] = []
-        var offset = 0, align = 1
+        var offset = 0
+        var align = 1
         for shape in shapes {
             offset = (offset + shape.align - 1) / shape.align * shape.align
             placed.append((offset, shape))

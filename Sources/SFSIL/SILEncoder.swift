@@ -90,7 +90,10 @@ struct CFG {
             if next < successors[node].count {
                 stack[stack.count - 1].1 += 1
                 let s = successors[node][next]
-                if !visited[s] { visited[s] = true; stack.append((s, 0)) }
+                if !visited[s] {
+                    visited[s] = true
+                    stack.append((s, 0))
+                }
             } else {
                 postorder.append(node)
                 stack.removeLast()
@@ -110,7 +113,8 @@ struct CFG {
                 var new: Int?
                 for p in predecessors[n] where idom[p] != nil {
                     if let current = new {
-                        var a = p, b = current
+                        var a = p
+                        var b = current
                         while a != b {
                             while number[a] < number[b] { a = idom[a]! }
                             while number[b] < number[a] { b = idom[b]! }
@@ -120,7 +124,10 @@ struct CFG {
                         new = p
                     }
                 }
-                if idom[n] != new { idom[n] = new; changed = true }
+                if idom[n] != new {
+                    idom[n] = new
+                    changed = true
+                }
             }
         }
         let dominator = idom.map { $0! }
@@ -290,7 +297,8 @@ package final class SILEncoder {
             makeState: { _, _ in
                 throw SILError.invalid("no loop headers expected")
             }, stack: stack)
-        var trap = c.falseLit, undefined = c.falseLit
+        var trap = c.falseLit
+        var undefined = c.falseLit
         for e in out.traps { trap = c.or(trap, e.condition) }
         for e in out.undefineds { undefined = c.or(undefined, e.condition) }
         var leaves = function.resultWidths.map { c.constant(0, width: $0) }
@@ -360,5 +368,4 @@ package final class SILEncoder {
             return leaves
         }
     }
-
 }

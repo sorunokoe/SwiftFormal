@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import SFVerifyKit
 
 /// Walk verdicts are an enum, not strings compared in thirty places: a record with any other value does not decode, so

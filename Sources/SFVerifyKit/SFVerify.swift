@@ -13,9 +13,9 @@ package enum SFVerify {
     /// others are listed in `ScanReport.unselected`. A module where it picks no function (another file than `--at`'s)
     /// is compiled once, for that list only, and its `configurations` name only the first.
     ///
-    /// - Parameter dependency: see `ModuleCompiler.compile(_:linking:)`; imported modules it returns options for are
-    ///   linked in, so that their types and functions are known (only this module's functions are reported). It is
-    ///   asked about each module once, one call at a time, possibly from another thread (both configurations share it).
+    /// `dependency`: see `ModuleCompiler.compile(_:linking:)`; imported modules it returns options for are
+    /// linked in, so that their types and functions are known (only this module's functions are reported). It is
+    /// asked about each module once, one call at a time, possibly from another thread (both configurations share it).
     package static func run(
         _ compile: CompileOptions, _ options: VerifyOptions = VerifyOptions(),
         linking dependency: (String) throws -> CompileOptions? = { _ in nil }
@@ -48,8 +48,8 @@ package enum SFVerify {
             if other == nil, configurations.count > 1, selected.map({ !$0.symbols.isEmpty }) ?? true { other = compileSecond() }
             let started = Date()
             var functions = Verifier.run(compiled, options: options, symbols: selected?.symbols)
-            var compileSeconds = compiled.compileSeconds, parseSeconds = compiled.parseSeconds,
-                unlinked = Set(compiled.unlinkedModules.keys)
+            var (compileSeconds, parseSeconds) = (compiled.compileSeconds, compiled.parseSeconds)
+            var unlinked = Set(compiled.unlinkedModules.keys)
             if let other {
                 let second = try other.value()
                 unlinked.formUnion(second.unlinkedModules.keys)

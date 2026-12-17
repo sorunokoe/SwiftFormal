@@ -1,5 +1,6 @@
 import SFBV
 import Testing
+
 @testable import SFProve
 
 /// Width conversions, `min`/`max` and Boolean equality, each compared with native Swift on every 8-bit value (and every
@@ -92,7 +93,10 @@ import Testing
         #expect(capped == .proved)
 
         let narrowed = try proveSigned(widths: [64]) { v in SymbolicInt(v[0], width: 32) == SymbolicInt(v[0], width: 32) }
-        guard case .mayTrap(let values) = narrowed else { Issue.record("expected mayTrap, got \(narrowed)"); return }
+        guard case .mayTrap(let values) = narrowed else {
+            Issue.record("expected mayTrap, got \(narrowed)")
+            return
+        }
         #expect(Int32(exactly: values[0]) == nil)
 
         let clamped = try proveSigned(widths: [16]) { v in
@@ -104,7 +108,10 @@ import Testing
         let symmetric = try proveSigned(widths: [8, 8]) { v in (v[0] < v[1]) == (v[1] > v[0]) }
         #expect(symmetric == .proved)
         let different = try proveSigned(widths: [8, 8]) { v in (v[0] < v[1]) != (v[1] < v[0]) }
-        guard case .claimFails(let equal) = different else { Issue.record("expected claimFails, got \(different)"); return }
+        guard case .claimFails(let equal) = different else {
+            Issue.record("expected claimFails, got \(different)")
+            return
+        }
         #expect(equal[0] == equal[1])
     }
 }

@@ -43,7 +43,8 @@ extension SILVerifier {
         guard let close = rest.firstIndex(of: "\"") else { return nil }
         let name = String(rest[..<close])
         guard let cut = name.range(of: "_Int", options: .backwards), !name.contains("Literal") else { return nil }
-        let base = String(name[..<cut.lowerBound]), suffix = String(name[cut.lowerBound...])
+        let base = String(name[..<cut.lowerBound])
+        let suffix = String(name[cut.lowerBound...])
         guard let to = swapped[base] else { return nil }
         var edited = line
         edited.replaceSubrange(open.upperBound..<rest.index(close, offsetBy: 0), with: to + suffix)

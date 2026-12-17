@@ -109,7 +109,10 @@ import Testing
     func twoTargetsWithTheSameNameKeepTheirOwnVerdicts(reportNamesPackages: Bool) throws {
         let a = try FixturePackage()
         let b = try FixturePackage()
-        defer { a.remove(); b.remove() }
+        defer {
+            a.remove()
+            b.remove()
+        }
         let store = ResultStore()
         var run = try finishedRun(
             a, generation: 0, job: CheckJob(scans: [a.target, b.target], walks: false),
@@ -137,7 +140,10 @@ import Testing
     @Test func verdictsThatCannotBeAttributedAreDropped() throws {
         let a = try FixturePackage()
         let b = try FixturePackage()
-        defer { a.remove(); b.remove() }
+        defer {
+            a.remove()
+            b.remove()
+        }
         let store = ResultStore()
         let run = try finishedRun(
             a, generation: 0, job: CheckJob(scans: [a.target, b.target], walks: false), json: try twoPackagesJSON(a, b, namePackages: false)

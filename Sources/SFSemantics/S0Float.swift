@@ -297,14 +297,16 @@ package enum S0FloatClass: Hashable, Sendable {
     /// Whether `bits` (a value of the IEEE format of that width) is in this class.
     package func evaluate(_ bits: UInt64, width: Int) -> Bool {
         let (e, f) = S0FloatClass.fields(width)
-        let exponent = (bits >> UInt64(f)) & ((1 << UInt64(e)) - 1), fraction = bits & ((1 << UInt64(f)) - 1)
+        let exponent = (bits >> UInt64(f)) & ((1 << UInt64(e)) - 1)
+        let fraction = bits & ((1 << UInt64(f)) - 1)
         let (allOnes, zeroExponent, zeroFraction) = (exponent == (1 << UInt64(e)) - 1, exponent == 0, fraction == 0)
         return decide(allOnes: allOnes, zeroExponent: zeroExponent, zeroFraction: zeroFraction)
     }
 
     package func encode(_ c: CNFBuilder, _ x: BV) -> Int32 {
         let (e, f) = S0FloatClass.fields(x.width)
-        let exponent = x.bits[f..<(f + e)], fraction = x.bits[0..<f]
+        let exponent = x.bits[f..<(f + e)]
+        let fraction = x.bits[0..<f]
         let allOnes = exponent.reduce(c.trueLit) { c.and($0, $1) }
         let zeroExponent = -exponent.reduce(c.falseLit) { c.or($0, $1) }
         let zeroFraction = -fraction.reduce(c.falseLit) { c.or($0, $1) }

@@ -10,7 +10,8 @@ import Testing
     /// A builder with a 16-bit product nothing reads, next to the goal `x + y == y + x` (or `x * 3 == x + x`).
     private static func formula(commutes: Bool) -> (builder: CNFBuilder, inputs: [BV]) {
         let c = CNFBuilder()
-        let x = c.input(width: 16), y = c.input(width: 16)
+        let x = c.input(width: 16)
+        let y = c.input(width: 16)
         _ = c.mul(x, y)
         let goal =
             commutes
@@ -34,7 +35,10 @@ import Testing
         let (c, inputs) = Self.formula(commutes: false)
         let cone = c.cone()
         let report = Solver.solveLRATReporting(cone.cnf, conflictBudget: 100_000)
-        guard case .sat(let model) = report.outcome else { Issue.record("expected sat"); return }
+        guard case .sat(let model) = report.outcome else {
+            Issue.record("expected sat")
+            return
+        }
         let whole = c.extend(model, outside: cone)
         #expect(c.cnf.isSatisfied(by: whole))
         let x = c.value(of: inputs[0], in: whole)
@@ -51,7 +55,10 @@ import Testing
             _ = c.mul(v[0], v[1])
             return c.eq(c.mul(v[0], c.constant(3, width: 16)), c.add(v[0], v[0]).sum)
         }
-        guard case .counterexample(let values) = refuted else { Issue.record("expected counterexample"); return }
+        guard case .counterexample(let values) = refuted else {
+            Issue.record("expected counterexample")
+            return
+        }
         #expect((values[0] &* 3) & 0xFFFF != (values[0] &+ values[0]) & 0xFFFF)
     }
 }

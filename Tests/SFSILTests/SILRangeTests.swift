@@ -77,15 +77,27 @@ enum RangeFixture {
 
     @Test func trapsAreFoundWithTheInput() throws {
         // A range whose upper bound is below its lower bound traps when it is made.
-        guard case .counterexample(let v) = try Self.verdict("inClosed") else { Issue.record("0...n traps for n < 0"); return }
+        guard case .counterexample(let v) = try Self.verdict("inClosed") else {
+            Issue.record("0...n traps for n < 0")
+            return
+        }
         #expect(Int64(bitPattern: v[1]) < 0, "\(v)")
-        guard case .counterexample(let h) = try Self.verdict("inHalfOpen") else { Issue.record("lo..<n traps for n < lo"); return }
+        guard case .counterexample(let h) = try Self.verdict("inHalfOpen") else {
+            Issue.record("lo..<n traps for n < lo")
+            return
+        }
         #expect(Int64(bitPattern: h[2]) < Int64(bitPattern: h[1]), "\(h)")
         // The off-by-one (`...` instead of `..<`) indexes one past the end: never proved.
-        guard case .counterexample(let o) = try Self.verdict("offByOne") else { Issue.record("offByOne reads a[count]"); return }
+        guard case .counterexample(let o) = try Self.verdict("offByOne") else {
+            Issue.record("offByOne reads a[count]")
+            return
+        }
         #expect(o[1] == o[0], "\(o)")
         // `case 10...hi:` traps when hi < 10, and only then.
-        guard case .counterexample(let s) = try Self.verdict("caseRange") else { Issue.record("10...hi traps for hi < 10"); return }
+        guard case .counterexample(let s) = try Self.verdict("caseRange") else {
+            Issue.record("10...hi traps for hi < 10")
+            return
+        }
         #expect(s[1] < 10 && s[0] >= 10, "\(s)")
     }
 

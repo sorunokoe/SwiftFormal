@@ -233,13 +233,25 @@ package enum SwiftPMBuild {
         var escaped = false
         var started = false
         for ch in text {
-            if escaped { current.append(ch); escaped = false; continue }
-            if ch == "\\", quote != "'" { escaped = true; started = true; continue }
+            if escaped {
+                current.append(ch)
+                escaped = false
+                continue
+            }
+            if ch == "\\", quote != "'" {
+                escaped = true
+                started = true
+                continue
+            }
             if let q = quote {
                 if ch == q { quote = nil } else { current.append(ch) }
                 continue
             }
-            if ch == "'" || ch == "\"" { quote = ch; started = true; continue }
+            if ch == "'" || ch == "\"" {
+                quote = ch
+                started = true
+                continue
+            }
             if ch == " " {
                 if started || !current.isEmpty { tokens.append(current) }
                 current = ""
@@ -276,13 +288,22 @@ package enum SwiftPMBuild {
         var i = 0
         while i < arguments.count {
             let a = arguments[i]
-            if dropAlone.contains(a) || dropAlone2.contains(a) { i += 1; continue }
+            if dropAlone.contains(a) || dropAlone2.contains(a) {
+                i += 1
+                continue
+            }
             if a == "-explicit-module-build" || a.hasPrefix("-driver-") || (a.hasPrefix("-j") && a.dropFirst(2).allSatisfy(\.isNumber)) {
                 i += 1
                 continue
             }
-            if a.hasPrefix("-dependency-scan") { i += 2; continue }
-            if dropWithValue.contains(a) { i += 2; continue }
+            if a.hasPrefix("-dependency-scan") {
+                i += 2
+                continue
+            }
+            if dropWithValue.contains(a) {
+                i += 2
+                continue
+            }
             if a.hasPrefix("-emit-") {
                 i += a.hasSuffix("-path") ? 2 : 1
                 continue

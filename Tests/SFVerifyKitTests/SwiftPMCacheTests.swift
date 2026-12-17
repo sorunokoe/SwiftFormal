@@ -58,7 +58,12 @@ import Testing
     /// MessagePack as Swift Build writes its task store: fixed and 8/16-bit strings, arrays and maps, nil, booleans
     /// and integers.
     private enum Pack {
-        case string(String), array([Pack]), map([(Pack, Pack)]), none, bool(Bool), int(UInt16)
+        case string(String)
+        case array([Pack])
+        case map([(Pack, Pack)])
+        case none
+        case bool(Bool)
+        case int(UInt16)
 
         var bytes: [UInt8] {
             switch self {

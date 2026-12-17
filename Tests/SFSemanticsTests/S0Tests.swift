@@ -1,9 +1,9 @@
-import Testing
 import SFBV
 import SFCNF
 import SFSAT
 import SFSemantics
 import SFTestSupport
+import Testing
 
 /// Swift's own checked-arithmetic APIs as the native oracle for the operations in the S0 table.
 private func native<T: FixedWidthInteger & SignedInteger>(
@@ -158,8 +158,12 @@ private func encodeConstant(_ inst: S0Instance, _ a: UInt64, _ b: UInt64) -> S0O
             let inst = S0Instance(op: op, width: 8)!
             for a in 0..<256 as Range<UInt64> {
                 for b in 0..<256 as Range<UInt64> {
-                    let got = inst.evaluate(args(inst, a, b)), want = native(op, a, b, as: Int8.self)
-                    if got != want { Issue.record("\(inst.builtinName)(\(a), \(b)): \(got) != native \(want)"); return }
+                    let got = inst.evaluate(args(inst, a, b))
+                    let want = native(op, a, b, as: Int8.self)
+                    if got != want {
+                        Issue.record("\(inst.builtinName)(\(a), \(b)): \(got) != native \(want)")
+                        return
+                    }
                 }
             }
         }
@@ -185,7 +189,10 @@ private func encodeConstant(_ inst: S0Instance, _ a: UInt64, _ b: UInt64) -> S0O
                     case 32: want = native(op, a, b, as: Int32.self)
                     default: want = native(op, a, b, as: Int64.self)
                     }
-                    if got != want { Issue.record("\(inst.builtinName)(\(a), \(b)): \(got) != native \(want)"); return }
+                    if got != want {
+                        Issue.record("\(inst.builtinName)(\(a), \(b)): \(got) != native \(want)")
+                        return
+                    }
                 }
             }
         }
@@ -224,8 +231,10 @@ private func encodeConstant(_ inst: S0Instance, _ a: UInt64, _ b: UInt64) -> S0O
     @Test func castsMatchNative() {
         let values: [UInt64] = [0, 1, 0x7F, 0x80, 0xFF, 0x1234, 0x8000, 0xFFFF, 0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF, ~0, 1 << 63]
         for v in values {
-            let i8 = Int8(truncatingIfNeeded: v), u8 = UInt8(truncatingIfNeeded: v)
-            let i16 = Int16(truncatingIfNeeded: v), i32 = Int32(truncatingIfNeeded: v)
+            let i8 = Int8(truncatingIfNeeded: v)
+            let u8 = UInt8(truncatingIfNeeded: v)
+            let i16 = Int16(truncatingIfNeeded: v)
+            let i32 = Int32(truncatingIfNeeded: v)
             #expect(S0Instance(builtinName: "sextOrBitCast_Int8_Int64")!.evaluate([v]) == .values([UInt64(bitPattern: Int64(i8))]))
             #expect(S0Instance(builtinName: "zextOrBitCast_Int8_Int64")!.evaluate([v]) == .values([UInt64(u8)]))
             #expect(S0Instance(builtinName: "truncOrBitCast_Int64_Int8")!.evaluate([v]) == .values([UInt64(u8)]))
@@ -246,8 +255,12 @@ private func encodeConstant(_ inst: S0Instance, _ a: UInt64, _ b: UInt64) -> S0O
             let inst = S0Instance(op: op, width: 8)!
             for a in 0..<256 as Range<UInt64> {
                 for b in 0..<256 as Range<UInt64> {
-                    let got = encodeConstant(inst, a, b), want = inst.evaluate(args(inst, a, b))
-                    if got != want { Issue.record("encode \(inst.builtinName)(\(a), \(b)): \(String(describing: got)) != \(want)"); return }
+                    let got = encodeConstant(inst, a, b)
+                    let want = inst.evaluate(args(inst, a, b))
+                    if got != want {
+                        Issue.record("encode \(inst.builtinName)(\(a), \(b)): \(String(describing: got)) != \(want)")
+                        return
+                    }
                 }
             }
         }
@@ -263,8 +276,12 @@ private func encodeConstant(_ inst: S0Instance, _ a: UInt64, _ b: UInt64) -> S0O
                 var pairs = edges.flatMap { a in edges.map { (a, $0) } }
                 pairs += (0..<40).map { _ in (UInt64.random(in: 0...m, using: &rng), UInt64.random(in: 0...m, using: &rng)) }
                 for (a, b) in pairs {
-                    let got = encodeConstant(inst, a, b), want = inst.evaluate(args(inst, a, b))
-                    if got != want { Issue.record("encode \(inst.builtinName)(\(a), \(b)): \(String(describing: got)) != \(want)"); return }
+                    let got = encodeConstant(inst, a, b)
+                    let want = inst.evaluate(args(inst, a, b))
+                    if got != want {
+                        Issue.record("encode \(inst.builtinName)(\(a), \(b)): \(String(describing: got)) != \(want)")
+                        return
+                    }
                 }
             }
         }
@@ -284,25 +301,33 @@ private func encodeConstant(_ inst: S0Instance, _ a: UInt64, _ b: UInt64) -> S0O
         for op in binaryOps {
             let inst = S0Instance(op: op, width: 8)!
             let c = CNFBuilder()
-            let x = c.input(width: 8), y = c.input(width: 8)
+            let x = c.input(width: 8)
+            let y = c.input(width: 8)
             var inputs = [x, y]
             if inst.arity == 3 { inputs.append(c.input(width: 1)) }
             let (values, undefined) = inst.encode(c, inputs)
             let base = c.cnf
             var rng = SystemRandomNumberGenerator()
             for _ in 0..<60 {
-                let a = UInt64.random(in: 0...255, using: &rng), b = UInt64.random(in: 0...255, using: &rng)
+                let a = UInt64.random(in: 0...255, using: &rng)
+                let b = UInt64.random(in: 0...255, using: &rng)
                 var cnf = base
                 for i in 0..<8 {
                     cnf.clauses.append([(a >> UInt64(i)) & 1 == 1 ? x.bits[i] : -x.bits[i]])
                     cnf.clauses.append([(b >> UInt64(i)) & 1 == 1 ? y.bits[i] : -y.bits[i]])
                 }
                 if inst.arity == 3 { cnf.clauses.append([-inputs[2].bits[0]]) }
-                guard case .sat(let model) = Solver.solve(cnf) else { Issue.record("expected sat for \(inst.builtinName)"); return }
+                guard case .sat(let model) = Solver.solve(cnf) else {
+                    Issue.record("expected sat for \(inst.builtinName)")
+                    return
+                }
                 let isUndefined = model[Int(abs(undefined)) - 1] == (undefined > 0)
                 let got: S0Outcome = isUndefined ? .undefined : .values(values.map { c.value(of: $0, in: model) })
                 let want = inst.evaluate(args(inst, a, b))
-                if got != want { Issue.record("solver \(inst.builtinName)(\(a), \(b)): \(got) != \(want)"); return }
+                if got != want {
+                    Issue.record("solver \(inst.builtinName)(\(a), \(b)): \(got) != \(want)")
+                    return
+                }
             }
         }
     }

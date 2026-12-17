@@ -1,5 +1,6 @@
-@testable import SFVerifyKit
 import Testing
+
+@testable import SFVerifyKit
 
 /// Plan item S5: a build check passes or fails by each diagnostic's severity, never by searching its text.
 @Suite struct DiagnosticSeverityTests {

@@ -19,7 +19,8 @@ struct Arguments {
         var key: String?
         for item in raw {
             if item.hasPrefix("--") {
-                key = String(item.dropFirst(2)); flags[key!, default: []] = flags[key!] ?? []
+                key = String(item.dropFirst(2))
+                flags[key!, default: []] = flags[key!] ?? []
             } else if let key {
                 flags[key, default: []].append(item)
             }

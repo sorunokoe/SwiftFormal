@@ -1,9 +1,9 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
 import SFProve
 import SFSIL
+import Testing
 
 /// Closures in real `swiftc -Onone` output: a closure is an opaque value that can be made, stored, passed and
 /// destroyed, but never called.
@@ -69,7 +69,10 @@ enum ClosureFixture {
 
     @Test func aTrapNextToAClosureIsStillFound() throws {
         // The input's leaves are its closures (opaque handles), the optional closure, then `count`.
-        guard case .counterexample(let inputs) = try ClosureFixture.verdict("next") else { Issue.record("count + 1 overflows"); return }
+        guard case .counterexample(let inputs) = try ClosureFixture.verdict("next") else {
+            Issue.record("count + 1 overflows")
+            return
+        }
         #expect(inputs.last == 127, "\(inputs)")
     }
 

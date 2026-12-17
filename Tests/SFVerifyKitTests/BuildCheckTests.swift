@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import SFVerifyKit
 
 /// `swiftformal check --gate`: which functions the build checks, and which verdicts fail it.

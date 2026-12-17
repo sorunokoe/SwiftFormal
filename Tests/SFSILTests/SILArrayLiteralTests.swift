@@ -1,7 +1,7 @@
 import Foundation
-import Testing
 import SFProve
 import SFSIL
+import Testing
 
 /// The elements of an array literal the code builds are known (`SILArrayLiterals.swift`), in real `swiftc` output, as
 /// long as nothing can have changed them: a write through the subscript forgets them, so does any count change.

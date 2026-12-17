@@ -17,7 +17,8 @@ extension FunctionRun {
         if let element = TypeContext.arrayElement(type) { return try equate(element, when: gate, site: site) }
         if let collection = HashedCollection.parse(type) {
             try hash(collection.key, fresh(try module.resolve(collection.key)), when: gate)
-            return try collection.components.forEach { try equate($0, when: gate, site: site) }
+            for component in collection.components { try equate(component, when: gate, site: site) }
+            return
         }
         guard let witness = module.witness(type: type, requirement: .equals) else {
             throw SILError.unsupported("comparing \(type) values: no Equatable witness in this module")
@@ -79,7 +80,8 @@ extension FunctionRun {
 
     /// A summary logic computes (`ComputedSummary`): operands in, traps, result and written-back values out.
     func applyComputed(_ computed: ComputedSummary, _ entry: StdlibSummary.Entry, _ request: SummarizedCall) throws {
-        var inputs: [[BV]] = [], written: [ValueType] = []
+        var inputs: [[BV]] = []
+        var written: [ValueType] = []
         for (name, convention) in zip(request.names, request.conventions) {
             inputs.append(convention == .value ? try flat(name) : convention == .out ? [] : try slotValue(name).leaves)
             if convention == .out || convention == .inout { written.append(try slot(name).type) }
@@ -224,7 +226,8 @@ extension FunctionRun {
                 throw SILError.invalid("\(entry.name) without its result address at \(request.id)")
             }
             try writeBack(bound, names: request.names, conventions: request.conventions)
-            return env[request.id] = make(request.type, [])
+            env[request.id] = make(request.type, [])
+            return
         }
         let test = try StdlibSummary.rangeTest(operation, name: entry.name, substitutions: request.substitutions, read: read, in: c)
         guard request.type.leafWidths == [1] else { throw SILError.invalid("\(entry.name) of unexpected shape at \(request.id)") }
@@ -309,9 +312,10 @@ extension FunctionRun {
             // Each element (key, value) is hashed: run its code on an unknown one, if there is one.
             let nonEmpty = c.and(condition, -c.eq(value[0], c.constant(0, width: 64)))
             out.approximations.insert(contents.name)
-            return try contents.types.forEach {
-                try hash($0, fresh(try module.resolve($0)), when: c.and(nonEmpty, c.input(width: 1).bits[0]))
+            for type in contents.types {
+                try hash(type, fresh(try module.resolve(type)), when: c.and(nonEmpty, c.input(width: 1).bits[0]))
             }
+            return
         }
         guard let witness = module.witness(type: type, requirement: .hash) else {
             throw SILError.unsupported("hashing \(type): no Hashable witness in this module")
@@ -335,9 +339,10 @@ extension FunctionRun {
             // Each element (key, value) is printed: run its code on an unknown one, if there is one.
             let nonEmpty = c.and(condition, -c.eq(value[0], c.constant(0, width: 64)))
             out.approximations.insert(contents.name)
-            return try contents.types.forEach {
-                try describe($0, fresh(try module.resolve($0)), when: c.and(nonEmpty, c.input(width: 1).bits[0]))
+            for type in contents.types {
+                try describe(type, fresh(try module.resolve(type)), when: c.and(nonEmpty, c.input(width: 1).bits[0]))
             }
+            return
         }
         guard module.witness(type: type, requirement: .write) == nil else {
             throw SILError.unsupported("printing \(type), which writes itself to a stream")

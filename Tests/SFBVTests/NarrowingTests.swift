@@ -1,13 +1,14 @@
-import Testing
 import SFBV
 import SFProve
+import Testing
 
 @Suite struct NarrowingTests {
     /// Two 32-bit signed values multiplied at 64 bits can never overflow. The range is in the circuit, so no
     /// multiplier is built and the proof is immediate.
     @Test func product32x32CannotOverflowAt64Bits() throws {
         let c = CNFBuilder()
-        let x = c.input(width: 64, signedBits: 32), y = c.input(width: 64, signedBits: 32)
+        let x = c.input(width: 64, signedBits: 32)
+        let y = c.input(width: 64, signedBits: 32)
         #expect(c.signedMulOverflows(x, y) == c.falseLit)
         #expect(c.signedMulOverflows(x, y, narrowing: false) != c.falseLit)
 
@@ -24,8 +25,12 @@ import SFProve
             let (a, b) = (c.signExtend(v[0], to: 64), c.signExtend(v[1], to: 64))
             return -c.signedMulOverflows(a, b)
         }
-        guard case .counterexample(let values) = verdict else { Issue.record("expected counterexample"); return }
-        let x = Int64(Int33Sign(values[0])), y = Int64(Int32(truncatingIfNeeded: values[1]))
+        guard case .counterexample(let values) = verdict else {
+            Issue.record("expected counterexample")
+            return
+        }
+        let x = Int64(Int33Sign(values[0]))
+        let y = Int64(Int32(truncatingIfNeeded: values[1]))
         #expect(x.multipliedReportingOverflow(by: y).overflow)
     }
 
@@ -51,7 +56,8 @@ import SFProve
     /// Chained adds keep the narrow range, so a later multiply stays small.
     @Test func rangePropagatesThroughAdds() {
         let c = CNFBuilder()
-        let a = c.input(width: 64, signedBits: 16), b = c.input(width: 64, signedBits: 16)
+        let a = c.input(width: 64, signedBits: 16)
+        let b = c.input(width: 64, signedBits: 16)
         let sum = c.addSigned(a, b)
         #expect(c.signedWidth(sum) <= 17)
         let product = c.mul(sum, sum)

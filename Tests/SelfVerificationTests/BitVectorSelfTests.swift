@@ -1,8 +1,8 @@
 import SFBV
 import SFCNF
+import SFTestSupport
 import SwiftFormal
 import SwiftFormalTesting
-import SFTestSupport
 import Testing
 
 /// Every 8-bit operand pair (65,536) through a bit-vector operation, against the Swift operator on `UInt8` / `Int8`.

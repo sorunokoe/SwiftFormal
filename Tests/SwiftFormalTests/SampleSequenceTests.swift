@@ -1,4 +1,5 @@
 import Testing
+
 @testable import SwiftFormal
 
 // Pins the exact inputs a seeded walk visits, so a refactor of `Domain`, `Pairwise` or `verify` cannot silently change

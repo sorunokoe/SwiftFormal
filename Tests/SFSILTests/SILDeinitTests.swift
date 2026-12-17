@@ -1,7 +1,7 @@
 import Foundation
-import Testing
 import SFProve
 import SFSIL
+import Testing
 
 /// What destroying a closure, an existential or an object of a read module may run (`SILDeinits.swift`).
 enum DeinitFixture {

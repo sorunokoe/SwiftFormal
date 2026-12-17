@@ -1,7 +1,7 @@
 import Foundation
-import Testing
 import SFProve
 import SFSIL
+import Testing
 
 /// String facts (`SILStringFacts.swift`): `_findStringSwitchCase` (a `String` raw-value `init(rawValue:)`), case
 /// conversion of strings logic does not know, and the decimal text of an integer.
@@ -72,14 +72,18 @@ enum StringFactsFixture {
         #expect(try Self.verdict("roundTrip") == .proved)
         #expect(try Self.verdict("literalKind") == .counterexample([UInt64(Int8.max)]))
         guard case .counterexample(let v) = try Self.verdict("ironBoost") else {
-            Issue.record("Kind(rawValue: \"iron\") then x + 1"); return
+            Issue.record("Kind(rawValue: \"iron\") then x + 1")
+            return
         }
         #expect(Self.text(v.first) == "iron" && v.last == UInt64(Int8.max), "\(v)")
     }
 
     @Test func aNonASCIICaseTextLeavesItsMatchUnknown() throws {
         // "e" is decided exactly; whether a string equals "é" is not (Swift's `==` is canonical equivalence).
-        guard case .counterexample(let v) = try Self.verdict("plainBoost") else { Issue.record("Accent(rawValue: \"e\")"); return }
+        guard case .counterexample(let v) = try Self.verdict("plainBoost") else {
+            Issue.record("Accent(rawValue: \"e\")")
+            return
+        }
         #expect(Self.text(v.first) == "e", "\(v)")
         #expect(try Self.verdict("accentBoost") == .unknown)
     }

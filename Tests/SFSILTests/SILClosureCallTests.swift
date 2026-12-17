@@ -1,7 +1,7 @@
 import Foundation
-import Testing
 import SFProve
 import SFSIL
+import Testing
 
 /// Calling a closure literal (`SILClosureCalls.swift`), in real `swiftc -Onone` output: a helper that takes a closure
 /// runs the literal it is given, with its captured values and its traps.

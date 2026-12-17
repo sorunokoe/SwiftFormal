@@ -109,7 +109,6 @@ import Testing
         #expect(package.gated.last?.importedTargets == ["Core"])
         #expect(package.removed.contains("SwiftFormalGate"))
         #expect(package.stampsInBundles.count == 2)  // native and swiftbuild layouts
-
     }
 
     @Test func gateChecksSayWhatThePluginCannotRead() throws {

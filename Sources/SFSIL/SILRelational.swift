@@ -39,7 +39,8 @@ extension ValueType {
     }
 
     private func casesEqual(_ cases: [Case], _ c: CNFBuilder, _ a: ArraySlice<BV>, _ b: ArraySlice<BV>) -> Int32? {
-        let tagA = a[a.startIndex], tagB = b[b.startIndex]
+        let tagA = a[a.startIndex]
+        let tagB = b[b.startIndex]
         var all = c.eq(tagA, tagB)
         for (index, enumCase) in cases.enumerated() {
             guard let payload = enumCase.payload else { continue }

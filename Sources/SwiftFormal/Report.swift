@@ -104,7 +104,7 @@ public struct Report: Sendable, CustomStringConvertible {
     /// Every failed property with its counterexample.
     public var counterexamples: [(property: String, counterexample: Counterexample)] {
         results.compactMap {
-            if case let .counterexample(example) = $0.verdict { ($0.name, example) } else { nil }
+            if case .counterexample(let example) = $0.verdict { ($0.name, example) } else { nil }
         }
     }
 
@@ -115,11 +115,11 @@ public struct Report: Sendable, CustomStringConvertible {
         if excluded > 0 { lines[0] += ", \(excluded) outside #requires" }
         for result in results {
             switch result.verdict {
-            case let .proved(checked):
+            case .proved(let checked):
                 lines.append("  proved       \(result.name) (\(checked) inputs)")
-            case let .bounded(checked, reason):
+            case .bounded(let checked, let reason):
                 lines.append("  bounded      \(result.name) (\(checked) inputs; \(reason))")
-            case let .counterexample(example):
+            case .counterexample(let example):
                 let input = example.input.map { " for input \($0)" } ?? ""
                 lines.append("  FAILED       \(result.name)\(input): \(example.detail)")
             }

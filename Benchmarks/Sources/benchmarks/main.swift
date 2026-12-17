@@ -1,9 +1,10 @@
 import Foundation
+// `proveSigned` and `prove` of SFProve, which SwiftFormalTesting re-exports.
+import SwiftFormalTesting
+
 // `@testable`: the walk functions are `package` (users walk with `Prove`), so this package, built with
 // `-enable-testing`, reaches them as SwiftFormal's own tests do.
 @testable import SwiftFormal
-// `proveSigned` and `prove` of SFProve, which SwiftFormalTesting re-exports.
-import SwiftFormalTesting
 
 // Wall time of the workloads the performance work changed, best of `--repeat` runs (default 5).
 // Wall time on a shared machine is noisy, so nothing compares these numbers; the deterministic gate is
@@ -90,7 +91,10 @@ measure("Prove walk, 1M inputs, int domain through 3 maps") {
     keep(runWalk("triple", triple, over: Domain<Int>.int(0...999_999).map { $0 &+ 1 }.map { $0 &- 1 }.map { $0 ^ 0 }))
 }
 measure("Prove walk, 1M inputs, struct mapped from a product") {
-    struct Point { var x: Int; var y: Int }
+    struct Point {
+        var x: Int
+        var y: Int
+    }
     keep(
         runWalk(
             "sum", { (p: Point) in p.x &+ p.y },

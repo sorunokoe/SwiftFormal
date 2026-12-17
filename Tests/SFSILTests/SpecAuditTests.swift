@@ -1,10 +1,10 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
 import SFProve
 import SFSIL
 import SFTestSupport
+import Testing
 
 /// Audits of specs, on real `swiftc` output: vacuity checks, and mutation testing of the spec.
 enum AuditFixture {
@@ -35,7 +35,8 @@ private func clampMedium(_ c: CNFBuilder, _ x: [BV], _ r: BV) -> Int32 {
 }
 /// The whole function: below the range gives `lo`, above gives `hi`, otherwise `x`.
 private func clampStrong(_ c: CNFBuilder, _ x: [BV], _ r: BV) -> Int32 {
-    let below = c.slt(x[0], x[1]), above = c.slt(x[2], x[0])
+    let below = c.slt(x[0], x[1])
+    let above = c.slt(x[2], x[0])
     return c.and(
         c.and(c.or(-below, c.eq(r, x[1])), c.or(-above, c.eq(r, x[2]))),
         c.or(c.or(below, above), c.eq(r, x[0]))
@@ -71,8 +72,9 @@ private func clampStrong(_ c: CNFBuilder, _ x: [BV], _ r: BV) -> Int32 {
         var lines = try #require(module.bodyLines(of: symbol))
         lines[survivor.mutant.line] = survivor.mutant.replacementLine
         let mutated = module.replacingBody(of: symbol, with: lines)
-        let a = Int32(truncatingIfNeeded: witness[0]), lo = Int32(truncatingIfNeeded: witness[1]),
-            hi = Int32(truncatingIfNeeded: witness[2])
+        let a = Int32(truncatingIfNeeded: witness[0])
+        let lo = Int32(truncatingIfNeeded: witness[1])
+        let hi = Int32(truncatingIfNeeded: witness[2])
         #expect(lo <= hi, "the witness meets requires")
         let c = CNFBuilder()
         let args = zip(try module.function(symbol).parameterWidths, witness).map { c.constant($0.1, width: $0.0) }

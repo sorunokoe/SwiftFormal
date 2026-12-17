@@ -333,7 +333,6 @@ extension FunctionRun {
         out.traps.append(TrapEvent(block: blockIndex, condition: c.and(live, condition), site: site))
         live = c.and(live, -condition)
     }
-
 }
 
 /// A tracked stack slot address: the slot, the first leaf it points at, and the type stored there.

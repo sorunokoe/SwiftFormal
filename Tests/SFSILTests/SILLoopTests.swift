@@ -1,10 +1,10 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
 import SFProve
 import SFSIL
 import SFTestSupport
+import Testing
 
 /// Loops verified with user-supplied invariants on real `swiftc` output.
 enum LoopFixture {

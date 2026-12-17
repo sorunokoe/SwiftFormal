@@ -63,7 +63,12 @@ indirect enum TypeSpelling: Equatable {
 
 /// What `sfgen domains` did with one type of the module.
 package struct BinaryDomainEntry: Equatable, Sendable {
-    package enum Category: String, Sendable { case enumeration = "enum", sealed, object, initializer = "init", other }
+    package enum Category: String, Sendable {
+        case enumeration = "enum"
+        case sealed, object
+        case initializer = "init"
+        case other
+    }
     package enum Status: String, Sendable {
         /// Every value the type can have: walks over it can prove.
         case exhaustive

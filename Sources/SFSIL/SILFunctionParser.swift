@@ -7,7 +7,8 @@ import SFSemantics
 // MARK: - parsing
 
 func stripComment(_ line: String) -> String {
-    var quoted = false, escaped = false
+    var quoted = false
+    var escaped = false
     var index = line.startIndex
     while index < line.endIndex {
         let ch = line[index]
@@ -28,7 +29,8 @@ func stripComment(_ line: String) -> String {
 /// Splits on top-level commas, ignoring commas inside parentheses and quotes.
 func splitTopLevel(_ text: String) -> [String] {
     var parts: [String] = []
-    var depth = 0, quoted = false
+    var depth = 0
+    var quoted = false
     var current = ""
     var previous: Character = " "
     for ch in text {
@@ -37,7 +39,11 @@ func splitTopLevel(_ text: String) -> [String] {
         if !quoted {
             if ch == "(" || ch == "<" { depth += 1 }
             if ch == ")" || (ch == ">" && previous != "-") { depth -= 1 }
-            if ch == "," && depth == 0 { parts.append(current.trimmingCharacters(in: .whitespaces)); current = ""; continue }
+            if ch == "," && depth == 0 {
+                parts.append(current.trimmingCharacters(in: .whitespaces))
+                current = ""
+                continue
+            }
         }
         current.append(ch)
     }
@@ -346,7 +352,8 @@ func dropBracket(_ s: String) -> String {
 
 /// The bracketed attributes at the start of an operand, e.g. ["static", "no_nested_conflict"].
 func leadingAttributes(_ s: String) -> [String] {
-    var t = s, out: [String] = []
+    var t = s
+    var out: [String] = []
     while t.hasPrefix("["), let end = t.firstIndex(of: "]") {
         out.append(String(t[t.index(after: t.startIndex)..<end]))
         t = String(t[t.index(after: end)...]).trimmingCharacters(in: .whitespaces)

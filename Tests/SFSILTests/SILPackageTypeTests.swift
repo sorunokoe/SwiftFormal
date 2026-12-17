@@ -1,7 +1,7 @@
 import Foundation
-import Testing
 import SFProve
 import SFSIL
+import Testing
 
 /// The Composable Architecture's `@ObservableState`, read against a stub `ComposableArchitecture` module whose
 /// declarations have the same mangled names as TCA 1.26. The fixture is what the macro expands to, by hand.

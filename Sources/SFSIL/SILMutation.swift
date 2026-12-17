@@ -261,7 +261,8 @@ struct MutationSite {
         let constants: [(UInt64, String)] = resultType == "Bool" ? [(0, "false"), (1, "true")] : [(0, "0")]
         let fresh = nextValueNumber()
         for (value, text) in constants {
-            let literal = "%\(fresh)", wrapped = "%\(fresh + 1)"
+            let literal = "%\(fresh)"
+            let wrapped = "%\(fresh + 1)"
             result.append(
                 SILMutant(
                     symbol: symbol, line: index,
@@ -379,5 +380,4 @@ struct MutationSite {
         }
         return largest + 1
     }
-
 }

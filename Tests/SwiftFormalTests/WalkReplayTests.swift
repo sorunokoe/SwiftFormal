@@ -1,4 +1,5 @@
 import Testing
+
 @testable import SwiftFormal
 
 // U4: a trap reports the walk's step, and the parent process rebuilds the input from it. These tests pin that the

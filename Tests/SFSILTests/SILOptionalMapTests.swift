@@ -1,7 +1,7 @@
 import Foundation
-import Testing
 import SFProve
 import SFSIL
+import Testing
 
 /// `Optional.map` and `flatMap` with a closure literal (`SILOptionalMap.swift`), in real `swiftc` output: the closure's
 /// body runs, with its traps, exactly when the optional holds a value.

@@ -38,7 +38,7 @@ package struct CachedVerifier: Sendable {
     package let trust: ProofCache.Trust
     private let toolchainOverride: CompilerToolchain?
 
-    /// - Parameter toolchain: for tests and for callers that know better than `xcrun`; default is the installed toolchain.
+    /// `toolchain` is for tests and for callers that know better than `xcrun`; the default is the installed toolchain.
     package init(cache: ProofCache, trust: ProofCache.Trust = .cachedProof, toolchain: CompilerToolchain? = nil) {
         self.cache = cache
         self.trust = trust

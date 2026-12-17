@@ -255,7 +255,8 @@ package struct Solver {
                 head += 1
                 var ws = Self.take(&watches[Int(falseLit)])
                 let count = ws.count
-                var i = 0, j = 0
+                var i = 0
+                var j = 0
                 do {
                     var w = ws.mutableSpan
                     while i < count {
@@ -342,7 +343,8 @@ package struct Solver {
     // MARK: variable order
 
     private func heapBefore(_ a: Int32, _ b: Int32) -> Bool {
-        let x = activity[Int(a)], y = activity[Int(b)]
+        let x = activity[Int(a)]
+        let y = activity[Int(b)]
         return x > y || (x == y && a < b)
     }
 
@@ -683,7 +685,8 @@ package struct Solver {
         var c = 0
         while c < arena.count {
             let size = Int(arena[c])
-            let l0 = arena[c + Solver.headerSize], l1 = arena[c + Solver.headerSize + 1]
+            let l0 = arena[c + Solver.headerSize]
+            let l1 = arena[c + Solver.headerSize + 1]
             let tag = size == 2 ? ~Int32(c) : Int32(c)
             watches[Int(l0)].append(Watch(cref: tag, blocker: l1))
             watches[Int(l1)].append(Watch(cref: tag, blocker: l0))
@@ -770,9 +773,11 @@ package struct Solver {
         if unsatAtLoad { return .unsat }
         conflictsSeen = 0
         var sinceRestart = 0
-        var fast = EMA(alpha: 1.0 / 32), slow = EMA(alpha: 1.0 / 4096)
+        var fast = EMA(alpha: 1.0 / 32)
+        var slow = EMA(alpha: 1.0 / 4096)
         let margin = 1.1
-        let reduceFirst = 2000, reduceStep = 300
+        let reduceFirst = 2000
+        let reduceStep = 300
         var nextReduce = reduceFirst
         var reduceIncrement = reduceStep
         var simplifiedTrail = 0

@@ -92,7 +92,8 @@ extension Verifier {
     /// a parameter, `self` or the result itself is named as such.
     static func blockedBy(_ typePath: String) -> String {
         guard let split = typePath.range(of: ": ") else { return "blocked by \(typePath)" }
-        let place = String(typePath[..<split.lowerBound]), type = String(typePath[split.upperBound...])
+        let place = String(typePath[..<split.lowerBound])
+        let type = String(typePath[split.upperBound...])
         if place == "self" || place == "result" { return "blocked by \(place == "self" ? "self" : "the result"), of type \(type)" }
         if place.hasPrefix("self.") { return "blocked by field '\(place.dropFirst("self.".count))' of type \(type)" }
         if place.contains(".") || place.contains("?") { return "blocked by field '\(place)' of type \(type)" }

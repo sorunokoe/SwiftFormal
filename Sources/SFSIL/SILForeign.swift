@@ -86,7 +86,8 @@ struct ForeignTypes: Sendable {
     /// `So` followed by a digit: the start of an identifier in the clang module `__C` (also with word substitutions,
     /// `So09KmpDomaind6ReportE5StatsC`, which only a demangler reads). Other symbols name no foreign type.
     static func mayNameClangTypes(_ symbol: String) -> Bool {
-        var previous: UInt8 = 0, beforePrevious: UInt8 = 0
+        var previous: UInt8 = 0
+        var beforePrevious: UInt8 = 0
         for byte in symbol.utf8 {
             if beforePrevious == UInt8(ascii: "S"), previous == UInt8(ascii: "o"), byte >= UInt8(ascii: "0"), byte <= UInt8(ascii: "9") {
                 return true

@@ -1,7 +1,7 @@
 import Foundation
-import Testing
 import SFProve
 import SFSIL
+import Testing
 
 /// `CGFloat` read as the `Double` it wraps on 64-bit Apple platforms (`SILCGFloat.swift`), in real `swiftc` output.
 enum CGFloatFixture {

@@ -2,6 +2,7 @@ import SwiftSyntaxMacroExpansion
 import SwiftSyntaxMacros
 import SwiftSyntaxMacrosGenericTestSupport
 import Testing
+
 @testable import SwiftFormalMacros
 
 private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro.self)]

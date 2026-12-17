@@ -1,9 +1,9 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
 import SFProve
 import SFSIL
+import Testing
 
 /// Foundation and SwiftUI values held as opaque identities (`SILOpaqueValues.swift`), in real `swiftc` output. The
 /// fixture is shaped like a Composable Architecture state: one `UUID` or `URL` used to make every accessor of it

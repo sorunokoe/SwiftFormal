@@ -123,7 +123,9 @@ func doctor(_ arguments: [String]) -> Never {
     while !arguments.isEmpty {
         let a = arguments.removeFirst()
         switch a {
-        case "-h", "--help": print(doctorUsage); exit(0)
+        case "-h", "--help":
+            print(doctorUsage)
+            exit(0)
         case "--package":
             guard !arguments.isEmpty else { fail("--package needs a value") }
             package = arguments.removeFirst()
@@ -155,7 +157,9 @@ var args = Array(CommandLine.arguments.dropFirst())
 guard let command = args.first else { fail(usage) }
 args.removeFirst()
 switch command {
-case "-h", "--help", "help": print(usage); exit(0)
+case "-h", "--help", "help":
+    print(usage)
+    exit(0)
 case let removed where removedCommands[removed] != nil: fail(removedCommands[removed] ?? "")
 case "check": if args.contains("--gate") { runGate(args) }
 case "doctor": doctor(args)
@@ -200,7 +204,9 @@ var logCache: String?
 while !args.isEmpty {
     let a = args.removeFirst()
     switch a {
-    case "-h", "--help": print(usage); exit(0)
+    case "-h", "--help":
+        print(usage)
+        exit(0)
     case "--scan": scans.append(pair(value(a), a))
     case "--tests": tests = pair(value(a), a)
     case "--test-sources": testSources = value(a)

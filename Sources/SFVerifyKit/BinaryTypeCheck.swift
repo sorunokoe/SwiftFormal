@@ -101,7 +101,8 @@ enum BinaryTypeCheck {
     private static func emitSIL(
         _ header: [String], _ enums: [(key: String, value: Listing)], _ plainTypes: [String], common: [String], in directory: String
     ) throws -> ProbeSIL? {
-        let silFile = directory + "/SFBinaryEnums.swift", output = directory + "/SFBinaryEnums.sil"
+        let silFile = directory + "/SFBinaryEnums.swift"
+        let output = directory + "/SFBinaryEnums.sil"
         try
             (header + ["@inline(never) func sfbpTake<V>(_ v: V, _ f: (V) -> Void) {}"]
             + enums.enumerated().map { switchSource($0.offset, $0.element.key, $0.element.value) }
@@ -187,7 +188,8 @@ enum BinaryTypeCheck {
             }
             let parts = line.dropFirst(file.count + 1).split(separator: ":", maxSplits: 3)
             guard parts.count == 4, let number = Int(parts[0]) else { continue }
-            let kind = parts[2].trimmingCharacters(in: .whitespaces), message = parts[3].trimmingCharacters(in: .whitespaces)
+            let kind = parts[2].trimmingCharacters(in: .whitespaces)
+            let message = parts[3].trimmingCharacters(in: .whitespaces)
             let index = number - firstLine
             guard candidates.indices.contains(index) else {
                 if kind == "error" { return nil }

@@ -1,4 +1,5 @@
 import Testing
+
 @_spi(Extending) @testable import SwiftFormal
 
 // The faster walk and `evenlySpaced` must give the results of the code they replaced.

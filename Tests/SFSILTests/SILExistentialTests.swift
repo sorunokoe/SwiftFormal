@@ -1,9 +1,9 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
 import SFProve
 import SFSIL
+import Testing
 
 /// Existentials in real `swiftc -Onone` output: an `any P` is an opaque value that can be stored, copied, passed and
 /// destroyed, but never opened to call a requirement.

@@ -30,7 +30,6 @@ package struct FunctionInfo: Sendable {
     }
 
     package var isMethod: Bool { baseName.contains(".") }
-
 }
 
 package struct CompileOptions: Sendable {
@@ -81,9 +80,9 @@ package struct CompiledModule: Sendable {
 package enum ModuleCompiler {
     /// Compiles `options` to SIL and parses it.
     ///
-    /// - Parameter dependency: the compile options of an imported module of the same build, or nil to leave it
-    ///   out. Each module it returns is compiled too and linked in, so that its types, conformances and function
-    ///   bodies are known; its imports are followed in turn.
+    /// `dependency` gives the compile options of an imported module of the same build, or nil to leave it
+    /// out. Each module it returns is compiled too and linked in, so that its types, conformances and function
+    /// bodies are known; its imports are followed in turn.
     package static func compile(
         _ options: CompileOptions, linking dependency: (String) throws -> CompileOptions? = { _ in nil }
     ) throws -> CompiledModule {
@@ -101,7 +100,8 @@ package enum ModuleCompiler {
         parseSeconds += imports.parseSeconds
         let linked = imports.linked
         let checkStart = Date()
-        let own = Set([options.moduleName] + linked), others = module.imports.filter { !own.contains($0) }
+        let own = Set([options.moduleName] + linked)
+        let others = module.imports.filter { !own.contains($0) }
         try TypeNameCheck.check(&module, imports: others, arguments: options.extraArguments, sources: own.union(imports.notLinked.keys))
         compileSeconds += Date().timeIntervalSince(checkStart)
         return CompiledModule(
@@ -170,13 +170,13 @@ package enum ModuleCompiler {
                 arguments += ["-external-plugin-path", plugins + "#" + server]
             }
             // The platform's developer modules (`import Testing`, `import XCTest`), as SwiftPM passes them.
-            let frameworks = developer + "/Library/Frameworks", libraries = developer + "/usr/lib"
+            let frameworks = developer + "/Library/Frameworks"
+            let libraries = developer + "/usr/lib"
             if FileManager.default.fileExists(atPath: frameworks) { arguments += ["-F", frameworks] }
             if FileManager.default.fileExists(atPath: libraries) { arguments += ["-I", libraries] }
         }
         return arguments
     }
-
 }
 
 /// Reads the debug-annotated SIL that `-g -Xllvm -sil-print-debuginfo` prints: collects names and positions,
@@ -301,7 +301,8 @@ enum SILText {
 
     /// `location(in:)` after `loc `, for ASCII text: the same steps on bytes.
     private static func asciiLocation(_ rest: Substring.UTF8View) -> SourceLocation? {
-        let quote = UInt8(ascii: "\""), colon = UInt8(ascii: ":")
+        let quote = UInt8(ascii: "\"")
+        let colon = UInt8(ascii: ":")
         var start = rest.startIndex
         if rest.starts(with: "* ".utf8) { start = rest.index(start, offsetBy: 2) }
         guard start != rest.endIndex, rest[start] == quote else { return nil }
@@ -338,7 +339,10 @@ enum SILText {
             let ch = signature[i]
             if ch == "(" || ch == "<" || ch == "[" { depth += 1 }
             if ch == ")" || ch == ">" || ch == "]" { depth -= 1 }
-            if depth == 0 { close = i; break }
+            if depth == 0 {
+                close = i
+                break
+            }
             i = signature.index(after: i)
         }
         let inner = signature[signature.index(after: open)..<close]
@@ -349,7 +353,8 @@ enum SILText {
             if ch == "(" || ch == "<" || ch == "[" { depth += 1 }
             if ch == ")" || ch == ">" || ch == "]" { depth -= 1 }
             if ch == ",", depth == 0 {
-                params.append(current.trimmingCharacters(in: .whitespaces)); current = ""
+                params.append(current.trimmingCharacters(in: .whitespaces))
+                current = ""
             } else {
                 current.append(ch)
             }

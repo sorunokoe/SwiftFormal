@@ -1,10 +1,10 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
 import SFProve
 import SFSAT
 import SFTestSupport
+import Testing
 
 private typealias Circuit = (CNFBuilder, [BV], MulAbstraction) throws -> Int32
 
@@ -216,7 +216,10 @@ private func forAll(_ domains: [[UInt64]], _ body: ([UInt64]) -> Bool) -> Bool {
     var point = [UInt64](repeating: 0, count: domains.count)
     func go(_ i: Int) -> Bool {
         if i == domains.count { return body(point) }
-        for v in domains[i] { point[i] = v; if !go(i + 1) { return false } }
+        for v in domains[i] {
+            point[i] = v
+            if !go(i + 1) { return false }
+        }
         return true
     }
     return go(0)
@@ -338,8 +341,11 @@ private func forAll(_ domains: [[UInt64]], _ body: ([UInt64]) -> Bool) -> Bool {
             let mask: UInt64 = (1 << UInt64(n)) - 1
             let sdomain = domain(n, signedBits: max(1, n / 2))
             if let samples {
-                var state: UInt64 = 0x9E3779B97F4A7C15 ^ UInt64(n)
-                func next() -> UInt64 { state = state &* 6364136223846793005 &+ 1442695040888963407; return state >> 20 }
+                var state: UInt64 = 0x9E37_79B9_7F4A_7C15 ^ UInt64(n)
+                func next() -> UInt64 {
+                    state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+                    return state >> 20
+                }
                 for _ in 0..<samples { check([next() & mask, next() & mask, next() & mask], sdomain[Int(next() % UInt64(sdomain.count))]) }
             } else {
                 for x in 0...mask { for y in 0...mask { for z in 0...mask { for sv in sdomain { check([x, y, z], sv) } } } }
@@ -367,7 +373,10 @@ private func forAll(_ domains: [[UInt64]], _ body: ([UInt64]) -> Bool) -> Bool {
             (16, "FALSE no zero divisors"),
         ] {
             let claim = claims(n).first { $0.name == name }!
-            guard case .counterexample(let values) = try refining(claim).verdict else { Issue.record("\(name) n=\(n)"); continue }
+            guard case .counterexample(let values) = try refining(claim).verdict else {
+                Issue.record("\(name) n=\(n)")
+                continue
+            }
             #expect(!claim.holds(values), "\(name) n=\(n): \(values)")
         }
     }

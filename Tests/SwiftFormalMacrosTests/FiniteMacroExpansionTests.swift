@@ -2,6 +2,7 @@ import SwiftSyntaxMacroExpansion
 import SwiftSyntaxMacros
 import SwiftSyntaxMacrosGenericTestSupport
 import Testing
+
 @testable import SwiftFormalMacros
 
 private let macros: [String: MacroSpec] = ["Finite": MacroSpec(type: FiniteMacro.self), "Values": MacroSpec(type: ValuesMacro.self)]

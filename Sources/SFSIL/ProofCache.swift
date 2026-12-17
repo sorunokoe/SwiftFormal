@@ -57,10 +57,18 @@ package final class ProofCache: @unchecked Sendable {
         self.directory = directory
     }
 
-    package var statistics: Statistics { lock.lock(); defer { lock.unlock() }; return counters }
+    package var statistics: Statistics {
+        lock.lock()
+        defer { lock.unlock() }
+        return counters
+    }
 
     /// Updates the hit and drop counters under the lock.
-    package func count(_ update: (inout Statistics) -> Void) { lock.lock(); update(&counters); lock.unlock() }
+    package func count(_ update: (inout Statistics) -> Void) {
+        lock.lock()
+        update(&counters)
+        lock.unlock()
+    }
 
     package func fileURL(forKey key: String) -> URL {
         directory.appendingPathComponent(key.replacingOccurrences(of: ":", with: "-") + ".json")
@@ -81,7 +89,8 @@ package final class ProofCache: @unchecked Sendable {
 
     /// Writes atomically (temporary file, then rename), so concurrent readers see the old or the new entry, never a partial one.
     package func store(verdict: ProofVerdict, key: String, fingerprint: CompilerFingerprint, symbol: String, claimID: String) throws {
-        let kind: Entry.Kind, values: [String]?
+        let kind: Entry.Kind
+        let values: [String]?
         switch verdict {
         case .proved: (kind, values) = (.proved, nil)
         case .counterexample(let v): (kind, values) = (.counterexample, v.map { String($0, radix: 16) })
@@ -194,7 +203,9 @@ package final class ProofCache: @unchecked Sendable {
     /// cost a miss. A callee without a parseable body is recorded by name and error, so it also separates keys. Every witness
     /// of the module counts as a callee: the encoder calls witnesses by type and requirement, which no `function_ref` shows.
     package static func closureText(of symbol: String, in module: SILModule) throws -> String {
-        var seen: Set<String> = [], queue = module.witnessSymbols + [symbol], parts: [String] = []
+        var seen: Set<String> = []
+        var queue = module.witnessSymbols + [symbol]
+        var parts: [String] = []
         while let current = queue.popLast() {
             guard seen.insert(current).inserted else { continue }
             let node = try closureNode(current, in: module, isRoot: current == symbol)
@@ -243,7 +254,8 @@ enum ClaimProbe {
             return z ^ (z >> 31)
         }
         func pool(_ w: Int) -> [UInt64] {
-            let m = mask(w), top: UInt64 = 1 << UInt64(w - 1)
+            let m = mask(w)
+            let top: UInt64 = 1 << UInt64(w - 1)
             return [0, 1, 2, m, m &- 1, top, top &- 1, top &+ 1, 7 & m, 100 & m, UInt64(bitPattern: -100) & m].map { $0 & m }
         }
         let pools = widths.map(pool)

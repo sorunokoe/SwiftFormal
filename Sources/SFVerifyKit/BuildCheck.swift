@@ -343,7 +343,10 @@ extension BuildCheck {
         guard let walker = FileManager.default.enumerator(atPath: root) else { return nil }
         while let relative = walker.nextObject() as? String {
             let last = (relative as NSString).lastPathComponent
-            if [".build", ".git", ".swiftpm", "DerivedData"].contains(last) { walker.skipDescendants(); continue }
+            if [".build", ".git", ".swiftpm", "DerivedData"].contains(last) {
+                walker.skipDescendants()
+                continue
+            }
             if relative.hasSuffix("Sources/" + name), let files = swiftFiles(in: root + "/" + relative) {
                 return Target(name: name, directory: root + "/" + relative, files: files)
             }

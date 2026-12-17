@@ -82,7 +82,8 @@ extension SILModule {
 
     private static func closureSignature(_ type: String, _ symbol: String) throws(SILError) -> ClosureSignature {
         if let match = type.wholeMatch(of: /@convention\(thin\) @substituted <([^>]*)> \((.*)\) -> \((.*)\) for <(.*)>/) {
-            let parameters = splitTopLevel(String(match.1)), arguments = splitTopLevel(String(match.4))
+            let parameters = splitTopLevel(String(match.1))
+            let arguments = splitTopLevel(String(match.4))
             guard parameters.count == arguments.count else { throw SILError.unsupported("closure \(symbol): its substitution") }
             return ClosureSignature(
                 substitution: Dictionary(zip(parameters, arguments), uniquingKeysWith: { first, _ in first }),

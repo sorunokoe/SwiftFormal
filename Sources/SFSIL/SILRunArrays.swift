@@ -198,7 +198,9 @@ extension FunctionRun {
                 return try optionalLeaves(call, $0, isNone: c.eq(n, zero))
             }
             if exact { return (nil, false) }
-        case .indices: try setOutResult(call) { _ in [zero, encoder.plainCount(try arrayArgument(call, 1))] }; return (nil, false)
+        case .indices:
+            try setOutResult(call) { _ in [zero, encoder.plainCount(try arrayArgument(call, 1))] }
+            return (nil, false)
         }
         return (nil, true)
     }
@@ -244,7 +246,8 @@ extension FunctionRun {
 
     /// Returns whether the call's `@out` result is approximate.
     func mutateArray(_ operation: StdlibSummary.ArrayMutation, _ call: ArrayCall) throws -> Bool {
-        let one = c.constant(1, width: 64), zero = c.constant(0, width: 64)
+        let one = c.constant(1, width: 64)
+        let zero = c.constant(0, width: 64)
         switch operation {
         case .append: try setArrayCount(call, 1, newCount(c.add(try arrayArgument(call, 1), one).sum, call))
         case .appendArray:

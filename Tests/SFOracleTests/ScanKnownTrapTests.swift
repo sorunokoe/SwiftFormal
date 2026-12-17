@@ -1,7 +1,7 @@
 import Foundation
+import SFTestSupport
 import SFVerifyKit
 import Testing
-import SFTestSupport
 
 /// Functions that trap natively for a known input, each a false `safe` that Scan once reported (docs/TRUST.md,
 /// ADR 0006). Scan may refute them, refuse them or give up, but must never prove them. The native run is part of the

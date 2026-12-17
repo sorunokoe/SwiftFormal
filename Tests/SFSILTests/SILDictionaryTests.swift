@@ -1,9 +1,9 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
 import SFProve
 import SFSIL
+import Testing
 
 /// Dictionaries and sets in real `swiftc -Onone` output (plan item L2): logic knows their counts exactly, keys and
 /// values are unknown, and the three traps of the standard library (equal keys in a literal, in
@@ -99,7 +99,10 @@ enum DictionaryFixture {
             if let input { #expect(values == [input], "\(name): \(values)") }
         }
         // Equal elements of a set literal are kept once: `[2, 2]` has one element, and 10 / 0 traps.
-        guard case .counterexample = try Self.verdict("setLiteralDuplicates") else { Issue.record("[2, 2] has one element"); return }
+        guard case .counterexample = try Self.verdict("setLiteralDuplicates") else {
+            Issue.record("[2, 2] has one element")
+            return
+        }
     }
 
     /// The three traps that make a summary that drops them give a false `safe`. With unknown keys, or a key type of the
@@ -112,7 +115,10 @@ enum DictionaryFixture {
 
     @Test func hashingRunsTheKeyTypesOwnCode() throws {
         // `d[k] = 1` hashes `k` with Bad.hash(into:), whose `v + 1` overflows at 127.
-        guard case .counterexample(let values) = try Self.verdict("badKey") else { Issue.record("Bad.hash(into:) traps"); return }
+        guard case .counterexample(let values) = try Self.verdict("badKey") else {
+            Issue.record("Bad.hash(into:) traps")
+            return
+        }
         #expect(values == [127], "\(values)")
     }
 

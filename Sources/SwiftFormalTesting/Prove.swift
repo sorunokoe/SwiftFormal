@@ -43,6 +43,8 @@ extension FailureReporting {
         properties: () -> [Property<Input, Output>]
     ) -> (report: Report, everyFailure: EveryFailure?) {
         let list = properties()
+        // `return` keeps the result builder out: `list` is already the built list.
+        // swift-format-ignore: OmitExplicitReturns
         let report = runWalk(subject, function, over: domain, budget: budget, properties: { return list })
         guard self == .everyFailure else { return (report, nil) }
         let sampled = domain.count <= budget.maxEvaluations ? nil : budget.maxEvaluations
@@ -259,9 +261,9 @@ enum WalkLog {
     static func record(for report: Report, inputType: String?, at location: SourceLocation) -> Line {
         let properties = report.results.map { result -> Property in
             switch result.verdict {
-            case let .proved(checked): Property(name: result.name, verdict: "proved", checked: checked)
-            case let .bounded(checked, reason): Property(name: result.name, verdict: "bounded", checked: checked, detail: reason)
-            case let .counterexample(example):
+            case .proved(let checked): Property(name: result.name, verdict: "proved", checked: checked)
+            case .bounded(let checked, let reason): Property(name: result.name, verdict: "bounded", checked: checked, detail: reason)
+            case .counterexample(let example):
                 Property(name: result.name, verdict: "failed", input: example.input, detail: example.detail)
             }
         }

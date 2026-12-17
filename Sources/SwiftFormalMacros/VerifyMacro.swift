@@ -125,7 +125,7 @@ package struct VerifyMacro: PeerMacro, BodyMacro {
     /// Whether the checks in the body compile only in builds that define `DEBUG` (the default, `checks: .debugOnly`)
     /// or in every build (`checks: .always`).
     static func checksAreDebugOnly(_ node: AttributeSyntax) throws -> Bool {
-        guard case let .argumentList(arguments) = node.arguments,
+        guard case .argumentList(let arguments) = node.arguments,
             let argument = arguments.first(where: { $0.label?.text == "checks" })
         else { return true }
         if let member = argument.expression.as(MemberAccessExprSyntax.self) {
@@ -323,7 +323,7 @@ package struct VerifyMacro: PeerMacro, BodyMacro {
     }
 
     private static func domainArgument(of node: AttributeSyntax) -> ExprSyntax? {
-        guard case let .argumentList(arguments) = node.arguments else { return nil }
+        guard case .argumentList(let arguments) = node.arguments else { return nil }
         return arguments.first { $0.label?.text == "over" }?.expression
     }
 }

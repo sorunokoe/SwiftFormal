@@ -97,11 +97,13 @@ package enum Gate {
     /// Turns a report into diagnostics. `passed` is false when any gated function is not proved.
     ///
     /// - Parameters:
+    ///   - report: The Scan report of the gated sources.
     ///   - promises: The `@Verify` functions (`BuildCheck.promises`). A function with a contract, or with a
     ///     hand-written one Scan did not read, is gated too.
     ///   - files: The gated sources. When given, a broken contract adds a `note:` at its `_ensures` (or `_requires`)
     ///     function when the source declares one, and a trap in a callee without a position adds one at that callee's
     ///     declaration.
+    /// - Returns: The diagnostics, and how many functions were gated and proved.
     package static func check(_ report: ScanReport, promises: [Promise], files: [String] = []) -> GateResult {
         var diagnostics: [Diagnostic] = []
         var gated = 0

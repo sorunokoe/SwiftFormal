@@ -1,8 +1,8 @@
-import Testing
 import SFCNF
-import SFSAT
 import SFCheck
+import SFSAT
 import SFTestSupport
+import Testing
 
 private struct SplitMix64 {
     var state: UInt64
@@ -26,19 +26,28 @@ private func bruteForceSatisfiable(_ cnf: CNF) -> Bool {
 @Suite(.tags(.slow)) struct SolverTests {
     @Test func trivialSat() {
         let cnf = CNF(numVars: 2, clauses: [[1, 2], [-1]])
-        guard case .sat(let model) = Solver.solve(cnf) else { Issue.record("expected sat"); return }
+        guard case .sat(let model) = Solver.solve(cnf) else {
+            Issue.record("expected sat")
+            return
+        }
         #expect(cnf.isSatisfied(by: model))
     }
 
     @Test func trivialUnsatWithProof() {
         let cnf = CNF(numVars: 2, clauses: [[1, 2], [-1, 2], [1, -2], [-1, -2]])
-        guard case .unsat(let proof) = Solver.solve(cnf) else { Issue.record("expected unsat"); return }
+        guard case .unsat(let proof) = Solver.solve(cnf) else {
+            Issue.record("expected unsat")
+            return
+        }
         #expect(RUPChecker.check(cnf: cnf, proof: proof))
     }
 
     @Test func emptyClauseIsUnsat() {
         let cnf = CNF(numVars: 1, clauses: [[]])
-        guard case .unsat(let proof) = Solver.solve(cnf) else { Issue.record("expected unsat"); return }
+        guard case .unsat(let proof) = Solver.solve(cnf) else {
+            Issue.record("expected unsat")
+            return
+        }
         #expect(RUPChecker.check(cnf: cnf, proof: proof))
     }
 
@@ -54,7 +63,10 @@ private func bruteForceSatisfiable(_ cnf: CNF) -> Bool {
             }
         }
         let cnf = CNF(numVars: 12, clauses: clauses)
-        guard case .unsat(let proof) = Solver.solve(cnf) else { Issue.record("expected unsat"); return }
+        guard case .unsat(let proof) = Solver.solve(cnf) else {
+            Issue.record("expected unsat")
+            return
+        }
         #expect(RUPChecker.check(cnf: cnf, proof: proof))
     }
 
@@ -149,7 +161,8 @@ private func bruteForceSatisfiable(_ cnf: CNF) -> Bool {
     }
 
     @Test func largerPigeonholeProofIsValid() {
-        let pigeons = 8, holes = 7
+        let pigeons = 8
+        let holes = 7
         var clauses: [Clause] = []
         for p in 0..<pigeons { clauses.append((0..<holes).map { Int32(p * holes + $0 + 1) }) }
         for h in 0..<holes {
@@ -160,14 +173,20 @@ private func bruteForceSatisfiable(_ cnf: CNF) -> Bool {
             }
         }
         let cnf = CNF(numVars: pigeons * holes, clauses: clauses)
-        guard case .unsat(let proof) = Solver.solve(cnf) else { Issue.record("expected unsat"); return }
+        guard case .unsat(let proof) = Solver.solve(cnf) else {
+            Issue.record("expected unsat")
+            return
+        }
         #expect(proof.count > 2000)
         #expect(RUPChecker.check(cnf: cnf, proof: proof))
     }
 
     @Test func corruptedProofIsRejected() {
         let cnf = CNF(numVars: 2, clauses: [[1, 2], [-1, 2], [1, -2], [-1, -2]])
-        guard case .unsat(let proof) = Solver.solve(cnf) else { Issue.record("expected unsat"); return }
+        guard case .unsat(let proof) = Solver.solve(cnf) else {
+            Issue.record("expected unsat")
+            return
+        }
         #expect(!RUPChecker.check(cnf: cnf, proof: Array(proof.dropLast())))
     }
 
@@ -182,7 +201,10 @@ private func bruteForceSatisfiable(_ cnf: CNF) -> Bool {
             }
         }
         let cnf = CNF(numVars: 42, clauses: clauses)
-        guard case .unknown = Solver.solve(cnf, conflictBudget: 5) else { Issue.record("expected unknown"); return }
+        guard case .unknown = Solver.solve(cnf, conflictBudget: 5) else {
+            Issue.record("expected unknown")
+            return
+        }
     }
 }
 
@@ -201,7 +223,10 @@ private func bruteForceSatisfiable(_ cnf: CNF) -> Bool {
     @Test func solverReportsWhatItSpent() {
         let cnf = pigeonholeCNF(pigeons: 5, holes: 4)
         let report = Solver.solveLRATReporting(cnf, conflictBudget: 100_000)
-        guard case .unsat(let proof) = report.outcome else { Issue.record("expected UNSAT"); return }
+        guard case .unsat(let proof) = report.outcome else {
+            Issue.record("expected UNSAT")
+            return
+        }
         #expect(report.stats.conflicts > 0)
         #expect(report.stats.variables == cnf.numVars)
         #expect(report.stats.clauses == cnf.clauses.count)
@@ -212,7 +237,10 @@ private func bruteForceSatisfiable(_ cnf: CNF) -> Bool {
         let cnf = pigeonholeCNF(pigeons: 7, holes: 6)
         let first = Solver.solveLRATReporting(cnf, conflictBudget: 5)
         let second = Solver.solveLRATReporting(cnf, conflictBudget: 5)
-        guard case .unknown = first.outcome else { Issue.record("expected unknown"); return }
+        guard case .unknown = first.outcome else {
+            Issue.record("expected unknown")
+            return
+        }
         #expect(first.stats == second.stats)
         #expect(first.stats.conflicts == 6)
     }

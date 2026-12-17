@@ -33,6 +33,14 @@ Every check, its command and where it runs: [docs/TESTING.md](docs/TESTING.md#wh
 - **Format:** `swift format --in-place <files>` (Apple swift-format from the toolchain, `.swift-format`). CI runs
   `swift format lint --strict`. The one-time reformat commit is in `.git-blame-ignore-revs`: run
   `git config blame.ignoreRevsFile .git-blame-ignore-revs` (or `Scripts/install-hooks.sh`).
+  Every rule is listed in `.swift-format`, so none drops out silently. The ones that are off, and why:
+  `AlwaysUseLowerCamelCase` (contracts are named `f_requires`, `f_ensures`, `verify_f` by design),
+  `OnlyOneTrailingClosureArgument` (it fights `Prove(it: { … }, over: …) { properties }`),
+  `BeginDocumentationCommentWithOneLineSummary` (noise), `AllPublicDeclarationsHaveDocumentation`,
+  `NeverForceUnwrap`, `NeverUseForceTry` and `NeverUseImplicitlyUnwrappedOptionals` (SwiftLint owns them, with a
+  baseline), `NoLeadingUnderscores` (SKIE fixtures, `_requires`), `UseEarlyExits` and `UseWhereClausesInForLoops`
+  (SwiftLint's `for_where`). `OmitExplicitReturns` is on: a closure passed to a result builder that must skip the
+  builder keeps its `return` with `// swift-format-ignore: OmitExplicitReturns`.
 - **Lint:** `swiftlint lint --baseline Scripts/baseline/swiftlint-baseline.json --strict` (`.swiftlint.yml`). Old
   findings are in the baseline and never block you; a new one fails. SwiftLint checks meaning, never whitespace.
 - **Ratchets:** `python3 Scripts/check-ratchet.py` fails if a quality number got worse (lint findings, `try!`,

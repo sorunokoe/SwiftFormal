@@ -1,10 +1,10 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
 import SFProve
 import SFSIL
 import SFTestSupport
+import Testing
 
 /// Enums and Optionals in real `swiftc` output, cross-checked against native execution.
 enum EnumFixture {
@@ -194,7 +194,10 @@ private struct Mix {
             """
     }
 
-    private enum Native: Equatable { case trap, values([UInt64]) }
+    private enum Native: Equatable {
+        case trap
+        case values([UInt64])
+    }
 
     /// One native run: the function, its argument leaves, and its parsed SIL.
     private struct NativeCase {
@@ -259,7 +262,8 @@ private struct Mix {
             let native = try Self.runNative(binary: binary, cases: cases, directory: directory)
             try #require(native.count == cases.count)
 
-            var traps = 0, mismatches: [String] = []
+            var traps = 0
+            var mismatches: [String] = []
             for (i, m) in meta.enumerated() {
                 let c = CNFBuilder()
                 let args = zip(m.function.parameterWidths, m.args).map { c.constant($0.1, width: $0.0) }
@@ -267,7 +271,8 @@ private struct Mix {
                 guard e.trap == c.trueLit || e.trap == c.falseLit, e.undefined == c.falseLit,
                     let values = try? e.results.map({ try #require(c.constantValue($0)) })
                 else {
-                    mismatches.append("\(cases[i]): circuit is not constant or reports undefined behaviour"); continue
+                    mismatches.append("\(cases[i]): circuit is not constant or reports undefined behaviour")
+                    continue
                 }
                 let widths = m.function.resultWidths
                 let model: Native = e.trap == c.trueLit ? .trap : .values(zip(values, widths).map { $0 & mask($1) })
@@ -298,29 +303,34 @@ private struct Mix {
     func trapsBehindEnumsAreFoundWithRealInputs(_ o: Optimization) throws {
         let module = EnumFixture.module(o)
         guard case .counterexample(let f) = try SILVerifier.proveAggregate(try EnumFixture.symbol("force", o), in: module) else {
-            Issue.record("force unwrap of nil must be found"); return
+            Issue.record("force unwrap of nil must be found")
+            return
         }
         #expect(f[0] == 0, "the counterexample must be nil")
 
         guard case .counterexample(let a) = try SILVerifier.proveAggregate(try EnumFixture.symbol("area", o), in: module) else {
-            Issue.record("circle area overflow must be found"); return
+            Issue.record("circle area overflow must be found")
+            return
         }
         let r = Int32(truncatingIfNeeded: a[1])
         let (once, first) = Int32(3).multipliedReportingOverflow(by: r)
         #expect(a[0] == 0 && (first || once.multipliedReportingOverflow(by: r).overflow), "must be a circle whose area overflows: \(a)")
 
         guard case .counterexample(let l) = try SILVerifier.proveAggregate(try EnumFixture.symbol("checkedLoft", o), in: module) else {
-            Issue.record("loft + 1 overflow must be found"); return
+            Issue.record("loft + 1 overflow must be found")
+            return
         }
         #expect(l[0] == 1 && l[1] == 127, "must be loft == 127: \(l)")
 
         // Generic enums: the payload type comes from the use (`Load<Int8>`, `Load<Int16>`).
         guard case .counterexample(let v) = try SILVerifier.proveAggregate(try EnumFixture.symbol("loadValue", o), in: module) else {
-            Issue.record("loaded(127) + 1 overflow must be found"); return
+            Issue.record("loaded(127) + 1 overflow must be found")
+            return
         }
         #expect(v[0] == 1 && v[1] == 127, "must be .loaded(127): \(v)")
         guard case .counterexample(let m) = try SILVerifier.proveAggregate(try EnumFixture.symbol("mkLoad", o), in: module) else {
-            Issue.record("Int16(x) * 300 overflow must be found"); return
+            Issue.record("Int16(x) * 300 overflow must be found")
+            return
         }
         #expect(Int8(truncatingIfNeeded: m[0]) <= -110, "only x <= -110 overflows: \(m)")
     }
@@ -354,7 +364,10 @@ private struct Mix {
         // A wrong claim still gets a counterexample.
         let wrong = try SILVerifier.proveAggregate(
             try EnumFixture.symbol("orZero", o), in: module, ensures: { c, _, r in -c.eq(r[0], c.constant(0, width: 32)) })
-        guard case .counterexample(let v) = wrong else { Issue.record("expected a counterexample, got \(wrong)"); return }
+        guard case .counterexample(let v) = wrong else {
+            Issue.record("expected a counterexample, got \(wrong)")
+            return
+        }
         #expect(v[1] == 0, "the result is 0 only for nil or .some(0): \(v)")
     }
 
@@ -376,7 +389,8 @@ private struct Mix {
 
     @Test func optimizedAndUnoptimizedEnumCodeAgree() throws {
         for spec in EnumFixture.specs {
-            let a = try EnumFixture.symbol(spec.name, .none), b = try EnumFixture.symbol(spec.name, .speed)
+            let a = try EnumFixture.symbol(spec.name, .none)
+            let b = try EnumFixture.symbol(spec.name, .speed)
             let verdict = try SILVerifier.proveEquivalent(a, in: EnumFixture.onone, b, in: EnumFixture.speed)
             #expect(verdict == .proved, "\(spec.name): -Onone and -O differ: \(verdict)")
         }

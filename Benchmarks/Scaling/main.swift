@@ -4,9 +4,10 @@
 // Every task returns its setup outside `timer.measure`, so only the named operation is timed.
 import CollectionsBenchmark
 import Foundation
+
 @testable import SFBV
-@testable import SFCheck
 @testable import SFCNF
+@testable import SFCheck
 @testable import SFSAT
 @testable import SFSIL
 @testable import SFVerifyKit
@@ -42,7 +43,9 @@ func random3SAT(vars n: Int, ratio: Double, seed: Int) -> CNF {
 /// `(a + b) + c != a + (b + c)`: UNSAT, and the proof grows polynomially with the width.
 func addAssociativityMiter(width w: Int) -> CNF {
     let c = CNFBuilder()
-    let a = c.input(width: w), b = c.input(width: w), d = c.input(width: w)
+    let a = c.input(width: w)
+    let b = c.input(width: w)
+    let d = c.input(width: w)
     let left = c.add(c.add(a, b).sum, d).sum
     let right = c.add(a, c.add(b, d).sum).sum
     let differs = zip(left.bits, right.bits).reduce(c.falseLit) { c.or($0, c.xor($1.0, $1.1)) }
@@ -53,8 +56,10 @@ func addAssociativityMiter(width w: Int) -> CNF {
 /// `a * b != b * a` with the full shift-add multiplier: hard for CDCL, so it is run under a fixed conflict budget.
 func mulCommutativityMiter(width w: Int) -> CNF {
     let c = CNFBuilder()
-    let a = c.input(width: w), b = c.input(width: w)
-    let left = c.mul(a, b, narrowing: false), right = c.mul(b, a, narrowing: false)
+    let a = c.input(width: w)
+    let b = c.input(width: w)
+    let left = c.mul(a, b, narrowing: false)
+    let right = c.mul(b, a, narrowing: false)
     let differs = zip(left.bits, right.bits).reduce(c.falseLit) { c.or($0, c.xor($1.0, $1.1)) }
     c.addClause([differs])
     return c.cnf
@@ -73,12 +78,19 @@ func longProof() -> (cnf: CNF, lrat: LRATProof) {
         FileHandle.standardError.write(
             "associativity miter width \(width): \(cnf.numVars) vars, \(cnf.clauses.count) clauses, \(proof.steps.count) proof steps\n"
                 .data(using: .utf8)!)
-        if proof.steps.count >= 1 << 17 || width >= 4096 { bigProof = (cnf, proof); return (cnf, proof) }
+        if proof.steps.count >= 1 << 17 || width >= 4096 {
+            bigProof = (cnf, proof)
+            return (cnf, proof)
+        }
         width *= 2
     }
 }
 
-struct ProofPrefix { let cnf: CNF; let lrat: LRATProof; let rup: [Clause] }
+struct ProofPrefix {
+    let cnf: CNF
+    let lrat: LRATProof
+    let rup: [Clause]
+}
 benchmark.registerInputGenerator(for: ProofPrefix.self) { size in
     let (cnf, proof) = longProof()
     let steps = Array(proof.steps.prefix(size))
@@ -88,7 +100,10 @@ benchmark.registerInputGenerator(for: ProofPrefix.self) { size in
 
 /// A unit chain `x1, x1 → x2, …, x(n-1) → xn, ¬xn` with an LRAT proof of n steps of constant size, each deleting the
 /// unit before it. Any per-step growth is the checker's own data structures.
-struct ChainProof { let cnf: CNF; let proof: LRATProof }
+struct ChainProof {
+    let cnf: CNF
+    let proof: LRATProof
+}
 benchmark.registerInputGenerator(for: ChainProof.self) { n in
     var clauses: [Clause] = [[1]]
     for i in 1..<n { clauses.append([-Int32(i), Int32(i + 1)]) }
@@ -115,12 +130,18 @@ func silText(_ kind: String, _ n: Int) -> String {
     guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { fatalError("missing \(path)") }
     return text
 }
-struct KernelSIL { let raw: String; let prepared: SILText.Prepared }
+struct KernelSIL {
+    let raw: String
+    let prepared: SILText.Prepared
+}
 benchmark.registerInputGenerator(for: KernelSIL.self) { n in
     let raw = silText("k", n)
     return KernelSIL(raw: raw, prepared: SILText.prepare(raw, module: "K"))
 }
-struct ChainSIL { let module: SILModule; let symbols: [String] }
+struct ChainSIL {
+    let module: SILModule
+    let symbols: [String]
+}
 benchmark.registerInputGenerator(for: ChainSIL.self) { n in
     let prepared = SILText.prepare(silText("c", n), module: "K")
     let module = try! SILModule(text: prepared.clean)
@@ -145,19 +166,28 @@ benchmark.addSimple(title: "Domain.int sample (random)", input: Int.self) { n in
 benchmark.addSimple(title: "Domain.product 2 enumerate", input: Int.self) { n in
     let d = Domain.product(Domain.int(0...max(n / 16, 1) - 1), Domain.int(0...15))
     var sum = 0
-    for i in 0..<d.count { let (a, b) = d[i]; sum &+= a &+ b }
+    for i in 0..<d.count {
+        let (a, b) = d[i]
+        sum &+= a &+ b
+    }
     blackHole(sum)
 }
 benchmark.addSimple(title: "Domain.product 3 enumerate", input: Int.self) { n in
     let d = Domain.product(Domain.int(0...max(n / 64, 1) - 1), Domain.int(0...3), Domain.int(0...15))
     var sum = 0
-    for i in 0..<d.count { let (a, b, c) = d[i]; sum &+= a &+ b &+ c }
+    for i in 0..<d.count {
+        let (a, b, c) = d[i]
+        sum &+= a &+ b &+ c
+    }
     blackHole(sum)
 }
 benchmark.addSimple(title: "Domain.product 4 enumerate", input: Int.self) { n in
     let d = Domain.product(Domain.int(0...max(n / 256, 1) - 1), Domain.int(0...3), Domain.int(0...7), Domain.int(0...7))
     var sum = 0
-    for i in 0..<d.count { let (a, b, c, e) = d[i]; sum &+= a &+ b &+ c &+ e }
+    for i in 0..<d.count {
+        let (a, b, c, e) = d[i]
+        sum &+= a &+ b &+ c &+ e
+    }
     blackHole(sum)
 }
 benchmark.addSimple(title: "Domain.product nested 4 levels + map", input: Int.self) { n in
@@ -291,7 +321,7 @@ benchmark.add(title: "CNFBuilder.and on random pairs (size = gates)", input: Int
     }
 }
 benchmark.add(title: "CNFBuilder.and chain, all new gates (size = gates)", input: Int.self) { n in
-    return { timer in
+    { timer in
         let c = CNFBuilder()
         let x = c.input(width: n)
         timer.measure {
@@ -302,23 +332,26 @@ benchmark.add(title: "CNFBuilder.and chain, all new gates (size = gates)", input
     }
 }
 benchmark.add(title: "CNFBuilder.add width (size = bits)", input: Int.self) { n in
-    return { timer in
+    { timer in
         let c = CNFBuilder()
-        let a = c.input(width: n), b = c.input(width: n)
+        let a = c.input(width: n)
+        let b = c.input(width: n)
         timer.measure { blackHole(c.add(a, b).sum) }
     }
 }
 benchmark.add(title: "CNFBuilder.mul width (size = bits; O(w²) gates expected)", input: Int.self) { n in
-    return { timer in
+    { timer in
         let c = CNFBuilder()
-        let a = c.input(width: n), b = c.input(width: n)
+        let a = c.input(width: n)
+        let b = c.input(width: n)
         timer.measure { blackHole(c.mul(a, b, narrowing: false)) }
     }
 }
 benchmark.add(title: "CNFBuilder.unsignedDivide width (size = bits; O(w²) gates expected)", input: Int.self) { n in
-    return { timer in
+    { timer in
         let c = CNFBuilder()
-        let a = c.input(width: n), b = c.input(width: n)
+        let a = c.input(width: n)
+        let b = c.input(width: n)
         timer.measure { blackHole(c.unsignedDivide(a, b)) }
     }
 }
@@ -327,7 +360,7 @@ benchmark.add(title: "CNFBuilder.unsignedDivide width (size = bits; O(w²) gates
 
 benchmark.registerInputGenerator(for: CNFInput.self) { n in CNFInput(cnf: random3SAT(vars: n, ratio: 3.5, seed: n)) }
 benchmark.add(title: "Solver random 3-SAT ratio 3.5 (size = vars)", input: CNFInput.self) { input in
-    return { timer in timer.measure { blackHole(Solver.solve(input.cnf, conflictBudget: 200_000)) } }
+    { timer in timer.measure { blackHole(Solver.solve(input.cnf, conflictBudget: 200_000)) } }
 }
 benchmark.add(title: "Solver random 3-SAT ratio 6 (unsat), 2000 conflicts (size = vars)", input: Int.self) { n in
     let cnf = random3SAT(vars: n, ratio: 6, seed: n)
@@ -345,43 +378,43 @@ benchmark.add(title: "Solver mul-commutativity miter, 2000 conflicts (size = wid
 // MARK: - SFCheck
 
 benchmark.add(title: "LRATChecker unit chain (size = steps)", input: ChainProof.self) { input in
-    return { timer in timer.measure { blackHole(LRATChecker.check(cnf: input.cnf, proof: input.proof)) } }
+    { timer in timer.measure { blackHole(LRATChecker.check(cnf: input.cnf, proof: input.proof)) } }
 }
 benchmark.add(title: "LRATChecker dense-ID variant unit chain (size = steps)", input: ChainProof.self) { input in
-    return { timer in timer.measure { blackHole(DenseLRATChecker.check(cnf: input.cnf, proof: input.proof)) } }
+    { timer in timer.measure { blackHole(DenseLRATChecker.check(cnf: input.cnf, proof: input.proof)) } }
 }
 benchmark.add(title: "LRATChecker solver proof prefix (size = steps)", input: ProofPrefix.self) { input in
-    return { timer in timer.measure { blackHole(LRATChecker.check(cnf: input.cnf, proof: input.lrat)) } }
+    { timer in timer.measure { blackHole(LRATChecker.check(cnf: input.cnf, proof: input.lrat)) } }
 }
 benchmark.add(title: "LRATChecker dense-ID variant solver proof prefix (size = steps)", input: ProofPrefix.self) { input in
-    return { timer in timer.measure { blackHole(DenseLRATChecker.check(cnf: input.cnf, proof: input.lrat)) } }
+    { timer in timer.measure { blackHole(DenseLRATChecker.check(cnf: input.cnf, proof: input.lrat)) } }
 }
 benchmark.add(title: "RUPChecker solver proof prefix (size = steps)", input: ProofPrefix.self) { input in
-    return { timer in timer.measure { blackHole(RUPChecker.check(cnf: input.cnf, proof: input.rup)) } }
+    { timer in timer.measure { blackHole(RUPChecker.check(cnf: input.cnf, proof: input.rup)) } }
 }
 benchmark.add(title: "LRATProof text+parse solver proof prefix (size = steps)", input: ProofPrefix.self) { input in
-    return { timer in timer.measure { blackHole(try! LRATProof.parse(input.lrat.text(originalCount: input.cnf.clauses.count)).steps.count) }
+    { timer in timer.measure { blackHole(try! LRATProof.parse(input.lrat.text(originalCount: input.cnf.clauses.count)).steps.count) }
     }
 }
 
 // MARK: - SFSIL, SFVerifyKit (size = functions in the generated file)
 
 benchmark.add(title: "SILText.prepare (size = functions)", input: KernelSIL.self) { input in
-    return { timer in timer.measure { blackHole(SILText.prepare(input.raw, module: "K").functions.count) } }
+    { timer in timer.measure { blackHole(SILText.prepare(input.raw, module: "K").functions.count) } }
 }
 benchmark.add(title: "SILModule(text:) (size = functions)", input: KernelSIL.self) { input in
-    return { timer in timer.measure { blackHole(try! SILModule(text: input.prepared.clean)) } }
+    { timer in timer.measure { blackHole(try! SILModule(text: input.prepared.clean)) } }
 }
 benchmark.add(title: "SILModule.function for every function (size = functions)", input: KernelSIL.self) { input in
     let module = try! SILModule(text: input.prepared.clean)
     return { timer in timer.measure { for f in input.prepared.functions { blackHole(try? module.function(f.symbol)) } } }
 }
 benchmark.add(title: "SpecIndex init (size = functions)", input: KernelSIL.self, maxSize: 1 << 12) { input in
-    return { timer in timer.measure { blackHole(SpecIndex(input.prepared.functions).isSpec("x")) } }
+    { timer in timer.measure { blackHole(SpecIndex(input.prepared.functions).isSpec("x")) } }
 }
 benchmark.add(title: "SILModule.symbol(module:name:) for every function (size = functions)", input: ChainSIL.self, maxSize: 1 << 12) {
     input in
-    return { timer in
+    { timer in
         timer.measure { for i in 0..<input.symbols.count { blackHole(try? input.module.symbol(module: "K", name: "chain\(i)")) } }
     }
 }
@@ -437,13 +470,19 @@ if ProcessInfo.processInfo.environment["SCALING_PROBE"] != nil {
     // A sampled walk draws with replacement: does `injective` report one input colliding with itself?
     let sampled = runWalk("double", { (x: Int) in x &* 2 }, over: .int(0...(1 << 21))) { Property.injective() }
     print("injective over 2^21+1 values of x*2 (budget 1M, sampled):", sampled.results.map { "\($0.name): \($0.verdict)" })
-    if ProcessInfo.processInfo.environment["SCALING_PROBE"] == "injective" { fflush(stdout); _exit(0) }
+    if ProcessInfo.processInfo.environment["SCALING_PROBE"] == "injective" {
+        fflush(stdout)
+        _exit(0)
+    }
     for seed in [1, 2, 3] {
         for n in [1024, 2048] {
             show("3sat3.5 seed=\(seed) n=\(n)", random3SAT(vars: n, ratio: 3.5, seed: n &* 31 &+ seed), budget: 200_000)
         }
     }
-    if ProcessInfo.processInfo.environment["SCALING_PROBE"] == "sat" { fflush(stdout); _exit(0) }
+    if ProcessInfo.processInfo.environment["SCALING_PROBE"] == "sat" {
+        fflush(stdout)
+        _exit(0)
+    }
     for w in [8, 16, 32, 64, 128, 256, 512] { show("assoc w=\(w)", addAssociativityMiter(width: w), budget: 10_000_000) }
     for n in [256, 512, 1024, 2048, 4096, 8192] { show("3sat3.5 n=\(n)", random3SAT(vars: n, ratio: 3.5, seed: n), budget: 200_000) }
     for n in [256, 1024, 4096] { show("3sat6 n=\(n)", random3SAT(vars: n, ratio: 6, seed: n), budget: 2000) }
@@ -476,9 +515,15 @@ enum DenseLRATChecker {
             for lit in clause {
                 guard valid(lit) else { return false }
                 let slot = 2 * Int(lit.magnitude) + (lit < 0 ? 1 : 0)
-                if stamp[slot] != stampCounter { stamp[slot] = stampCounter; lits.append(lit) }
+                if stamp[slot] != stampCounter {
+                    stamp[slot] = stampCounter
+                    lits.append(lit)
+                }
             }
-            while clauses.count <= id { clauses.append(nil); retired.append(false) }
+            while clauses.count <= id {
+                clauses.append(nil)
+                retired.append(false)
+            }
             clauses[id] = lits
             return true
         }
@@ -501,19 +546,28 @@ enum DenseLRATChecker {
                 var tautology = false
                 for lit in clause {
                     guard valid(lit) else { return false }
-                    if value(lit) == 1 { tautology = true; break }
-                    if value(lit) == 0 { values[Int(lit.magnitude)] = lit > 0 ? -1 : 1; assigned.append(Int(lit.magnitude)) }
+                    if value(lit) == 1 {
+                        tautology = true
+                        break
+                    }
+                    if value(lit) == 0 {
+                        values[Int(lit.magnitude)] = lit > 0 ? -1 : 1
+                        assigned.append(Int(lit.magnitude))
+                    }
                 }
                 if !tautology {
                     var conflict = false
                     for h in hints {
                         if conflict { return false }
                         guard h > 0, h < clauses.count, let lits = clauses[h] else { return false }
-                        var open: Int32 = 0, openCount = 0
+                        var open: Int32 = 0
+                        var openCount = 0
                         for lit in lits {
                             switch value(lit) {
                             case 1: return false
-                            case 0: open = lit; openCount += 1
+                            case 0:
+                                open = lit
+                                openCount += 1
                             default: break
                             }
                         }

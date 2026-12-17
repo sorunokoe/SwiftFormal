@@ -1,9 +1,10 @@
 import Foundation
 import SFBV
 import SFProve
-@testable import SFSIL
 import SFSemantics
 import Testing
+
+@testable import SFSIL
 
 /// Plan item R6-3 in real `swiftc -Onone` output: floating-point arithmetic, `rounded(_:)` (whose `@unknown default`
 /// calls `_roundSlowPath`), the generic `abs`, `magnitude`, `sign` and the conversions, proved or refuted, and run on

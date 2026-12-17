@@ -1,7 +1,7 @@
 import Foundation
-import Testing
 import SFProve
 import SFSIL
+import Testing
 
 /// `static let` and global `let` values whose initializer logic reads (`SILGlobals.swift`), in real `swiftc` output:
 /// the addressor's `builtin "once"`, then `pointer_to_address` of the global's address.

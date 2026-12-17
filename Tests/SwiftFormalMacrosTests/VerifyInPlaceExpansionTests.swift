@@ -172,7 +172,6 @@ private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro
             macroSpecs: macros
         )
     }
-
 }
 
 // `@Verify` on a function with nothing to walk, and on one of five parameters.

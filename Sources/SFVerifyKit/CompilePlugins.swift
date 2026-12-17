@@ -11,7 +11,7 @@ extension ModuleCompiler {
     /// (`iPhoneSimulator.platform` → `iPhoneOS.platform`), where SwiftUI's `@State` and `#Preview` macros live. Any other
     /// folder, and a simulator folder that has plugins of its own, is returned unchanged.
     ///
-    /// - Parameter exists: whether a path exists (injectable for tests).
+    /// `exists` says whether a path exists (injectable for tests).
     static func pluginPlatformDeveloper(
         _ developer: String, exists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
     ) -> String {

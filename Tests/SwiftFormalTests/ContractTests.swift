@@ -1,4 +1,5 @@
 import Testing
+
 @testable import SwiftFormal
 
 private enum Mode: CaseIterable, Finite { case off, low, high }
