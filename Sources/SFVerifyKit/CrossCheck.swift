@@ -1,52 +1,76 @@
 import Foundation
-import SFLLVM
-import SFProve
-import SFSIL
 
-/// Plan item V4 (owner decision 9): the second, independently written encoder (SFLLVM reads the LLVM IR of the same
-/// compilation) as an opt-in check of Scan's proofs. The two encoders share no code, so a `safe` the cross-check
-/// agrees with would need both to be wrong in the same way.
-package enum CrossCheck: String, Sendable, CaseIterable {
-    /// Scan alone (the default).
-    case off
-    /// Each `safe` or `contractHolds` is compared with the IR's meaning; the report says whether they agree.
-    case llvm
-    /// The same, and a verdict the IR does not confirm becomes `undecided`.
-    case llvmStrict = "llvm-strict"
+/// What a second, independently written encoder says about one of Scan's proofs (ADR 0008).
+package enum CrossCheckOutcome: String, Codable, Sendable {
+    /// The two encodings of the function were proved equal.
+    case agrees
+    /// The two encodings differ on some input: the two readers, or the compiler's lowering, disagree.
+    case disagrees
+    /// The second reader does not support the function; `FunctionReport.crossCheckReason` says why.
+    case unread
+    /// The equivalence proof did not finish within its budget.
+    case undecided
+}
+
+/// The second encoder's answer for one proved function.
+package struct CrossCheckVerdict: Sendable, Equatable {
+    package var outcome: CrossCheckOutcome
+    /// With `unread`: why the second reader refused the function.
+    package var reason: String?
+
+    package init(_ outcome: CrossCheckOutcome, reason: String? = nil) {
+        self.outcome = outcome
+        self.reason = reason
+    }
+}
+
+/// A second, independently written encoder that checks Scan's proofs (plan item V4, ADR 0008). `SFVerifyKit` links
+/// none: `sfverify --cross-check` passes the LLVM IR reader (`SFCrossCheck`), so the shipped `swiftformal` carries no
+/// second encoder.
+package protocol ProofCrossChecker: Sendable {
+    /// Reads the module once; the function it returns checks one proved function, by its symbol.
+    func prepare(compiled: CompiledModule, compile: CompileOptions) -> (_ symbol: String) -> CrossCheckVerdict
+}
+
+/// An opt-in check of every `safe` or `contractHolds` by a second encoder.
+package struct CrossCheck: Sendable {
+    package var checker: any ProofCrossChecker
+    /// When set, a verdict the second encoder does not confirm becomes `undecided`.
+    package var strict: Bool
+
+    package init(_ checker: any ProofCrossChecker, strict: Bool) {
+        self.checker = checker
+        self.strict = strict
+    }
 }
 
 extension SFVerify {
-    /// Solver conflicts per equivalence proof. Small on purpose: the check is extra assurance, and a proof it cannot
-    /// finish is reported as `undecided`, never counted as agreement.
-    static let crossCheckBudget = 20_000
-
-    /// Proves, for each proved function, that the SIL encoding and the LLVM IR encoding of the same compilation mean the
-    /// same thing (same traps, same undefined behaviour, same result): `agrees`, `disagrees` (the two readers or the
-    /// compiler's lowering differ), `unread` (the IR reader does not support the function) or `undecided` (the
-    /// equivalence needs more than `crossCheckBudget` conflicts: proving two multiplier circuits equal is hard).
+    /// Asks `crossCheck`'s encoder about each proved function: `agrees`, `disagrees`, `unread` or `undecided`.
+    /// With `strict`, anything but `agrees` turns the verdict into `undecided`.
     static func crossChecked(
-        _ reports: [FunctionReport], compiled: CompiledModule, compile: CompileOptions, options: VerifyOptions
+        _ reports: [FunctionReport], compiled: CompiledModule, compile: CompileOptions, crossCheck: CrossCheck
     ) -> [FunctionReport] {
         guard reports.contains(where: \.status.isProved) else { return reports }
-        let ir: Result<LLVMModule, any Error> = Result { try LLVMModule(text: try ModuleCompiler.emitIR(compile)) }
+        let check = crossCheck.checker.prepare(compiled: compiled, compile: compile)
         return reports.map { report in
             guard report.status.isProved else { return report }
             var checked = report
-            let outcome: String
-            do {
-                let verdict = try LLVMVerifier.proveEquivalentToSIL(
-                    symbol: report.symbol, silModule: compiled.module, llvmModule: try ir.get(), conflictBudget: crossCheckBudget)
-                outcome = verdict == .proved ? "agrees" : (verdict == .unknown ? "undecided" : "disagrees")
-            } catch {
-                outcome = "unread"
-                checked.crossCheckReason = String(String(describing: error).prefix(300))
-            }
-            checked.crossCheck = outcome
-            if options.crossCheck == .llvmStrict, outcome != "agrees" {
-                checked.status = .undecided
-                checked.category = "cross-check"
-                checked.detail =
-                    "--cross-check llvm-strict: the LLVM IR encoding \(outcome == "disagrees" ? "disagrees with the SIL encoding" : outcome == "unread" ? "could not read this function" : "was not shown equal in budget")"
+            let verdict = check(report.symbol)
+            checked.crossCheck = verdict.outcome
+            checked.crossCheckReason = verdict.reason
+            if crossCheck.strict {
+                let why: String? =
+                    switch verdict.outcome {
+                    case .agrees: nil
+                    case .disagrees: "disagrees with the SIL encoding"
+                    case .unread: "could not read this function"
+                    case .undecided: "was not shown equal in budget"
+                    }
+                if let why {
+                    checked.status = .undecided
+                    checked.category = "cross-check"
+                    checked.detail = "--cross-check llvm-strict: the LLVM IR encoding \(why)"
+                }
             }
             return checked
         }
@@ -55,7 +79,7 @@ extension SFVerify {
 
 extension ModuleCompiler {
     /// The LLVM IR of the module, compiled with the same flags as its SIL (`frontendArguments`, without debug info).
-    static func emitIR(_ options: CompileOptions) throws -> String {
+    package static func emitIR(_ options: CompileOptions) throws -> String {
         var arguments = frontendArguments(options).filter { !["-g", "-Xllvm", "-sil-print-debuginfo"].contains($0) }
         arguments = arguments.map { $0 == "-emit-sil" ? "-emit-ir" : $0 }
         let sdk = try sdkArguments(options.extraArguments)

@@ -49,7 +49,7 @@ package struct FunctionReport: Codable, Sendable {
     package var origin: String?
     /// With `--cross-check llvm`: for a proved function, whether the LLVM IR encoding agrees (`agrees`, `disagrees`,
     /// `unread`); absent otherwise (plan item V4).
-    package var crossCheck: String?
+    package var crossCheck: CrossCheckOutcome?
     /// With `crossCheck` = `unread`: why the IR reader (or the equivalence's own checks) refused the function, as the
     /// reader's error text (`UNSUPPORTED: ...`); absent otherwise.
     package var crossCheckReason: String?
@@ -112,8 +112,8 @@ package struct VerifyOptions: Sendable {
     /// After a `mayTrap`, how many other trap sites to look for (each one extra solve, only for exact encodings);
     /// 0 turns the search off.
     package var moreTraps = 4
-    /// Whether proved verdicts are compared with the LLVM IR's meaning (plan item V4); off by default.
-    package var crossCheck: CrossCheck = .off
+    /// A second encoder that checks each proved verdict (plan item V4); nil (the default) checks none.
+    package var crossCheck: CrossCheck?
     /// Retry what the inlined run left undecided or too deep with the proved contracts of callees (plan item H4).
     package var modular = false
     /// When a loop proof does not go through: how many iterations to unroll in search of an input that traps

@@ -98,15 +98,18 @@ SANDBOXES: dict[str, Sandbox] = {
     "SFSIL": Sandbox(
         S("SFCNF", "SFBV", "SFSemantics", "SFProve"), "SFSILTests",
         (swift_test("SFVerifyKitTests"), GOLDEN, GATE), more_tests=("SoundnessZooTests",)),  # uses `Process`, so no iOS
-    # SFVerifyKit uses SFLLVM only for the opt-in `--cross-check llvm` (plan item V4, ADR 0008).
+    # Only SFCrossCheck uses SFLLVM in production: the opt-in `sfverify --cross-check llvm` (plan item V4, ADR 0008).
     "SFLLVM": Sandbox(
         S("SFCNF", "SFBV", "SFProve", "SFSIL"), "SFOracleTests", (swift_test("SFOracleTests", release=True),),
         more_tests=("SoundnessZooTests",)),
     "SFVerifyKit": Sandbox(
-        S("SFCNF", "SFBV", "SFProve", "SFSemantics", "SFSIL", "SFLLVM"), "SFVerifyKitTests", (GOLDEN, GATE)),
+        S("SFCNF", "SFBV", "SFProve", "SFSemantics", "SFSIL"), "SFVerifyKitTests", (GOLDEN, GATE)),
+    # The LLVM IR reader as Scan's second encoder (`sfverify --cross-check llvm`); `swiftformal` does not link it.
+    "SFCrossCheck": Sandbox(
+        S("SFProve", "SFSIL", "SFLLVM", "SFVerifyKit"), "SFVerifyKitTests", ("swift build --product sfverify",)),
     # `sfverify`: the maintainers' scan tool (no product); the golden scan, metrics, corpus and mutation lanes run it.
     "sfverify": Sandbox(
-        S("SFVerifyKit"), None, (GOLDEN,), kind="tool"),
+        S("SFVerifyKit", "SFCrossCheck"), None, (GOLDEN,), kind="tool"),
     # `swiftformal`: the one front door (`check`, `doctor`, `lsp`). Its logic lives in SFVerifyKit (`CheckTests`).
     "SwiftFormalCLI": Sandbox(
         S("SFVerifyKit", "SFLanguageServer"), None, ("swift build --product swiftformal", GATE), kind="tool"),

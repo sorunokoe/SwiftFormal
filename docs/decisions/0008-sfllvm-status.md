@@ -51,3 +51,6 @@ widened.
   `agrees`, 0 `disagrees`, 658 `unread`, each with a `crossCheckReason`. What remains: results written through an
   address (209, mostly `@out` initializers of types holding an existential and `hash(into:)`), existentials (100),
   witness tables and other constant expressions (99), enums that keep their tag in spare bits (about 150 together).
+- 0.2: the cross-check moved out of `SFVerifyKit` into its own target, `SFCrossCheck`, which only `sfverify` links.
+  `SFVerifyKit` declares `ProofCrossChecker` and takes a checker in `VerifyOptions.crossCheck`, so the shipped
+  `swiftformal` no longer contains the LLVM reader. Flags, outcomes and the JSON keys did not change.

@@ -66,10 +66,10 @@ let package = Package(
         .target(name: "SFSemantics", dependencies: ["SFCNF", "SFBV"], swiftSettings: strictSettings),
         .target(name: "SFSIL", dependencies: ["SFCNF", "SFBV", "SFSemantics", "SFProve"], swiftSettings: strictSettings),
         .target(name: "SFLLVM", dependencies: ["SFCNF", "SFBV", "SFProve", "SFSIL"], swiftSettings: strictSettings),
-        .target(
-            name: "SFVerifyKit", dependencies: ["SFCNF", "SFBV", "SFProve", "SFSemantics", "SFSIL", "SFLLVM"], swiftSettings: strictSettings
-        ),
-        .executableTarget(name: "sfverify", dependencies: ["SFVerifyKit"], swiftSettings: strictSettings),
+        .target(name: "SFVerifyKit", dependencies: ["SFCNF", "SFBV", "SFProve", "SFSemantics", "SFSIL"], swiftSettings: strictSettings),
+        // `sfverify --cross-check llvm`: the LLVM IR reader as a second encoder (ADR 0008). `swiftformal` does not link it.
+        .target(name: "SFCrossCheck", dependencies: ["SFProve", "SFSIL", "SFLLVM", "SFVerifyKit"], swiftSettings: strictSettings),
+        .executableTarget(name: "sfverify", dependencies: ["SFVerifyKit", "SFCrossCheck"], swiftSettings: strictSettings),
         .executableTarget(name: "SwiftFormalCLI", dependencies: ["SFVerifyKit"], swiftSettings: strictSettings),
         .target(name: "SFGenKit", swiftSettings: strictSettings),
         .executableTarget(name: "sfgen", dependencies: ["SFGenKit"], swiftSettings: strictSettings),
@@ -86,7 +86,7 @@ let package = Package(
         .testTarget(
             name: "SFOracleTests",
             dependencies: ["SFCNF", "SFBV", "SFProve", "SFSemantics", "SFSIL", "SFLLVM", "SFVerifyKit", "SFTestSupport"]),
-        .testTarget(name: "SFVerifyKitTests", dependencies: ["SFVerifyKit", "SFSIL"], exclude: ["Fixtures"]),
+        .testTarget(name: "SFVerifyKitTests", dependencies: ["SFVerifyKit", "SFCrossCheck", "SFSIL"], exclude: ["Fixtures"]),
         // The package verifies itself with its own tools (Task Q.1). `CANDIDATES.md` lists what is checked and why.
         .testTarget(
             name: "SelfVerificationTests",

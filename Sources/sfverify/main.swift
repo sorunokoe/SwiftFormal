@@ -1,4 +1,5 @@
 import Foundation
+import SFCrossCheck
 import SFSIL
 import SFVerifyKit
 
@@ -26,7 +27,7 @@ var stamp: String?
 var timeLimit: Int?
 var budgetGiven = false
 var configurations: [BuildConfiguration] = [.debug, .release]
-var crossCheck = CrossCheck.off
+var crossCheck: CrossCheck?
 var compiler: String?
 var buildLog: String?
 var scratchPath: String?
@@ -92,8 +93,11 @@ while !args.isEmpty {
         }
     case "--cross-check":
         let text = value(a)
-        guard let mode = CrossCheck(rawValue: text), mode != .off else { fail("--cross-check needs llvm or llvm-strict, not \(text)") }
-        crossCheck = mode
+        switch text {
+        case "llvm": crossCheck = .llvm()
+        case "llvm-strict": crossCheck = .llvm(strict: true)
+        default: fail("--cross-check needs llvm or llvm-strict, not \(text)")
+        }
     case "--only": only.append(value(a))
     case "--at", "--symbol":
         guard selector == nil else { fail("give one --at or --symbol") }

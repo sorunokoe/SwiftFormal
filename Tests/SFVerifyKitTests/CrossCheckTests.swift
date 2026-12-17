@@ -1,10 +1,11 @@
 import Foundation
+import SFCrossCheck
 import SFVerifyKit
 import Testing
 
 /// Plan item V4: `--cross-check llvm` compares each proved function with its LLVM IR, read by the second encoder.
 @Suite struct CrossCheckTests {
-    private static func scan(_ mode: CrossCheck, source: String? = nil) throws -> ScanReport {
+    private static func scan(_ mode: CrossCheck?, source: String? = nil) throws -> ScanReport {
         let directory = NSTemporaryDirectory() + "sfv-v4-\(UUID().uuidString)"
         try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(atPath: directory) }
@@ -23,17 +24,17 @@ import Testing
     }
 
     @Test func provedFunctionsAreComparedWithTheirIR() throws {
-        let report = try Self.scan(.llvm)
+        let report = try Self.scan(.llvm())
         func find(_ name: String) -> FunctionReport? { report.functions.first { $0.name.hasPrefix(name + "(") } }
         #expect(find("wrapInc")?.status == .safe)
-        #expect(find("wrapInc")?.crossCheck == "agrees")
+        #expect(find("wrapInc")?.crossCheck == .agrees)
         #expect(find("greeting")?.status == .safe)
-        #expect(find("greeting")?.crossCheck == "unread", "the IR reader does not call into the standard library")
+        #expect(find("greeting")?.crossCheck == .unread, "the IR reader does not call into the standard library")
         #expect(find("greeting")?.crossCheckReason?.contains("UNSUPPORTED") == true, "an unread proof says why")
         #expect(find("wrapInc")?.crossCheckReason == nil)
         #expect(find("inc")?.status == .mayTrap)
         #expect(find("inc")?.crossCheck == nil, "only proved functions are cross-checked")
-        let off = try Self.scan(.off)
+        let off = try Self.scan(nil)
         #expect(off.functions.allSatisfy { $0.crossCheck == nil })
     }
 
@@ -41,7 +42,7 @@ import Testing
     /// switches) reach the IR reader through the signature bridge and agree.
     @Test func appShapedProofsAreCrossChecked() throws {
         let report = try Self.scan(
-            .llvm,
+            .llvm(),
             source: """
                 public struct Club {
                     public var loft: Int
@@ -66,16 +67,16 @@ import Testing
             "Club.init(loft:isActive:name:)", "static Kind.__derived_enum_equals", "rank(", "orZero(",
         ] {
             #expect(find(name)?.status == .safe, "\(name)")
-            if pinned { #expect(find(name)?.crossCheck == "agrees", "\(name): \(find(name)?.crossCheckReason ?? "")") }
+            if pinned { #expect(find(name)?.crossCheck == .agrees, "\(name): \(find(name)?.crossCheckReason ?? "")") }
         }
         // A setter's result is what it writes through `self`; the bridge does not compare memory results yet.
-        #expect(find("Club.loft.setter")?.crossCheck == "unread")
+        #expect(find("Club.loft.setter")?.crossCheck == .unread)
         #expect(find("Club.loft.setter")?.crossCheckReason?.contains("written through an address") == true)
-        #expect(!report.functions.contains { $0.crossCheck == "disagrees" })
+        #expect(!report.functions.contains { $0.crossCheck == .disagrees })
     }
 
     @Test func strictModeTurnsAnUnconfirmedProofIntoUndecided() throws {
-        let report = try Self.scan(.llvmStrict)
+        let report = try Self.scan(.llvm(strict: true))
         #expect(report.functions.first { $0.name.hasPrefix("wrapInc(") }?.status == .safe)
         let greeting = try #require(report.functions.first { $0.name.hasPrefix("greeting(") })
         #expect(greeting.status == .undecided)

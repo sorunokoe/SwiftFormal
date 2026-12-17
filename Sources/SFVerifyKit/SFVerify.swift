@@ -56,10 +56,10 @@ package enum SFVerify {
                 (compileSeconds, parseSeconds) = (compileSeconds + second.compileSeconds, parseSeconds + second.parseSeconds)
                 functions = recheck(functions, first: compiled, second: second, configuration: configurations[1], options: options)
             }
-            if options.crossCheck != .off {
+            if let crossCheck = options.crossCheck {
                 var first = compile
                 first.configuration = configurations[0]
-                functions = crossChecked(functions, compiled: compiled, compile: first, options: options)
+                functions = crossChecked(functions, compiled: compiled, compile: first, crossCheck: crossCheck)
             }
             functions = UnlinkedModules.explained(functions, compiled: compiled)
             if options.mutate { functions = ContractStrength.check(functions, compiled: compiled.reading(options)) }

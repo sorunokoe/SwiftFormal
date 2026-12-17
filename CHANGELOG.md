@@ -14,6 +14,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Changed
 
+- The `swiftformal` binary no longer contains the LLVM IR reader. Only the maintainers' `sfverify --cross-check` used it,
+  and it still does.
 - `swiftformal check --gate --tests`: a walk whose subject names only the type (`Prove("Shop", …)`) no longer
   covers the type's members. `swiftformal check` never took a proof from such a walk, but the gate counted it, so a
   promise no walk checked passed `--strict`. Name the member in the subject (`"Shop.boxed"`, `$0.boxed`). A gate that
