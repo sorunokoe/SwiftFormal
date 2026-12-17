@@ -2,14 +2,14 @@ import Foundation
 
 /// A `// sf:verify` comment on the line above a function, or at the end of its line. It asked the build to prove the
 /// function before contracts were only `@Verify`; it is no longer read, and each one is reported (`Gate.staleMarkers`).
-public struct GateMarker: Sendable, Equatable {
-    public var file: String
+package struct GateMarker: Sendable, Equatable {
+    package var file: String
     /// The line that holds `sf:verify`.
-    public var markerLine: Int
+    package var markerLine: Int
     /// The line of the `func` or `init` it applies to; 0 when no declaration follows.
-    public var declarationLine: Int
+    package var declarationLine: Int
     /// `clamp` for `func clamp(...)`, `init` for an initializer.
-    public var name: String
+    package var name: String
 }
 
 /// The build gate: which functions must be proved, and the diagnostics when one is not. The gated functions are those
@@ -19,15 +19,16 @@ public struct GateMarker: Sendable, Equatable {
 /// A gated function is fail-closed. If sfverify cannot prove it (it may trap, a contract fails, the proof
 /// is undecided, the function is outside the supported subset, or it was not found), the build fails.
 /// "Cannot verify" is never a silent pass, because a gate that passes when it understands nothing is a lie.
-public enum Gate {
-    public static let markerToken = "sf:verify"
+package enum Gate {
+    /// The comment text that marks a function for the gate.
+    package static let markerToken = "sf:verify"
 
     /// What a `// sf:verify` comment gets: it selects nothing, and the gate fails until it is replaced.
     package static let markerMessage =
         "`// sf:verify` is no longer read: mark the function @Verify instead (\(FunctionReport.inPlaceAdvice) for a contract)"
 
     /// Finds `// sf:verify` markers. A marker that is not followed by a function is reported as a problem.
-    public static func markers(in files: [String]) -> (markers: [GateMarker], problems: [String]) {
+    package static func markers(in files: [String]) -> (markers: [GateMarker], problems: [String]) {
         markers(in: files) { try? String(contentsOfFile: $0, encoding: .utf8) }
     }
 
@@ -64,7 +65,7 @@ public enum Gate {
 
     /// Functions with a function named like their contract next to them: `f_requires` or `f_ensures`. Scan reads
     /// only the contract `@Verify` writes, so these are scanned to report a hand-written one (`ignoredContracts`).
-    public static func contractNames(in files: [String]) -> Set<String> {
+    package static func contractNames(in files: [String]) -> Set<String> {
         contractNames(in: files) { try? String(contentsOfFile: $0, encoding: .utf8) }
     }
 
@@ -84,7 +85,7 @@ public enum Gate {
     }
 
     /// Errors for a gate that ran out of wall-clock time: one per gated declaration, so each shows in the editor.
-    public static func timeoutDiagnostics(files: [String], seconds: Int) -> [String] {
+    package static func timeoutDiagnostics(files: [String], seconds: Int) -> [String] {
         let message =
             "the proof did not finish within \(seconds) s; raise --time-limit, or simplify it (wide multiplication/division is hard for SAT: try narrower types)"
         let gated = BuildCheck.promises(in: files).promises.map {
@@ -101,7 +102,7 @@ public enum Gate {
     ///   - files: The gated sources. When given, a broken contract adds a `note:` at its `_ensures` (or `_requires`)
     ///     function when the source declares one, and a trap in a callee without a position adds one at that callee's
     ///     declaration.
-    public static func check(_ report: ScanReport, promises: [Promise], files: [String] = []) -> GateResult {
+    package static func check(_ report: ScanReport, promises: [Promise], files: [String] = []) -> GateResult {
         var diagnostics: [String] = []
         var gated = 0
         var proved = 0
@@ -300,19 +301,19 @@ public enum Gate {
     }
 }
 
-public struct GateResult: Sendable {
-    public var diagnostics: [String]
+package struct GateResult: Sendable {
+    package var diagnostics: [String]
     /// Functions the gate asked for: marked `@Verify`, or carrying a contract (read or not).
-    public var gated: Int
-    public var proved: Int
-    public var passed: Bool { diagnostics.allSatisfy { !$0.contains(": error:") } }
+    package var gated: Int
+    package var proved: Int
+    package var passed: Bool { diagnostics.allSatisfy { !$0.contains(": error:") } }
 }
 
 extension SFVerify {
     /// Runs the build gate over `compile.files`: every `@Verify` function must be proved, and every `// sf:verify`
     /// comment (no longer read) is an error. Fails closed: a compiler error or prover error is a failure. When nothing
     /// is gated the compiler is not started at all, so a target without `@Verify` costs milliseconds.
-    public static func gate(_ compile: CompileOptions, _ options: VerifyOptions = VerifyOptions()) -> GateResult {
+    package static func gate(_ compile: CompileOptions, _ options: VerifyOptions = VerifyOptions()) -> GateResult {
         let read: (String) -> String? = { try? String(contentsOfFile: $0, encoding: .utf8) }
         let promises = BuildCheck.promises(in: compile.files, read: read).promises
         let contracts = Gate.contractNames(in: compile.files, read: read)

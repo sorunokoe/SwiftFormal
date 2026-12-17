@@ -28,7 +28,7 @@ import Foundation
 extension Check {
     /// The relational claims of the walks in the `.swift` files under `testSources`, with forwarders resolved from
     /// the targets under `packages` that the tests or the `scanned` targets import.
-    public static func relationalRequests(testSources: String, packages: [String], scanned: [String]) -> [RelationalRequest] {
+    package static func relationalRequests(testSources: String, packages: [String], scanned: [String]) -> [RelationalRequest] {
         let files =
             (FileManager.default.enumerator(atPath: testSources)?.compactMap { $0 as? String } ?? [])
             .filter { $0.hasSuffix(".swift") }.map { testSources + "/" + $0 }.sorted()
@@ -108,7 +108,7 @@ extension Check {
     }
 
     /// `records` with logic's `results` laid over their properties (see the top of this file).
-    public static func applyingRelational(_ results: [RelationalResult], to records: [WalkRecord]) -> [WalkRecord] {
+    package static func applyingRelational(_ results: [RelationalResult], to records: [WalkRecord]) -> [WalkRecord] {
         let decided = decidedResults(results)
         return records.map { record in
             var record = record

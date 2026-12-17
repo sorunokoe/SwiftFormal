@@ -80,7 +80,7 @@ extension Check {
     /// one-line protocol-extension forwarder (`Forwarders`). Read from what the walks' code can see: `testFiles`, and the
     /// targets under `packages` that they or the `scanned` targets import, transitively (a nested package's copy of a
     /// type that nothing imports does not count). An import that is not found keeps every subject.
-    public static func resolvingForwarders(_ walks: [WalkCheck], packages: [String], scanned: [String], testFiles: [String]) -> [WalkCheck]
+    package static func resolvingForwarders(_ walks: [WalkCheck], packages: [String], scanned: [String], testFiles: [String]) -> [WalkCheck]
     {
         guard walks.contains(where: { forwarderCandidate($0) != nil }) else { return walks }
         var roots: [String] = []
@@ -175,7 +175,7 @@ extension Check {
 
     /// For unlinked walks whose subject `X.member` names a type that a scan has functions of, but no scanned member:
     /// one hint that says which member to name (`"X.body"`). Returns the hints and the walks it did not explain.
-    public static func memberHints(for walks: [WalkCheck], scans: [ScanReport]) -> (hints: [String], rest: [WalkCheck]) {
+    package static func memberHints(for walks: [WalkCheck], scans: [ScanReport]) -> (hints: [String], rest: [WalkCheck]) {
         let keys = scans.flatMap { $0.inventory.map { functionKey($0.name) } }
         var explained: [(subject: String, example: String)] = []
         var rest: [WalkCheck] = []

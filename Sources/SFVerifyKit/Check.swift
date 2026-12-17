@@ -8,21 +8,21 @@ import Foundation
 /// 3. Run the walks with `swift test --filter`: every linked one, except those that cover only functions where logic
 ///    already found a failing input (listed as not run, with that reason).
 /// 4. Merge both into one verdict per function.
-public enum Check {
+package enum Check {
     /// Environment variable that makes each `Prove` append one ``WalkRecord`` JSON line.
-    public static let walkLogVariable = "SWIFTFORMAL_WALK_LOG"
+    package static let walkLogVariable = "SWIFTFORMAL_WALK_LOG"
 
     // MARK: linking walks to functions (the keys are in CheckKeys.swift)
 
     /// Code a macro wrote (`@Observable` accessors, `#Preview`): a walk over the type does not claim to check it.
-    public static func isMacroExpansion(_ function: FunctionReport) -> Bool { isMacroExpansion(at: function.location) }
+    package static func isMacroExpansion(_ function: FunctionReport) -> Bool { isMacroExpansion(at: function.location) }
 
     static func isMacroExpansion(at location: SourceLocation?) -> Bool {
         location.map { URL(fileURLWithPath: $0.file).lastPathComponent.hasPrefix("@__swiftmacro_") } ?? false
     }
 
     /// Every `Prove(…)` in `files`, with the `@Suite` type and `@Test` function it sits in.
-    public static func findWalks(in files: [String]) -> [WalkCheck] {
+    package static func findWalks(in files: [String]) -> [WalkCheck] {
         var walks: [WalkCheck] = []
         let texts = files.sorted().compactMap { file in (try? String(contentsOfFile: file, encoding: .utf8)).map { (file, $0) } }
         let sources = WalkSources(texts: texts.map(\.1))
@@ -96,7 +96,7 @@ public enum Check {
     /// (a table, injectivity), so it does not stand in for the walk. Only a walk that covers nothing but functions where
     /// logic already found a failing input is skipped (`skippedByLogic`, listed as not run). A walk linked only to
     /// functions a selector left out (`ScanReport.unselected`) does not run and is not unlinked.
-    public static func plan(scans: [ScanReport], walks: [WalkCheck]) -> CheckPlan {
+    package static func plan(scans: [ScanReport], walks: [WalkCheck]) -> CheckPlan {
         let linker = WalkLinker(scans: scans)
         var needed: Set<Int> = []
         var skippedByLogic: Set<Int> = []
@@ -134,7 +134,7 @@ public enum Check {
 
     /// One verdict per scanned function: its logic result combined with the records of the walks that cover it.
     /// `knownIssues` are walk places (`File.swift:line`) whose failure the test marks as known; `packages` (one per scan).
-    public static func merge(
+    package static func merge(
         scans: [ScanReport], plan: CheckPlan, records: [WalkRecord], knownIssues: Set<String>, packages: [String]? = nil
     ) -> CheckReport {
         func walkKey(_ file: String, _ line: Int) -> String { "\(URL(fileURLWithPath: file).lastPathComponent):\(line)" }
@@ -182,7 +182,7 @@ public enum Check {
     }
 
     /// `file:line` of every `Prove` whose issue a test marked with `withKnownIssue`, from Swift Testing's console output.
-    public static func knownIssues(inTestOutput output: String) -> Set<String> {
+    package static func knownIssues(inTestOutput output: String) -> Set<String> {
         var found: Set<String> = []
         for line in output.components(separatedBy: "\n") {
             guard let range = line.range(of: "recorded a known issue at ") else { continue }
@@ -194,7 +194,7 @@ public enum Check {
     }
 
     /// The records each `Prove` appended to `path` (one JSON object per line); unreadable lines are skipped.
-    public static func readWalkLog(_ path: String) -> [WalkRecord] {
+    package static func readWalkLog(_ path: String) -> [WalkRecord] {
         guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { return [] }
         let decoder = JSONDecoder()
         return text.split(separator: "\n").compactMap { try? decoder.decode(WalkRecord.self, from: Data($0.utf8)) }
@@ -202,7 +202,7 @@ public enum Check {
 
     /// `swift build --build-tests` in `package`, started before the scan so that the two overlap. `runWalks` then
     /// runs the tests without building them again. The build writes to `log`.
-    public final class TestBuild {
+    package final class TestBuild {
         private let build: Spawn.Background
         private let handle: FileHandle
 
@@ -212,7 +212,7 @@ public enum Check {
         }
 
         /// Stops the build, for a run that needs no walk.
-        public func cancel() {
+        package func cancel() {
             build.stop()
             try? handle.close()
         }
@@ -225,7 +225,7 @@ public enum Check {
     }
 
     /// Starts `swift build --build-tests` in `package`, writing its output to `log`, and returns at once.
-    public static func startTestBuild(package: String, log: String) throws -> TestBuild {
+    package static func startTestBuild(package: String, log: String) throws -> TestBuild {
         FileManager.default.createFile(atPath: log, contents: nil)
         let handle = try FileHandle(forWritingTo: URL(fileURLWithPath: log))
         let swift = try ScanToolchain.swiftCommand(["build", "--build-tests", "--package-path", package])
@@ -236,7 +236,7 @@ public enum Check {
     /// `swift test` for only `walks`, with the walk log switched on. Returns the console output. With `built`, a test
     /// build that succeeded, or with `skipBuild` (the tests were built already), the tests are not built again; when the
     /// build failed, `swift test` builds them and shows why.
-    public static func runWalks(
+    package static func runWalks(
         _ walks: [WalkCheck], package: String, log: String, built: TestBuild? = nil, skipBuild alreadyBuilt: Bool = false
     ) throws -> (output: String, exitCode: Int32) {
         var filters: [String] = []
@@ -273,24 +273,24 @@ public enum Check {
 }
 
 /// One `Prove(…)` found in a test file.
-public struct WalkCheck: Codable, Sendable, Equatable {
-    public var subject: String
-    public var file: String
-    public var line: Int
+package struct WalkCheck: Codable, Sendable, Equatable {
+    package var subject: String
+    package var file: String
+    package var line: Int
     /// The type the test is declared in (the `@Suite`), when there is one.
-    public var suite: String?
+    package var suite: String?
     /// The `@Test` function the call is in.
-    public var test: String?
+    package var test: String?
     /// For a walk `check` sees but does not run: why (absent for a walk it runs).
-    public var kind: Kind?
+    package var kind: Kind?
 
     /// Walks `check` finds but does not run, each listed with the reason.
-    public enum Kind: String, Codable, Sendable {
+    package enum Kind: String, Codable, Sendable {
         /// Covers only functions where logic already found a failing input: `check` skips it (set by `merge`).
         case logicFoundFailure
     }
 
-    public init(subject: String, file: String, line: Int, suite: String?, test: String?, kind: Kind? = nil) {
+    package init(subject: String, file: String, line: Int, suite: String?, test: String?, kind: Kind? = nil) {
         self.subject = subject
         self.file = file
         self.line = line
@@ -317,22 +317,22 @@ public struct WalkCheck: Codable, Sendable, Equatable {
     var place: String { "\(URL(fileURLWithPath: file).lastPathComponent):\(line)" }
 }
 
-public struct CheckPlan: Sendable {
-    public var walks: [WalkCheck]
+package struct CheckPlan: Sendable {
+    package var walks: [WalkCheck]
     /// Indices into `walks` that must run: every linked walk but those in `skippedByLogic`.
-    public var run: [Int]
+    package var run: [Int]
     /// Linked only to functions where logic already found a failing input; `merge` lists them as not run.
-    public var skippedByLogic: [Int]
+    package var skippedByLogic: [Int]
     /// Their subject names no scanned function.
-    public var unlinked: [Int]
+    package var unlinked: [Int]
     /// Linked only to functions a selector left out: neither run nor unlinked.
-    public var notSelected: [Int] = []
+    package var notSelected: [Int] = []
 }
 
 /// One `Prove` result, as written by SwiftFormalTesting when `SWIFTFORMAL_WALK_LOG` is set.
 /// What a walk found, as the walk log writes it. A log line with any other value does not decode, so it can never
 /// count as a pass.
-public enum WalkVerdict: String, Codable, Sendable {
+package enum WalkVerdict: String, Codable, Sendable {
     /// Every input of a complete domain passed.
     case proved
     /// Every input walked passed, but the domain was a sample.
@@ -342,31 +342,31 @@ public enum WalkVerdict: String, Codable, Sendable {
 }
 
 /// What logic decided about one walked property for every input.
-public enum LogicDecision: String, Codable, Sendable {
+package enum LogicDecision: String, Codable, Sendable {
     case proved
     case refuted
 }
 
-public struct WalkRecord: Codable, Sendable {
-    public struct Property: Codable, Sendable {
-        public var name: String
-        public var verdict: WalkVerdict
-        public var checked: Int?
-        public var input: String?
-        public var detail: String?
+package struct WalkRecord: Codable, Sendable {
+    package struct Property: Codable, Sendable {
+        package var name: String
+        package var verdict: WalkVerdict
+        package var checked: Int?
+        package var input: String?
+        package var detail: String?
         /// Set by `check` when logic decided the property for every input (`Check.applyingRelational`).
-        public var logic: LogicDecision?
+        package var logic: LogicDecision?
     }
-    public var subject: String
-    public var verdict: WalkVerdict
-    public var evaluated: Int
-    public var domainSize: Int
-    public var domainComplete: Bool
-    public var properties: [Property]
-    public var file: String
-    public var line: Int
-    public var test: String?
+    package var subject: String
+    package var verdict: WalkVerdict
+    package var evaluated: Int
+    package var domainSize: Int
+    package var domainComplete: Bool
+    package var properties: [Property]
+    package var file: String
+    package var line: Int
+    package var test: String?
     /// The type `$0` stands for in the walk's `it:` closure, as Swift prints it (`AppFeature.Surface`): the input, or the
     /// state of a session walk.
-    public var inputType: String?
+    package var inputType: String?
 }

@@ -1,17 +1,17 @@
 import Foundation
-public import SFSIL
+package import SFSIL
 
 /// What the compiler tells us about one function besides its body: a readable name, where it is written,
 /// its signature, and the source position of each of its traps and calls.
-public struct FunctionInfo: Sendable {
-    public let symbol: String
+package struct FunctionInfo: Sendable {
+    package let symbol: String
     /// `clamp(_:_:)` or `Counter.next()`, as printed by the compiler.
-    public let displayName: String
-    public let location: SourceLocation?
+    package let displayName: String
+    package let location: SourceLocation?
     /// Synthesized by the compiler (Hashable, Codable, memberwise inits, ...); nobody wrote it.
-    public let isGenerated: Bool
-    public let parameterTypes: [String]
-    public let resultType: String
+    package let isGenerated: Bool
+    package let parameterTypes: [String]
+    package let resultType: String
     let condFails: [String: (location: SourceLocation, message: String)]
     let calls: [String: SourceLocation]
     /// Blocks ending in `unreachable` after a call to a failure function (`Division by zero`, `Index out of range`, ...).
@@ -21,35 +21,35 @@ public struct FunctionInfo: Sendable {
     var valueLocations: [String: SourceLocation] = [:]  // where each value (`%7`) is defined: places a refusal (U7)
 
     /// `clamp` for `clamp(_:_:)`; `Counter.next` for a method.
-    public var baseName: String { displayName.firstIndex(of: "(").map { String(displayName[..<$0]) } ?? displayName }
+    package var baseName: String { displayName.firstIndex(of: "(").map { String(displayName[..<$0]) } ?? displayName }
 
     /// The argument labels of `clamp(_:_:)`: `["_", "_"]`.
-    public var argumentLabels: [String] {
+    package var argumentLabels: [String] {
         guard let open = displayName.firstIndex(of: "("), let close = displayName.lastIndex(of: ")"), open < close else { return [] }
         return displayName[displayName.index(after: open)..<close].split(separator: ":").map(String.init)
     }
 
-    public var isMethod: Bool { baseName.contains(".") }
+    package var isMethod: Bool { baseName.contains(".") }
 
 }
 
-public struct CompileOptions: Sendable {
-    public var files: [String]
-    public var moduleName: String
-    public var optimization: Optimization
+package struct CompileOptions: Sendable {
+    package var files: [String]
+    package var moduleName: String
+    package var optimization: Optimization
     /// The configuration of `assert`s (`BuildConfiguration`). Ignored with `-O`, which always builds `release`.
-    public var configuration: BuildConfiguration = .debug
+    package var configuration: BuildConfiguration = .debug
     /// The `swiftc` to run (an absolute path), for example the one a SwiftPM build used; nil: `xcrun --find swiftc`.
-    public var compiler: String?
+    package var compiler: String?
     /// Passed to the frontend as they are: `-I`, `-F`, `-D`, `-swift-version`, `-target`, `-sdk`, ...
-    public var extraArguments: [String]
+    package var extraArguments: [String]
     /// `sfverify --paranoid`: the compiler checks its own SIL after every pass (`-sil-verify-all`; compiles take 40 to
     /// 75 % longer). It checks the compiler, not this reader: a malformed module stops the scan with a compiler error.
-    public var verifiesCompilerSIL = false
+    package var verifiesCompilerSIL = false
     /// Where each compile of these options (to SIL or LLVM IR) adds the files it read; nil: not recorded.
     package var dependencies: CompilerDependencies?
 
-    public init(files: [String], moduleName: String, optimization: Optimization = .none, extraArguments: [String] = []) {
+    package init(files: [String], moduleName: String, optimization: Optimization = .none, extraArguments: [String] = []) {
         self.files = files
         self.moduleName = moduleName
         self.optimization = optimization
@@ -57,33 +57,34 @@ public struct CompileOptions: Sendable {
     }
 }
 
-public struct CompiledModule: Sendable {
+package struct CompiledModule: Sendable {
     package internal(set) var module: SILModule
     /// Functions defined by the compiled module itself, with compiler-generated thunks and closures removed.
-    public let functions: [FunctionInfo]
-    public let silBytes: Int
-    public let compileSeconds: Double
-    public let parseSeconds: Double
+    package let functions: [FunctionInfo]
+    package let silBytes: Int
+    package let compileSeconds: Double
+    package let parseSeconds: Double
     /// Imported modules of the same build whose SIL was linked in.
-    public var linkedModules: [String] = []
+    package var linkedModules: [String] = []
     /// Imported modules that should have been linked but could not be, with the reason.
-    public var unlinkedModules: [String: String] = [:]
+    package var unlinkedModules: [String: String] = [:]
     /// The source files of the modules in `unlinkedModules` whose compile options were known (whose types are theirs).
-    public var unlinkedModuleFiles: [String: [String]] = [:]
+    package var unlinkedModuleFiles: [String: [String]] = [:]
     /// Problems with the run as a whole, such as functions that may be missing (see `SILText.prepare`).
-    public var warnings: [String] = []
+    package var warnings: [String] = []
     /// How the module was compiled, for the Scan proof cache (`ModuleCompiler.identity`); nil when unknown, which
     /// turns the cache off for the module.
     package var identity: String?
 }
 
-public enum ModuleCompiler {
+/// Compiles Swift sources to SIL for the proof engine.
+package enum ModuleCompiler {
     /// Compiles `options` to SIL and parses it.
     ///
     /// - Parameter dependency: the compile options of an imported module of the same build, or nil to leave it
     ///   out. Each module it returns is compiled too and linked in, so that its types, conformances and function
     ///   bodies are known; its imports are followed in turn.
-    public static func compile(
+    package static func compile(
         _ options: CompileOptions, linking dependency: (String) throws -> CompileOptions? = { _ in nil }
     ) throws -> CompiledModule {
         let started = Date()
@@ -370,31 +371,4 @@ enum SILText {
         let rest = String(result[result.index(after: result.startIndex)..<comma.lowerBound])
         return rest.contains(",") ? "(" + rest + ")" : rest
     }
-}
-
-extension StringProtocol {
-    /// `range(of:)` for an ASCII `needle`, comparing UTF-8 bytes: the same match in SIL text, several times faster than
-    /// Foundation's search, which compares characters. SIL is read line by line, so this runs on every line.
-    func byteRange(of needle: String) -> Range<Index>? {
-        let bytes = utf8
-        let pattern = needle.utf8
-        guard let first = pattern.first else { return nil }
-        var start = bytes.startIndex
-        while let candidate = bytes[start...].firstIndex(of: first) {
-            var position = candidate
-            var matched = true
-            for byte in pattern {
-                guard position != bytes.endIndex, bytes[position] == byte else {
-                    matched = false
-                    break
-                }
-                bytes.formIndex(after: &position)
-            }
-            if matched { return candidate..<position }
-            start = bytes.index(after: candidate)
-        }
-        return nil
-    }
-
-    func bytesContain(_ needle: String) -> Bool { byteRange(of: needle) != nil }
 }

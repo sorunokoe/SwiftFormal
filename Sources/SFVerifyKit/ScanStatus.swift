@@ -1,6 +1,6 @@
 /// What logic found for one function: proved (`safe`, `contractHolds`), broken with an input (`mayTrap`,
 /// `contractFails`), or not decided (`undecided`, `unsupported`, `internalError`).
-public enum ScanStatus: String, Codable, Sendable {
+package enum ScanStatus: String, Codable, Sendable {
     /// No input makes the function trap or hit undefined behaviour (proved for all inputs).
     case safe
     /// Some input makes the function trap; a concrete input is given.
@@ -16,7 +16,7 @@ public enum ScanStatus: String, Codable, Sendable {
 
     /// Whether logic proved the function: it cannot trap (`safe`), or its contract holds (`contractHolds`). The one
     /// place that decides it; every case is listed, so a new verdict must be placed here.
-    public var isProved: Bool {
+    package var isProved: Bool {
         switch self {
         case .safe, .contractHolds: true
         case .mayTrap, .contractFails, .undecided, .unsupported, .internalError: false

@@ -5,7 +5,7 @@ extension Check {
     /// `--scan <package>:<Target>` whose sources declare it, found by reading the sources of the SwiftPM targets under
     /// `packages` (no build). One line per group of walks; a general hint for the walks whose name no other target
     /// declares. Targets in `scanned` are never suggested.
-    public static func scanHints(for walks: [WalkCheck], packages: [String], scanned: [(package: String, target: String)]) -> [String] {
+    package static func scanHints(for walks: [WalkCheck], packages: [String], scanned: [(package: String, target: String)]) -> [String] {
         // `Type` (or a free function), and `Type.member` for a member of an extension (`Double.withFormat`).
         let names = walks.compactMap { walk -> (name: String, member: String?)? in
             let parts = subjectKey(walk.subject).split(separator: ".").map(String.init)

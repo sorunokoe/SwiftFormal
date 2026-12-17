@@ -16,32 +16,32 @@ import Foundation
 // `en`, `Base` or the first one.
 
 /// `swiftformal strings`: checks localization catalogues without a solver.
-public enum StringsLint {
+package enum StringsLint {
     /// What a problem is.
-    public enum Kind: String, Codable, Sendable, CaseIterable { case missing, format, textIsKey, unknownKey, unreadable }
+    package enum Kind: String, Codable, Sendable, CaseIterable { case missing, format, textIsKey, unknownKey, unreadable }
 
     /// One problem of one key, in one language when it is about one.
-    public struct Problem: Codable, Equatable, Sendable {
-        public var kind: Kind
-        public var file: String
-        public var key: String
-        public var language: String?
-        public var detail: String
+    package struct Problem: Codable, Equatable, Sendable {
+        package var kind: Kind
+        package var file: String
+        package var key: String
+        package var language: String?
+        package var detail: String
 
-        public var description: String {
+        package var description: String {
             let place = language.map { " [\($0)]" } ?? ""
             return "\(file): \(key.debugDescription)\(place): \(detail)"
         }
     }
 
     /// What was read, and every problem found.
-    public struct Report: Codable, Sendable {
-        public var tables = 0
-        public var keys = 0
-        public var languages = 0
-        public var problems: [Problem] = []
+    package struct Report: Codable, Sendable {
+        package var tables = 0
+        package var keys = 0
+        package var languages = 0
+        package var problems: [Problem] = []
 
-        public func count(_ kind: Kind) -> Int { problems.count { $0.kind == kind } }
+        package func count(_ kind: Kind) -> Int { problems.count { $0.kind == kind } }
     }
 
     /// One text of a key in one language: its formats (more than one for plural and device variations).
@@ -64,7 +64,7 @@ public enum StringsLint {
     }
 
     /// Checks the catalogues under `paths` (files or folders), and the literal keys of the Swift files under `sources`.
-    public static func run(paths: [String], sources: [String] = []) -> Report {
+    package static func run(paths: [String], sources: [String] = []) -> Report {
         var report = Report()
         var tables: [String: Table] = [:]
         for file in catalogueFiles(paths) {

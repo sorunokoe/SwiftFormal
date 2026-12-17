@@ -9,7 +9,7 @@ extension CheckReport {
     /// red marks match the exit code. A counterexample says it is concrete (an input that fails); `undecided` says no
     /// proof and no counterexample was found. Functions that are only unchecked are listed with `showUnchecked`, proved
     /// ones with `showProved`; walks whose subject names no scanned function are warnings at the walk.
-    public func diagnostics(strict: Bool = false, showUnchecked: Bool = false, showProved: Bool = false) -> String {
+    package func diagnostics(strict: Bool = false, showUnchecked: Bool = false, showProved: Bool = false) -> String {
         var lines: [String] = []
         var shownTypeWalks: Set<String> = []
         for entry in entries {

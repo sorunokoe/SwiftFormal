@@ -1,71 +1,71 @@
 import Foundation
 
-public struct ScanReport: Codable, Sendable {
-    public struct Summary: Codable, Sendable {
-        public var total = 0
-        public var safe = 0
-        public var mayTrap = 0
-        public var contractHolds = 0
-        public var contractFails = 0
-        public var undecided = 0
-        public var unsupported = 0
-        public var internalErrors = 0
+package struct ScanReport: Codable, Sendable {
+    package struct Summary: Codable, Sendable {
+        package var total = 0
+        package var safe = 0
+        package var mayTrap = 0
+        package var contractHolds = 0
+        package var contractFails = 0
+        package var undecided = 0
+        package var unsupported = 0
+        package var internalErrors = 0
         /// Functions the compiler synthesized (not counted in `total`).
-        public var compilerGenerated = 0
+        package var compilerGenerated = 0
         /// Functions from macro expansions and build-generated files (`FunctionReport.origin`): listed in `functions`,
         /// not counted in `total` or the verdict counts. Absent when there are none.
-        public var generatedCode: Int?
-        public var unsupportedByCategory: [String: Int] = [:]
+        package var generatedCode: Int?
+        package var unsupportedByCategory: [String: Int] = [:]
         /// Of `unsupported`: functions that are plumbing, not logic (property wrappers, dependency injection, view
         /// bodies; `Plumbing`). Absent when there are none.
-        public var plumbing: Int?
+        package var plumbing: Int?
         /// With `--mutate`: the functions whose proved contract some edit of the code also satisfies
         /// (`FunctionReport.weakContract`). Absent without `--mutate`.
-        public var weakContracts: Int?
+        package var weakContracts: Int?
         /// Of `safe` and `contractHolds`: proofs that rest on assumptions about calls with no body
         /// (`FunctionReport.assumptions`). Absent when there are none.
-        public var withAssumptions: Int?
+        package var withAssumptions: Int?
         /// Of `undecided`: functions proved only for arrays of at most 8 elements (`FunctionReport.bounded`), never
         /// counted as proved. Absent when there are none.
-        public var bounded: Int?
+        package var bounded: Int?
         /// Share of functions the engine could decide or refute (everything except unsupported).
-        public var coverage: Double {
+        package var coverage: Double {
             total == 0 ? 0 : Double(total - unsupported) / Double(total)
         }
     }
 
-    public struct Timing: Codable, Sendable {
-        public var compileSeconds: Double
-        public var parseSeconds: Double
-        public var verifySeconds: Double
-        public var silBytes: Int
+    package struct Timing: Codable, Sendable {
+        package var compileSeconds: Double
+        package var parseSeconds: Double
+        package var verifySeconds: Double
+        package var silBytes: Int
     }
 
     /// Version of the JSON layout (`docs/schemas/scan-report.schema.json`). Changes only when a key is removed or changes meaning.
-    public var schemaVersion = 1
-    public var module: String
-    public var optimization: String
-    public var functions: [FunctionReport]
-    public var summary: Summary
-    public var timing: Timing
+    package var schemaVersion = 1
+    package var module: String
+    package var optimization: String
+    package var functions: [FunctionReport]
+    package var summary: Summary
+    package var timing: Timing
     /// The `assert` configurations every verdict holds in (`debug`, `release`); `-O` builds only `release`.
-    public var configurations: [String]?
+    package var configurations: [String]?
     /// First line of `swiftc -version` of the compiler that produced the SIL.
-    public var compiler: String?
+    package var compiler: String?
     /// False when that compiler is not one the reader was validated against (`docs/TRUST.md` does not cover the
     /// verdicts then); the build gate fails instead of reporting. Optional: reports written before it still decode.
-    public var pinned: Bool?  // swiftlint:disable:this discouraged_optional_boolean
+    package var pinned: Bool?  // swiftlint:disable:this discouraged_optional_boolean
     /// Things the user should know that are not about one function (for example functions that may be missing).
     /// Omitted from the JSON when there are none.
-    public var warnings: [String]?
+    package var warnings: [String]?
     /// The selector (`--at`, `--symbol`) the scan verified one function for; absent from the JSON without one.
-    public var selection: Selection?
+    package var selection: Selection?
     /// The functions a selector left out: not verified, not in `functions`, not in the JSON; walks still link to them.
-    public var unselected: [UnselectedFunction] = []
+    package var unselected: [UnselectedFunction] = []
     /// What the proof cache did (`VerifyOptions.proofCache`); absent when the run had none.
-    public var proofCache: ProofCacheUse?
+    package var proofCache: ProofCacheUse?
     /// The walks' relational claims `VerifyOptions.relational` asked for, decided for every input (`RelationalProofs.swift`).
-    public var relational: [RelationalResult]?
+    package var relational: [RelationalResult]?
     /// Imported modules that should have been linked but could not be, in either configuration (not in the JSON: the
     /// warnings say it). `swiftformal check --gate` stamps no target that has one.
     package var unlinkedModules: [String] = []
@@ -75,7 +75,7 @@ public struct ScanReport: Codable, Sendable {
         case proofCache, relational
     }
 
-    public init(module: String, optimization: String, functions: [FunctionReport], compilerGenerated: Int = 0, timing: Timing) {
+    package init(module: String, optimization: String, functions: [FunctionReport], compilerGenerated: Int = 0, timing: Timing) {
         self.module = module
         self.optimization = optimization
         self.functions = functions
@@ -117,9 +117,9 @@ public struct ScanReport: Codable, Sendable {
     }
 
     /// True when a contract is violated or the prover failed. A function that merely *may trap* is a finding, not a failure.
-    public var hasFailures: Bool { summary.contractFails > 0 || summary.internalErrors > 0 }
+    package var hasFailures: Bool { summary.contractFails > 0 || summary.internalErrors > 0 }
 
-    public func json() throws -> String {
+    package func json() throws -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         return String(decoding: try encoder.encode(self), as: UTF8.self)
@@ -170,7 +170,7 @@ public struct ScanReport: Codable, Sendable {
         return out
     }
 
-    public func text(showUnsupported: Bool = false) -> String {
+    package func text(showUnsupported: Bool = false) -> String {
         var out = header()
         out.append("")
         let order: [ScanStatus] = [.contractFails, .mayTrap, .internalError, .undecided, .contractHolds, .safe]

@@ -6,7 +6,7 @@ import SFSIL
 /// Plan item V4 (owner decision 9): the second, independently written encoder (SFLLVM reads the LLVM IR of the same
 /// compilation) as an opt-in check of Scan's proofs. The two encoders share no code, so a `safe` the cross-check
 /// agrees with would need both to be wrong in the same way.
-public enum CrossCheck: String, Sendable, CaseIterable {
+package enum CrossCheck: String, Sendable, CaseIterable {
     /// Scan alone (the default).
     case off
     /// Each `safe` or `contractHolds` is compared with the IR's meaning; the report says whether they agree.

@@ -5,30 +5,30 @@ import SFProve
 import SFSIL
 
 /// A contract that holds, but also holds for code that does something else (`sfverify --mutate`).
-public struct WeakContract: Codable, Sendable {
+package struct WeakContract: Codable, Sendable {
     /// The edits of the function after which the contract still holds, while the function behaves differently.
-    public var survivors: [SurvivingMutant]
+    package var survivors: [SurvivingMutant]
     /// How many edits were checked against the contract.
-    public var mutantsTried: Int
+    package var mutantsTried: Int
 }
 
 /// One edit of a function that its contract does not notice.
-public struct SurvivingMutant: Codable, Sendable {
+package struct SurvivingMutant: Codable, Sendable {
     /// What the edit does: `the call to State.show(_:) is skipped`.
-    public var mutation: String
+    package var mutation: String
     /// `skippedCall`, `droppedWrite`, `returnedValue`, `negatedBranch`, `swappedCases`, `changedOperator` or
     /// `changedConstant`.
-    public var kind: String
+    package var kind: String
     /// Where the edited code is.
-    public var at: SourceLocation?
+    package var at: SourceLocation?
     /// An input, meeting `requires`, on which the function and the edited function end differently (only possibly so
     /// when `mayBeEquivalent` is true).
-    public var differsOn: [String]?
+    package var differsOn: [String]?
     /// True when no input was shown to tell the two apart (the difference depends on results logic does not model, or
     /// the solver ran out of budget): the edit may not change what the function does.
-    public var mayBeEquivalent: Bool?  // swiftlint:disable:this discouraged_optional_boolean
+    package var mayBeEquivalent: Bool?  // swiftlint:disable:this discouraged_optional_boolean
     /// Why the edit may behave like the function, when `mayBeEquivalent` is true.
-    public var reason: String?
+    package var reason: String?
 }
 
 /// Mutation testing of proved contracts: is the contract strong enough to notice a broken function?

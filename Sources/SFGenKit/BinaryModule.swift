@@ -1,4 +1,4 @@
-public import Foundation
+package import Foundation
 
 /// The public API of a compiled module as its symbol graph describes it, for `sfgen domains`: enough to build a walk
 /// domain for each of its types through the type's own initializer, singleton or `onEnum(of:)` switch.
@@ -6,52 +6,52 @@ public import Foundation
 /// The symbol graph is the source of truth because it needs no knowledge of the language the framework was written in:
 /// `swift symbolgraph-extract` reads a binary `.swiftmodule` and the module's Objective-C headers (with their API
 /// notes) through the same importer the app's own compile uses, so every name and type is spelled as Swift sees it.
-public struct BinaryModule: Sendable {
-    public var name: String
+package struct BinaryModule: Sendable {
+    package var name: String
     /// Types by their path inside the module (`Outer.Inner`).
-    public var types: [String: BinaryType] = [:]
+    package var types: [String: BinaryType] = [:]
     /// Sealed hierarchies by the path of their base type.
-    public var sealed: [String: SealedHierarchy] = [:]
+    package var sealed: [String: SealedHierarchy] = [:]
     /// Public type aliases: the aliased spelling by the alias's path.
-    public var aliases: [String: String] = [:]
+    package var aliases: [String: String] = [:]
     /// `onEnum(of:)` overloads whose `__Sealed` enum is not in the graph: extracted at `public` access, which hides it.
-    public var sealedEnumsMissing = 0
+    package var sealedEnumsMissing = 0
 
-    public init(name: String) { self.name = name }
+    package init(name: String) { self.name = name }
 }
 
-public struct BinaryType: Sendable {
-    public enum Kind: Sendable { case classType, structure, enumeration, protocolType }
+package struct BinaryType: Sendable {
+    package enum Kind: Sendable { case classType, structure, enumeration, protocolType }
 
-    public var name: String
-    public var kind: Kind
+    package var name: String
+    package var kind: Kind
     /// `open`: other modules may subclass it, so its own initializer does not list every value it can be.
-    public var isOpen = false
-    public var isGeneric = false
-    public var isCaseIterable = false
+    package var isOpen = false
+    package var isGeneric = false
+    package var isCaseIterable = false
     /// Declared in Objective-C or C (a clang identifier): an imported enum may hold raw values outside its cases.
-    public var isImported = false
+    package var isImported = false
     /// The superclass by its path in this module, or `nil` for a root class (or one whose root is `NSObject`).
-    public var superclass: String?
+    package var superclass: String?
     /// A superclass the graph does not describe (another module's class other than `NSObject`, or a hidden one):
     /// its state is unknown.
-    public var unknownSuperclass: String?
+    package var unknownSuperclass: String?
     /// Cases the graph marks unavailable: they exist but the generated code cannot name them.
-    public var unavailableCases: [String] = []
+    package var unavailableCases: [String] = []
     /// A static `shared` property of the type itself: a singleton, such as a Kotlin `object`.
-    public var hasShared = false
+    package var hasShared = false
     /// Public instance properties, the state a mapper can read.
-    public var properties: [TypeParam] = []
+    package var properties: [TypeParam] = []
     /// Public instance properties that can be set.
-    public var settable: Set<String> = []
+    package var settable: Set<String> = []
     /// Public instance methods by name (`isEqual(_:)`), with `mutating` ones marked by a `mutating ` prefix.
-    public var methods: [String] = []
+    package var methods: [String] = []
     /// An enum's cases, with the type each carries when it carries exactly one.
-    public var cases: [SealedHierarchy.Case] = []
+    package var cases: [SealedHierarchy.Case] = []
     /// Public, available, non-deprecated, non-failable initializers.
-    public var inits: [[TypeParam]] = []
+    package var inits: [[TypeParam]] = []
 
-    public init(name: String, kind: Kind) {
+    package init(name: String, kind: Kind) {
         self.name = name
         self.kind = kind
     }
@@ -59,31 +59,31 @@ public struct BinaryType: Sendable {
 
 /// A closed class or protocol hierarchy with a generated `onEnum(of:)` switch over its subtypes, as SKIE exports a
 /// Kotlin `sealed` class or interface.
-public struct SealedHierarchy: Sendable {
-    public struct Case: Sendable, Equatable {
-        public var name: String
+package struct SealedHierarchy: Sendable {
+    package struct Case: Sendable, Equatable {
+        package var name: String
         /// The subtype the case carries; nil for a case without one, such as SKIE's `else` for unexported subclasses.
-        public var payload: String?
+        package var payload: String?
         /// The case carries associated values (`payload` names their type only when there is exactly one).
-        public var carriesValues: Bool
+        package var carriesValues: Bool
 
-        public init(name: String, payload: String?) {
+        package init(name: String, payload: String?) {
             self.init(name: name, payload: payload, carriesValues: payload != nil)
         }
 
-        public init(name: String, payload: String?, carriesValues: Bool) {
+        package init(name: String, payload: String?, carriesValues: Bool) {
             self.name = name
             self.payload = payload
             self.carriesValues = carriesValues
         }
     }
 
-    public var base: String
-    public var baseIsProtocol: Bool
-    public var enumName: String
-    public var cases: [Case]
+    package var base: String
+    package var baseIsProtocol: Bool
+    package var enumName: String
+    package var cases: [Case]
 
-    public init(base: String, baseIsProtocol: Bool, enumName: String, cases: [Case]) {
+    package init(base: String, baseIsProtocol: Bool, enumName: String, cases: [Case]) {
         self.base = base
         self.baseIsProtocol = baseIsProtocol
         self.enumName = enumName
@@ -94,7 +94,7 @@ public struct SealedHierarchy: Sendable {
 extension BinaryModule {
     /// Reads `swift symbolgraph-extract` output. Files named `Module@Other.symbols.json` only extend other modules
     /// and are left out by the caller.
-    public static func load(_ urls: [URL]) throws -> BinaryModule {
+    package static func load(_ urls: [URL]) throws -> BinaryModule {
         var module: BinaryModule?
         for url in urls {
             let data = try Data(contentsOf: url)

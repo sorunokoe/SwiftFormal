@@ -8,13 +8,13 @@ import Foundation
 /// not linked, with the reason.
 extension SwiftPMBuild {
     /// The activity logs of a DerivedData folder (or its `Logs/Build`), newest first, decoded once each.
-    public final class ActivityLogs: @unchecked Sendable {
+    package final class ActivityLogs: @unchecked Sendable {
         private let paths: [String]
         private let lock = NSLock()
         private var texts: [String: String] = [:]
 
         /// The logs of `folder` when it is a folder; none for a single log file.
-        public init(folder: String) {
+        package init(folder: String) {
             var isDirectory: ObjCBool = false
             let exists = FileManager.default.fileExists(atPath: folder, isDirectory: &isDirectory)
             paths = exists && isDirectory.boolValue ? SwiftPMBuild.activityLogs(in: folder) : []
@@ -43,7 +43,7 @@ extension SwiftPMBuild {
     /// The same as `localDependency(_:log:scratch:cacheDirectory:)`, but a local module the log did not compile is never
     /// left out silently: its command comes from the newest of `otherLogs` that compiled it with the same `-target` and
     /// `-sdk` as `main` (the scanned target's arguments), or this throws, and the module is reported as not linked.
-    public static func localDependency(
+    package static func localDependency(
         _ module: String, log: String, scratch: String, cacheDirectory: String? = nil, otherLogs: ActivityLogs,
         compatibleWith main: [String]
     ) throws -> CompileOptions? {

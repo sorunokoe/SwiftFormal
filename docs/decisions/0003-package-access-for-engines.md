@@ -55,3 +55,6 @@ over `SwiftFormalContracts`), `SwiftFormalTesting` (which re-exports the `SFProv
 command, whose flags, exit codes and `--json` output are its contract. `SFVerifyKit` and `SFGenKit` are no longer
 products, the `SwiftFormalGate` plugin is gone (`swiftformal check --gate` replaced it), and `sfverify` and `sfgen`
 are internal maintainer tools.
+
+Since 0.2, `SFVerifyKit` and `SFGenKit` use `package` access like the other engines: nothing outside the package
+can import them.

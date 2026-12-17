@@ -8,7 +8,7 @@ import Foundation
 /// one that fits a contract function (`f_requires`, `f_ensures`) says to select `f`, and one that fits nothing is
 /// reported as such by the command, never as "nothing to prove". Several compiled copies of one function (the same
 /// name at the same place, for example a generic function at each type it is called with) count as one.
-public enum FunctionSelector: Sendable, Equatable, CustomStringConvertible {
+package enum FunctionSelector: Sendable, Equatable, CustomStringConvertible {
     /// The function whose body holds `line` of `file`: the innermost one (a local function before the function it is
     /// in; a closure's code belongs to the function the closure is in).
     case at(file: String, line: Int)
@@ -31,7 +31,7 @@ public enum FunctionSelector: Sendable, Equatable, CustomStringConvertible {
     }
 
     /// `--at` text, `path:line` or `path:line:column` (the column is ignored: a line is one function). The file must exist.
-    public init(at text: String) throws {
+    package init(at text: String) throws {
         var parts = text.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
         if parts.count >= 3, Int(parts[parts.count - 1]) != nil, Int(parts[parts.count - 2]) != nil { parts.removeLast() }
         guard parts.count >= 2, let line = Int(parts[parts.count - 1]), line > 0 else {
@@ -42,7 +42,7 @@ public enum FunctionSelector: Sendable, Equatable, CustomStringConvertible {
         self = .at(file: file, line: line)
     }
 
-    public var description: String {
+    package var description: String {
         switch self {
         case .at(let file, let line): "--at \(file):\(line)"
         case .symbol(let name): "--symbol \(name)"
@@ -148,7 +148,7 @@ public enum FunctionSelector: Sendable, Equatable, CustomStringConvertible {
 extension Check {
     /// Throws unless exactly one of `scans` holds the function `selector` picked: none (no scanned module has it) or one
     /// in each of several modules is a usage error, never "nothing to prove".
-    public static func requireOneSelected(_ scans: [ScanReport], by selector: FunctionSelector) throws {
+    package static func requireOneSelected(_ scans: [ScanReport], by selector: FunctionSelector) throws {
         let picked = scans.filter { $0.selection?.function != nil }
         guard picked.count != 1 else { return }
         let names = picked.compactMap { scan in scan.selection?.function.map { "\($0) in \(scan.module)" } }
@@ -161,18 +161,18 @@ extension Check {
 
 extension ScanReport {
     /// What a selector asked for and the function it picked in this module (absent when it picked none here).
-    public struct Selection: Codable, Sendable, Equatable {
+    package struct Selection: Codable, Sendable, Equatable {
         /// `--at <file>:<line>` or `--symbol <name>`.
-        public var selector: String
-        public var function: String?
+        package var selector: String
+        package var function: String?
     }
 
     /// A function of the module a selector did not pick: compiled, not verified, still linked to walks.
-    public struct UnselectedFunction: Sendable {
-        public var name: String
-        public var location: SourceLocation?
+    package struct UnselectedFunction: Sendable {
+        package var name: String
+        package var location: SourceLocation?
 
-        public init(name: String, location: SourceLocation?) {
+        package init(name: String, location: SourceLocation?) {
             self.name = name
             self.location = location
         }

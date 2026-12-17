@@ -11,20 +11,20 @@ extension Check {
 
     /// Environment variable that makes `Prove` attach every report's JSON line, proofs too, so that the event
     /// stream holds every walk's result.
-    public static let walkEventsVariable = "SWIFTFORMAL_WALK_EVENTS"
+    package static let walkEventsVariable = "SWIFTFORMAL_WALK_EVENTS"
 
     /// What the walks reported, and where it was read from.
-    public struct WalkResults: Sendable {
+    package struct WalkResults: Sendable {
         /// One per `Prove` that ran.
-        public var records: [WalkRecord]
+        package var records: [WalkRecord]
         /// `File.swift:line` of each walk whose failure a test marks as known (`withKnownIssue`).
-        public var knownIssues: Set<String>
+        package var knownIssues: Set<String>
         /// The event stream or the side file.
-        public var source: WalkResultSource
+        package var source: WalkResultSource
     }
 
     /// Where the walk results were read from.
-    public enum WalkResultSource: Sendable, Equatable {
+    package enum WalkResultSource: Sendable, Equatable {
         /// Swift Testing's event stream: attachments for the results, issue events for the known issues.
         case eventStream
         /// The `SWIFTFORMAL_WALK_LOG` side file, and the console text for the known issues.
@@ -34,7 +34,7 @@ extension Check {
     /// The `--event-stream-version` to ask `swift test` for: the toolchain's own from Swift 6.3 (6.4 for anything
     /// newer, the newest this reads), nil before 6.3, whose streams drop warning issues. An unsupported version makes
     /// `swift test` fail without running a test, so nothing older or newer is guessed.
-    public static func eventStreamVersion(compilerVersion: String) -> String? {
+    package static func eventStreamVersion(compilerVersion: String) -> String? {
         guard let range = compilerVersion.range(of: "Swift version ") else { return nil }
         let numbers = compilerVersion[range.upperBound...].prefix { $0.isNumber || $0 == "." }.split(separator: ".").compactMap { Int($0) }
         guard numbers.count >= 2 else { return nil }
@@ -44,7 +44,7 @@ extension Check {
     }
 
     /// The event stream written next to `log`.
-    public static func eventStreamPath(log: String) -> String { log + ".events.jsonl" }
+    package static func eventStreamPath(log: String) -> String { log + ".events.jsonl" }
 
     /// The directory the attachments are saved to, next to `log`.
     static func attachmentsPath(log: String) -> String { log + ".attachments" }
@@ -61,7 +61,7 @@ extension Check {
     /// The walk results of an event stream (one JSON object per line): `*.walk.json` attachments, read from the file
     /// the event names or from its inline bytes (stream versions 0 and 1), and the `file:line` of each known issue.
     /// Unreadable lines are skipped.
-    public static func readEventStream(_ text: String) -> (records: [WalkRecord], knownIssues: Set<String>) {
+    package static func readEventStream(_ text: String) -> (records: [WalkRecord], knownIssues: Set<String>) {
         var records: [WalkRecord] = []
         var known: Set<String> = []
         let decoder = JSONDecoder()
@@ -86,7 +86,7 @@ extension Check {
 
     /// The results of the walks `runWalks` ran with `log`: from the event stream when it holds at least one walk
     /// result, else from the side file and the console output `testOutput`.
-    public static func walkResults(log: String, testOutput: String) -> WalkResults {
+    package static func walkResults(log: String, testOutput: String) -> WalkResults {
         if let text = try? String(contentsOfFile: eventStreamPath(log: log), encoding: .utf8) {
             let streamed = readEventStream(text)
             if !streamed.records.isEmpty {

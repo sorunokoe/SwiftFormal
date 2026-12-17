@@ -67,7 +67,7 @@ extension ScanReport {
     /// `showUnsupported`, each unsupported function also gets a `note:` at the construct, `called from here` notes up
     /// the call chain, and its fix. A note without a source location is left out; an error or warning without one
     /// starts with the module name.
-    public func diagnostics(showUnsupported: Bool = false) -> String {
+    package func diagnostics(showUnsupported: Bool = false) -> String {
         var lines: [String] = []
         for finding in findings(showUnsupported: showUnsupported) {
             guard let l = finding.location else {
@@ -88,7 +88,7 @@ extension ScanReport {
     /// A SARIF 2.1.0 log (`--format sarif`) for GitHub code scanning and SARIF viewers: one rule per verdict, one
     /// result per finding. Files under `baseDirectory` get a relative URI with the base id `SRCROOT`; others an
     /// absolute `file://` URI. The inputs, result and replay of a counterexample and the fix are in `properties`.
-    public func sarif(baseDirectory: String, showUnsupported: Bool = false) throws -> String {
+    package func sarif(baseDirectory: String, showUnsupported: Bool = false) throws -> String {
         let found = findings(showUnsupported: showUnsupported)
         let ruleIDs = Self.sarifRules.map(\.id).filter { id in found.contains { ($0.rule ?? $0.status.rawValue) == id } }
         let rules: [[String: Any]] = Self.sarifRules.filter { ruleIDs.contains($0.id) }.map { rule in
@@ -195,7 +195,7 @@ extension ScanReport {
     /// GitHub Actions workflow commands (`--format github`): `::warning file=…,line=…,col=…,title=…::message`, one
     /// per finding, which the runner shows as annotations on the pull request. Paths under `baseDirectory` (the
     /// repository root, normally the working directory) are made relative to it.
-    public func githubAnnotations(baseDirectory: String, showUnsupported: Bool = false) -> String {
+    package func githubAnnotations(baseDirectory: String, showUnsupported: Bool = false) -> String {
         let base = Self.directoryPrefix(baseDirectory)
         return findings(showUnsupported: showUnsupported).map { finding in
             let command = finding.level == .note ? "notice" : finding.level.rawValue

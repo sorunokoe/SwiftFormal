@@ -3,7 +3,7 @@ import Foundation
 /// How `swiftformal check` links a walk whose subject is a member of its input (`$0.label`) to a scanned function.
 extension Check {
     /// `label` for a walk subject `$0.label`: a member of the walk's input, whose type the walk reports when it runs.
-    public static func inputMember(_ subject: String) -> String? {
+    package static func inputMember(_ subject: String) -> String? {
         guard subject.hasPrefix("$0.") else { return nil }
         let member = subject.dropFirst(3).prefix { $0.isLetter || $0.isNumber || $0 == "_" }
         return member.isEmpty ? nil : String(member)
@@ -11,7 +11,7 @@ extension Check {
 
     /// `Outer.Surface` for `AppFeature.Outer.Surface`: the type as scanned function names write it, without the module,
     /// generic arguments or the `(unknown context at …)` of a private type.
-    public static func typeKey(reflecting name: String) -> String {
+    package static func typeKey(reflecting name: String) -> String {
         var plain = ""
         var depth = 0
         for character in name {
@@ -25,7 +25,7 @@ extension Check {
 
     /// The argument labels of a scanned function name or a walk subject: `["from"]` for `LanguageOption.init(from:)`,
     /// `[]` for `execute()`, `nil` for a property (`Surface.label.getter`), a type, or labels that cannot be read.
-    public static func argumentLabels(_ name: String) -> [String]? {
+    package static func argumentLabels(_ name: String) -> [String]? {
         var text = Substring(name)
         if text.hasPrefix("static ") { text = text.dropFirst(7) }
         let key = text.prefix { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "." || $0 == "<" || $0 == ">" }

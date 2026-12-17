@@ -10,7 +10,7 @@ extension SwiftPMBuild {
     ///   newest plan that holds a command for `module`; it also works inside that build, from a Run Script phase;
     /// - a folder (DerivedData, or its `Logs/Build`): the newest activity log that compiled `module`, or the newest
     ///   one when none did (its build compiled nothing; then the saved command decides).
-    public static func readBuildLog(_ path: String, module: String) throws -> String {
+    package static func readBuildLog(_ path: String, module: String) throws -> String {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) else {
             throw ScanUsageError("no build log at \(path)")

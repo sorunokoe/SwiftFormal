@@ -2,22 +2,22 @@ import Foundation
 
 /// A function whose promise the build checks: one marked `@Verify` (a function, a computed property, or the `get`
 /// of one). A `// sf:verify` comment is no promise any more: it is reported (`BuildCheck.promises`).
-public struct Promise: Sendable, Equatable {
-    public enum Kind: Sendable, Equatable {
+package struct Promise: Sendable, Equatable {
+    package enum Kind: Sendable, Equatable {
         /// `@Verify`: a test can still check what logic cannot read, so "not proved by logic" is a warning.
         case verify
     }
 
-    public var file: String
+    package var file: String
     /// The first line of the declaration, attributes included.
-    public var firstLine: Int
+    package var firstLine: Int
     /// The line with `func`.
-    public var declarationLine: Int
-    public var name: String
-    public var kind: Kind
+    package var declarationLine: Int
+    package var name: String
+    package var kind: Kind
     /// The walk `@Verify` wrote for it (`verify_name()`), which a test can call. `nil` for a `mutating` method, a
     /// computed property or a function with nothing to walk: nothing but logic or the author's own tests checks those.
-    public var walk: String?
+    package var walk: String?
 }
 
 /// What the build checks, and how each verdict is shown in Xcode.
@@ -28,9 +28,9 @@ public struct Promise: Sendable, Equatable {
 /// - Not read: a hand-written `f_requires` / `f_ensures`, and a `// sf:verify` comment: an error that says to write the
 ///   contract in place with `@Verify`.
 /// - Proved: nothing is shown.
-public enum BuildCheck {
+package enum BuildCheck {
     /// `@Verify` functions in `files`, plus an error for each `// sf:verify` comment, which is no longer read.
-    public static func promises(in files: [String]) -> (promises: [Promise], problems: [String]) {
+    package static func promises(in files: [String]) -> (promises: [Promise], problems: [String]) {
         promises(in: files) { try? String(contentsOfFile: $0, encoding: .utf8) }
     }
 
@@ -59,7 +59,7 @@ public enum BuildCheck {
     /// With `walks` (the `Prove` walks of the test sources), a promise logic did not prove is an error unless a walk is
     /// linked to its function, and a linked one is a note naming the walk: the build then sees the test that checks it.
     /// That the walk runs, and passes, is for the tests.
-    public static func evaluate(
+    package static func evaluate(
         _ report: ScanReport, promises: [Promise], strict: Bool = false, walks: [WalkCheck]? = nil
     ) -> BuildCheckResult {
         var result = BuildCheckResult()
@@ -177,7 +177,7 @@ public enum BuildCheck {
     }
 
     /// Names to narrow the scan to; `nil` when there is nothing to check.
-    public static func names(of promises: [Promise], contractNames: Set<String>) -> [String]? {
+    package static func names(of promises: [Promise], contractNames: Set<String>) -> [String]? {
         let names = Set(promises.map(\.name)).union(contractNames)
         return names.isEmpty ? nil : names.sorted()
     }
@@ -291,28 +291,28 @@ public enum BuildCheck {
     }
 }
 
-public struct BuildCheckResult: Sendable {
-    public var diagnostics: [String] = []
-    public var checked = 0
-    public var proved = 0
+package struct BuildCheckResult: Sendable {
+    package var diagnostics: [String] = []
+    package var checked = 0
+    package var proved = 0
     /// Of `proved`: proofs that rest on assumptions about calls with no body (`FunctionReport.assumptions`).
-    public var provedAssuming = 0
-    public var broken = 0
+    package var provedAssuming = 0
+    package var broken = 0
     /// Not proved by logic: unsupported, undecided, prover error, or not found.
-    public var unproved = 0
-    public var passed: Bool { !diagnostics.contains { $0.contains(": error: ") } }
+    package var unproved = 0
+    package var passed: Bool { !diagnostics.contains { $0.contains(": error: ") } }
 }
 
 // MARK: - Finding targets, and skipping unchanged ones
 
 extension BuildCheck {
-    public struct Target: Sendable, Equatable {
-        public var name: String
+    package struct Target: Sendable, Equatable {
+        package var name: String
         /// `…/Sources/<name>`.
-        public var directory: String
-        public var files: [String]
+        package var directory: String
+        package var files: [String]
 
-        public init(name: String, directory: String, files: [String]) {
+        package init(name: String, directory: String, files: [String]) {
             self.name = name
             self.directory = directory
             self.files = files
@@ -322,7 +322,7 @@ extension BuildCheck {
     /// SwiftPM targets under `root` (in any package below it) whose sources have a promise to check: `@Verify`,
     /// `// sf:verify`, or a `_requires` / `_ensures` function. A target is found by SwiftPM's default layout,
     /// `Sources/<Target>/`; one with a custom `path:` must be named with `--target`.
-    public static func targets(under root: String) -> [Target] {
+    package static func targets(under root: String) -> [Target] {
         let root = URL(fileURLWithPath: root).standardizedFileURL.path
         var byDirectory: [String: Target] = [:]
         let skipped: Set = [".build", ".git", ".swiftpm", "Tests", "DerivedData", "Pods", "Carthage", "node_modules"]
@@ -348,7 +348,7 @@ extension BuildCheck {
     }
 
     /// The `Sources/<name>` directory for `name` under `root`, for a target given by name.
-    public static func target(named name: String, under root: String) -> Target? {
+    package static func target(named name: String, under root: String) -> Target? {
         let root = URL(fileURLWithPath: root).standardizedFileURL.path
         let direct = root + "/Sources/" + name
         if let files = swiftFiles(in: direct) { return Target(name: name, directory: direct, files: files) }
@@ -372,7 +372,7 @@ extension BuildCheck {
     }
 
     /// Changes when any source file of the target changes (path, size or modification time), or `salt` does.
-    public static func fingerprint(of files: [String], salt: String) -> String {
+    package static func fingerprint(of files: [String], salt: String) -> String {
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325
         func mix(_ text: String) {
             for byte in text.utf8 {

@@ -1,9 +1,9 @@
 /// A mistake in what Scan was asked to read (a target that does not exist, no target picked), as opposed to code it
 /// could not read. Printed as it is, never as "INVALID SIL" or "COMPILER FAILED" (plan item U10).
-public struct ScanUsageError: Error, CustomStringConvertible, Sendable {
-    public let description: String
+package struct ScanUsageError: Error, CustomStringConvertible, Sendable {
+    package let description: String
 
-    public init(_ description: String) { self.description = description }
+    package init(_ description: String) { self.description = description }
 
     /// `no target 'Bogus' in <root>; its targets under Sources/ are: A, B`.
     static func unknownTarget(_ target: String, root: String, known: [String]) -> ScanUsageError {

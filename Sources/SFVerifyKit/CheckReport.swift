@@ -1,6 +1,6 @@
 import Foundation
 
-public struct CheckReport: Sendable {
+package struct CheckReport: Sendable {
     private struct JSONEntry: Encodable {
         var module: String
         var package: String?
@@ -63,23 +63,23 @@ public struct CheckReport: Sendable {
 
     /// What every verdict of one scanned module holds under: how it was compiled, by which compiler, and what a
     /// selector picked (the keys of the scan JSON).
-    public struct Module: Codable, Sendable {
-        public var module: String
+    package struct Module: Codable, Sendable {
+        package var module: String
         /// The package directory as given to `--scan`; two packages may have targets of the same name.
-        public var package: String?
+        package var package: String?
         /// `-Onone` or `-O`.
-        public var optimization: String
+        package var optimization: String
         /// The `assert` configurations every verdict holds in (`debug`, `release`).
-        public var configurations: [String]?
+        package var configurations: [String]?
         /// First line of `swiftc -version`.
-        public var compiler: String?
+        package var compiler: String?
         /// False when the compiler is not one the reader was validated against: `docs/TRUST.md` does not cover the
         /// verdicts then.
-        public var pinned: Bool?  // swiftlint:disable:this discouraged_optional_boolean
-        public var warnings: [String]?
-        public var selection: ScanReport.Selection?
+        package var pinned: Bool?  // swiftlint:disable:this discouraged_optional_boolean
+        package var warnings: [String]?
+        package var selection: ScanReport.Selection?
         /// What the proof cache did for this module; absent without one.
-        public var proofCache: ProofCacheUse?
+        package var proofCache: ProofCacheUse?
 
         init(_ scan: ScanReport, package: String? = nil) {
             module = scan.module
@@ -95,7 +95,7 @@ public struct CheckReport: Sendable {
     }
 
     /// Every function with its logic status and final outcome; unchecked functions are included.
-    public func json() throws -> String {
+    package func json() throws -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         let report = JSONReport(
@@ -105,22 +105,22 @@ public struct CheckReport: Sendable {
         return String(bytes: try encoder.encode(report), encoding: .utf8) ?? "{}"
     }
 
-    public var entries: [CheckEntry]
-    public var unlinkedWalks: [WalkCheck]
+    package var entries: [CheckEntry]
+    package var unlinkedWalks: [WalkCheck]
     /// Walks covering only functions where logic found a failing input: seen in the tests, never run
     /// (`WalkCheck.kind`). `notRunWalks` in `--json`, omitted when empty.
-    public var notRunWalks: [WalkCheck] = []
+    package var notRunWalks: [WalkCheck] = []
     /// What would link the unlinked walks (`Check.scanHints`), one line each; empty when not computed.
-    public var scanHints: [String] = []
-    public var ranWalks: Int
-    public var totalWalks: Int
+    package var scanHints: [String] = []
+    package var ranWalks: Int
+    package var totalWalks: Int
     /// One per scanned module, in scan order.
-    public var modules: [Module] = []
+    package var modules: [Module] = []
 
     /// A promise is broken: a contract fails, or a walk found a failing input that is not a known issue (also a walk
     /// over a whole type, though no member is blamed for it). A function that may trap is reported but, as with
     /// `sfverify`, does not fail the run unless `strict` or a walk that names it fails too.
-    public func hasFailures(strict: Bool) -> Bool {
+    package func hasFailures(strict: Bool) -> Bool {
         entries.contains {
             switch $0.outcome {
             case .counterexample: strict || $0.function.status != .mayTrap || $0.namedWalkFailedUnmarked
@@ -134,11 +134,11 @@ public struct CheckReport: Sendable {
         }
     }
 
-    public func count(_ outcome: CheckEntry.Outcome) -> Int { entries.count { $0.outcome == outcome } }
+    package func count(_ outcome: CheckEntry.Outcome) -> Int { entries.count { $0.outcome == outcome } }
 
     /// Grouped by engine: what logic proved or broke, then one block per walk that ran (with the functions it
     /// covers), then the totals per function. `--json` has the verdict of every single function.
-    public func text(showUnchecked: Bool = false, showProved: Bool = false) -> String {
+    package func text(showUnchecked: Bool = false, showProved: Bool = false) -> String {
         var out: [String] = []
         let modules = Array(Set(entries.map(\.module))).sorted()
         out.append("swiftformal check · \(modules.joined(separator: ", ")) · \(entries.count) functions")

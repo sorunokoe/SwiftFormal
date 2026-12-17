@@ -2,31 +2,31 @@ import Foundation
 
 extension Check {
     /// What `swiftformal check` verifies each `--scan` module with.
-    public struct ScanSettings: Sendable {
-        public var budget: Int
-        public var selector: FunctionSelector?
-        public var mutate = false
+    package struct ScanSettings: Sendable {
+        package var budget: Int
+        package var selector: FunctionSelector?
+        package var mutate = false
         /// `--proof-cache`; nil: each package's own (`ScanProofCache.directory(package:)`).
-        public var proofCacheDirectory: String?
-        public var noProofCache = false
+        package var proofCacheDirectory: String?
+        package var noProofCache = false
         /// `VerifyOptions.opaqueCalls`; false with --no-opaque-calls.
-        public var opaqueCalls = true
+        package var opaqueCalls = true
         /// `VerifyOptions.relational`: the walks' claims logic decides for every input (`Check.relationalRequests`).
-        public var relational: [RelationalRequest] = []
+        package var relational: [RelationalRequest] = []
 
-        public init(budget: Int, selector: FunctionSelector? = nil) {
+        package init(budget: Int, selector: FunctionSelector? = nil) {
             self.budget = budget
             self.selector = selector
         }
     }
 
     /// A package built with its tests by `SwiftPMBuild.buildIncludingTests`: its scans plan from that build's log.
-    public typealias BuiltPackage = (root: String, log: String)
+    package typealias BuiltPackage = (root: String, log: String)
 
     /// Builds and verifies each `--scan` module, packages at the same time (`jobs`, nil: `ScanSchedule.defaultJobs`),
     /// with the notes for stderr (`note`, called on this thread) and reports of one after another, in `scans` order.
     /// Returns them with `builtPackage` as its scans left it (they move its log on).
-    public static func scan(
+    package static func scan(
         _ scans: [(package: String, target: String)], settings: ScanSettings, jobs: Int?, builtPackage: BuiltPackage?,
         note: @escaping @Sendable (String) -> Void
     ) throws -> (reports: [ScanReport], builtPackage: BuiltPackage?) {

@@ -4,8 +4,8 @@ import Foundation
 // (`RelationalWalks.swift`).
 
 /// What logic concluded about a `RelationalRequest`, for every value of the input type.
-public struct RelationalResult: Codable, Sendable, Equatable {
-    public enum Verdict: String, Codable, Sendable {
+package struct RelationalResult: Codable, Sendable, Equatable {
+    package enum Verdict: String, Codable, Sendable {
         case proved
         /// A counterexample: `inputs` and `detail` say what goes wrong.
         case refuted
@@ -13,29 +13,29 @@ public struct RelationalResult: Codable, Sendable, Equatable {
         case unknown
     }
 
-    public var request: RelationalRequest
-    public var verdict: Verdict
+    package var request: RelationalRequest
+    package var verdict: Verdict
     /// The counterexample's inputs (`a = Seat(row: 0, number: 128), b = Seat(row: 1, number: 0)`).
-    public var inputs: String?
+    package var inputs: String?
     /// What goes wrong at `inputs`, or why the claim is unknown.
-    public var detail: String?
+    package var detail: String?
     /// What the proof took on trust (`FunctionReport.assumptions`).
-    public var assumptions: [String]?
+    package var assumptions: [String]?
     /// The type the rule takes, as `String(reflecting:)` prints it (`MainApp.Seat`, `Swift.Optional<MainApp.Seat>`); nil
     /// when it is not known (`RelationalInputType.swift`). A closure `{ $0.code }` names no type, so logic may have read
     /// another type's `code`; a closure `{ f($0) }` over `Seat` may call an `f` that takes `Seat?`. The result is laid
     /// over a walk only when this is the walk's input type.
-    public var inputType: String?
+    package var inputType: String?
     /// Set on an unknown result of a scan in which no function matches the chain: it says nothing about the claim.
-    public var unresolved: Unresolved?
+    package var unresolved: Unresolved?
 
     /// Why a scan says nothing about a claim.
-    public enum Unresolved: String, Codable, Sendable {
+    package enum Unresolved: String, Codable, Sendable {
         /// No scanned function matches a step of the chain.
         case noMatchingFunction
     }
 
-    public init(
+    package init(
         request: RelationalRequest, verdict: Verdict, inputs: String? = nil, detail: String? = nil, assumptions: [String]? = nil
     ) {
         self.request = request

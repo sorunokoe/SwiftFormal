@@ -46,7 +46,7 @@ extension CheckReport {
 
     /// A SARIF 2.1.0 log of the findings, for GitHub code scanning and SARIF viewers: one rule per severity, the notes
     /// as related locations. Files under `baseDirectory` get a relative URI with the base id `SRCROOT`.
-    public func sarif(baseDirectory: String, strict: Bool = false, showUnchecked: Bool = false, showProved: Bool = false) throws
+    package func sarif(baseDirectory: String, strict: Bool = false, showUnchecked: Bool = false, showProved: Bool = false) throws
         -> String
     {
         let base = Self.prefix(baseDirectory)
@@ -85,7 +85,7 @@ extension CheckReport {
 
     /// GitHub Actions workflow commands, one per finding (`::error file=…,line=…,col=…,title=…::message`), with the
     /// notes in the message. Paths under `baseDirectory` are made relative to it.
-    public func githubAnnotations(baseDirectory: String, strict: Bool = false, showUnchecked: Bool = false, showProved: Bool = false)
+    package func githubAnnotations(baseDirectory: String, strict: Bool = false, showUnchecked: Bool = false, showProved: Bool = false)
         -> String
     {
         let base = Self.prefix(baseDirectory)
