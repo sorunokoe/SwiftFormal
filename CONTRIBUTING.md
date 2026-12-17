@@ -76,7 +76,8 @@ Three lanes, one script. Why: [ADR 0004](docs/decisions/0004-test-lanes.md). Tim
 - **A green safety net.** If you touched an engine module, the slow and oracle lanes too. Say in the pull request what
   you ran.
 - **Reviewed API changes.** `Scripts/check-api.sh` compares the public API with the latest release tag. A public break
-  goes into `Scripts/baseline/api-allowlist.txt` with a reason, and into the [CHANGELOG](CHANGELOG.md). Only front doors
+  goes into `Scripts/baseline/api-allowlist.txt` as `Module: regex`, with a reason, and into the
+  [CHANGELOG](CHANGELOG.md). Only front doors
   are `public`; engine modules use `package` access ([ADR 0003](docs/decisions/0003-package-access-for-engines.md)).
 - **A CHANGELOG entry** under `[Unreleased]` for anything a user can see (new API, rename, changed verdict, fix).
 - **Docs updated:** README, guides, and DocC comments on every public declaration (`Scripts/check-doc-coverage.py`).
