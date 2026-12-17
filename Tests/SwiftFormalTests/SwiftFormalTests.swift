@@ -272,19 +272,4 @@ private func surface(_ terrain: Terrain) -> Surface {
         let second = runWalk("f", { $0 }, over: .int(0...2)) { atMostThree }
         #expect(first.isProved && second.isProved)
     }
-
-    @Test func partitionGroupsCollidingInputsInFirstSeenOrder() {
-        let result = runPartition(surface, over: Domain<Terrain>.allCases)
-        #expect(result.groups.map(\.output) == [.grass, .beach, .water, .other])
-        #expect(result.collisions.map { $0.inputs.count } == [2, 2])
-        #expect(!result.isInjective)
-        #expect(runPartition({ (x: Int) in x * 2 }, over: .int(0...9)).isInjective)
-    }
-
-    @Test func partitionReportsThrowingInputs() {
-        struct Boom: Error {}
-        let result = runPartition({ (x: Int) throws -> Int in if x == 2 { throw Boom() } else { x } }, over: .int(0...3))
-        #expect(result.threw.map(\.input) == [2])
-        #expect(!result.isInjective)
-    }
 }

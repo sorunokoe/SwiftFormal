@@ -6,6 +6,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Removed
 
+- Internal walk helpers that only this repository's tests called: the behaviour lock (`__SFLocks__` files),
+  the partition walk and parallel walks. None was public since 0.1.0.
 - Symbolic proofs: `ProofFormat` and the `proofFormat:` parameter of `prove`. `prove` always checks an LRAT proof;
   drop the argument. The `prove` overload without `strategy:` goes too; calls that left `strategy:` out still compile.
 - The unavailable declarations for the names from before 0.1.0 (`expectProved`, `prove(…)`, `expectNoTrap`,

@@ -2,7 +2,7 @@ import Foundation
 @testable import SwiftFormalTesting
 import Testing
 
-// `BehaviorLock.mask` looks at the bytes before it runs the scalar walk and the UUID regex. The result must equal
+// `OutputMask.mask` looks at the bytes before it runs the scalar walk and the UUID regex. The result must equal
 // the plain version on every kind of text, including text that has only part of what the slow path looks for.
 
 private func plainMask(_ text: String) -> String {
@@ -24,7 +24,7 @@ private func plainMask(_ text: String) -> String {
     return result.replacingOccurrences(of: pattern, with: "<uuid>", options: .regularExpression)
 }
 
-@Suite struct LockMaskTests {
+@Suite struct OutputMaskTests {
     @Test(arguments: [
         "",
         "plain text",
@@ -41,6 +41,6 @@ private func plainMask(_ text: String) -> String {
         "\u{30}\u{78}\u{1F600}123456",
     ])
     func maskEqualsThePlainVersion(text: String) {
-        #expect(BehaviorLock.mask(text) == plainMask(text))
+        #expect(OutputMask.mask(text) == plainMask(text))
     }
 }

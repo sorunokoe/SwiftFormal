@@ -82,7 +82,6 @@ All results: Apple M4 Pro, Apple Swift 6.4.
 | `runWalk` (behind `Prove`), 1 000 000 sampled inputs | 137 ms | 19 ms |
 | `@Verify` walk (`verify_<name>`), 100 000 inputs | 30 ms | 8 ms |
 | `Contract.requires`, 1 000 000 calls | 10.6 ms | 1.8 ms |
-| `runPartition`, 100 000 inputs into 20 000 outputs | 41.2 s | 15 ms |
 | `proveSigned` (`SFProve`), 16-bit discount | 69 ms | 66 ms |
 | `prove` (`SFProve`), 32-bit `a*b == b*a` to 20 000 conflicts | 1.15 s | 1.08 s |
 
@@ -92,8 +91,6 @@ All results: Apple M4 Pro, Apple Swift 6.4.
 |---|---:|---:|
 | `runWalk` (behind `Prove`), 1 000 000 inputs, no properties | 18.3 ms | 4.9 ms |
 | `runWalk` (behind `Prove`), a union of 2 000 parts | 354 ms | 3.6 ms |
-| `runWalk` (behind `Prove`), 200 000 inputs of a 1 µs function, `parallelism: .threads(14)` | 211 ms (serial) | 46 ms |
-| `runPartition`, 100 000 inputs | 14.4 ms | 4.0 ms |
 | `runWalk` (behind `Prove`) over a 3-field product | 13.0 ms | 7.9 ms |
 | `runWalk` (behind `Prove`) over a struct mapped from a product | 13.8 ms | 7.6 ms |
 

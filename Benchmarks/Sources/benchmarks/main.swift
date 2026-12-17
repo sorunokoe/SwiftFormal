@@ -58,15 +58,8 @@ measure("Prove walk, 1M sampled inputs of a 10M domain") {
     for _ in 0..<1_200 { value = value &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407 }
     return Int(truncatingIfNeeded: value >> 1)
 }
-let cores = ProcessInfo.processInfo.activeProcessorCount
 measure("Prove walk, 200k inputs, 1 us function, serial") {
     keep(runWalk("burn", burn, over: .int(0...199_999)) { Property.satisfies("non-negative") { _, y in y >= 0 } })
-}
-measure("Prove walk, 200k inputs, 1 us function, all cores") {
-    keep(
-        runWalk("burn", burn, over: .int(0...199_999), parallelism: .threads(cores)) {
-            Property.satisfies("non-negative") { _, y in y >= 0 }
-        })
 }
 measure("@Verify walk (verify_<name>), 100k inputs") {
     keep(
@@ -105,9 +98,6 @@ measure("Prove walk, 1M inputs, struct mapped from a product") {
 }
 measure("Prove walk, 32k inputs of a union of 2,000 parts") {
     keep(runWalk("triple", triple, over: .union((0..<2_000).map { Domain<Int>.int($0 * 100...$0 * 100 + 15) })))
-}
-measure("runPartition 100k inputs into 20k outputs") {
-    keep(runPartition({ (x: Int) in x % 20_000 }, over: .int(0...99_999)))
 }
 try measure("SFProve proveSigned: 16-bit discount") {
     keep(

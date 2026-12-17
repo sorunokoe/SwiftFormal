@@ -263,34 +263,16 @@ benchmark.addSimple(title: "verify sampled (budget = size, domain 2^62)", input:
         })
 }
 
-struct OnlyEquatable: Equatable { let value: Int }
-benchmark.addSimple(title: "partition Hashable, all outputs distinct", input: Int.self) { n in
-    blackHole(runPartition({ (x: Int) in x &* 3 }, over: .int(0...(n - 1)), limit: Int.max).groups.count)
-}
-benchmark.addSimple(title: "partition Equatable, all outputs distinct", input: Int.self, maxSize: 1 << 14) { n in
-    blackHole(runPartition({ (x: Int) in OnlyEquatable(value: x &* 3) }, over: .int(0...(n - 1)), limit: Int.max).groups.count)
-}
-benchmark.addSimple(title: "partition Hashable, 8 groups", input: Int.self) { n in
-    blackHole(runPartition({ (x: Int) in x & 7 }, over: .int(0...(n - 1)), limit: Int.max).groups.count)
-}
-benchmark.addSimple(title: "partition Equatable, 8 groups", input: Int.self) { n in
-    blackHole(runPartition({ (x: Int) in OnlyEquatable(value: x & 7) }, over: .int(0...(n - 1)), limit: Int.max).groups.count)
-}
+// MARK: - SwiftFormalTesting: output masking (size = bytes of output text)
 
-// MARK: - SwiftFormalTesting: behaviour lock masking (size = bytes of output text)
-
-benchmark.add(title: "BehaviorLock.mask, text with addresses and UUIDs (size = bytes)", input: Int.self) { n in
+benchmark.add(title: "OutputMask.mask, text with addresses and UUIDs (size = bytes)", input: Int.self) { n in
     let unit = "Box(at: 0x0000600001a2b3c4, id: 123e4567-e89b-12d3-a456-426614174000) "  // 70 bytes
     let text = String(String(repeating: unit, count: n / unit.utf8.count + 1).prefix(n))
-    return { timer in timer.measure { blackHole(BehaviorLock.mask(text)) } }
+    return { timer in timer.measure { blackHole(OutputMask.mask(text)) } }
 }
-benchmark.add(title: "BehaviorLock.mask, plain text (size = bytes)", input: Int.self) { n in
+benchmark.add(title: "OutputMask.mask, plain text (size = bytes)", input: Int.self) { n in
     let text = String(repeating: "a", count: n)
-    return { timer in timer.measure { blackHole(BehaviorLock.mask(text)) } }
-}
-benchmark.add(title: "BehaviorLock.render+parse (size = entries)", input: Int.self) { n in
-    let entries = (0..<n).map { i in (hash: BehaviorLock.hash("\(i)"), text: "Result(value: \(i), name: \"item\(i)\")") }
-    return { timer in timer.measure { blackHole(BehaviorLock.parse(BehaviorLock.render(name: "bench", entries: entries)).count) } }
+    return { timer in timer.measure { blackHole(OutputMask.mask(text)) } }
 }
 
 // MARK: - SFBV

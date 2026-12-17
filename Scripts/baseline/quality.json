@@ -1,7 +1,7 @@
 {
   "_note": "Ratchets (PC-5). Numbers may stay or improve. Update with `python3 Scripts/check-ratchet.py --update` in the same change that improves them.",
   "lower_is_better": {
-    "swiftlint_baseline_findings": 263,
+    "swiftlint_baseline_findings": 262,
     "try_bang_in_sources": 0,
     "unsafe_mentions_in_sources": 0,
     "todo_markers": 0
@@ -9,7 +9,7 @@
   "swiftlint_baseline_by_rule": {
     "cyclomatic_complexity": 32,
     "discouraged_optional_boolean": 11,
-    "empty_count": 2,
+    "empty_count": 1,
     "file_length": 13,
     "for_where": 2,
     "force_unwrapping": 33,

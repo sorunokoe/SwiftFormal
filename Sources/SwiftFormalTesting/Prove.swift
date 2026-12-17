@@ -93,7 +93,8 @@ enum WalkAttachments {
     /// The text and the encoded JSON line of one walk, named after `subject`: only the line for a proof, and only when
     /// `everyReport`.
     static func contents(subject: String, line: Data?, text: String, proved: Bool, everyReport: Bool) -> [(name: String, text: String)] {
-        let stem = BehaviorLock.fileStem(for: subject)
+        // The subject with every character other than letters, digits, `-` and `.` replaced by `_`.
+        let stem = String(subject.map { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "." ? $0 : "_" })
         let json = line.flatMap { String(bytes: $0, encoding: .utf8) }.map { (name: "\(stem).walk.json", text: $0) }
         guard !proved else { return everyReport ? json.map { [$0] } ?? [] : [] }
         return [(name: "\(stem).report.txt", text: text)] + (json.map { [$0] } ?? [])

@@ -106,13 +106,9 @@
         /// What `Prove` and `@Verify` run on, `package` so that it is no way of its own: one use per line.
         private static let hidden = [
             "runWalk(\"f\", { (flag: Bool) in flag }, over: .bool)",
-            "runPartition({ (flag: Bool) in flag }, over: .bool)",
-            "checkBehaviorLock(\"f\", { (flag: Bool) in flag }, over: .bool)",
             "walkInThisExitTest(\"f\", { (flag: Bool) in flag }, over: .bool)",
             "TrapWalk<Bool>.self",
-            "Partition<Bool, Bool>.self",
             "Checked<Bool>.self",
-            "Parallelism.threads(2)",
         ]
 
         private static let header = """
