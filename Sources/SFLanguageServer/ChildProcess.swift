@@ -14,7 +14,7 @@ package struct ChildProcess: Sendable {
     }
 
     /// Starts `executable` with `arguments` in `directory`. Only the three standard descriptors are inherited.
-    package static func spawn(_ executable: String, _ arguments: [String], directory: String? = nil) throws -> ChildProcess {
+    package static func spawn(_ executable: String, _ arguments: [String], directory: String? = nil) throws -> Self {
         let output = Pipe()
         let errors = Pipe()
         var actions: posix_spawn_file_actions_t?
@@ -39,7 +39,7 @@ package struct ChildProcess: Sendable {
         try? output.fileHandleForWriting.close()
         try? errors.fileHandleForWriting.close()
         guard result == 0 else { throw SpawnError(description: "could not start \(executable): \(String(cString: strerror(result)))") }
-        return ChildProcess(pid: pid, stdout: output.fileHandleForReading, stderr: errors.fileHandleForReading)
+        return Self(pid: pid, stdout: output.fileHandleForReading, stderr: errors.fileHandleForReading)
     }
 
     /// Blocks until the process has exited, without reaping it.

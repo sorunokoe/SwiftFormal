@@ -1,5 +1,8 @@
 # 0001: Keep research history in `archive/`, and keep build output out of git
 
+**Amended 2026-12-17:** `archive/` left `main` for 0.2. It is kept at the [0.1.1 tag](https://github.com/sorunokoe/SwiftFormal/tree/0.1.1/archive),
+and docs link there. The rule on build output stands.
+
 ## Context
 
 Before open-sourcing, the repository root held the library and also seven experiment folders (0.0.x), an earlier prototype, a real-app validation run, two long reports and four research notes. The experiments alone were about 456 MB on disk, almost all of it build output and proof artifacts (`.artifacts/`). A newcomer opening the repository could not tell what was the library and what was history.

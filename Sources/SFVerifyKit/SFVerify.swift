@@ -1,7 +1,8 @@
 import Foundation
 import SFSIL
 
-public enum SFVerify {
+/// The `sfverify` entry points: compile a module and verify its functions.
+package enum SFVerify {
     /// Compiles `compile.files` as one module, then verifies every supported function.
     ///
     /// At `-Onone` with both configurations in `options.configurations` (the default), the module is compiled again
@@ -12,10 +13,10 @@ public enum SFVerify {
     /// others are listed in `ScanReport.unselected`. A module where it picks no function (another file than `--at`'s)
     /// is compiled once, for that list only, and its `configurations` name only the first.
     ///
-    /// - Parameter dependency: see `ModuleCompiler.compile(_:linking:)`; imported modules it returns options for are
-    ///   linked in, so that their types and functions are known (only this module's functions are reported). It is
-    ///   asked about each module once, one call at a time, possibly from another thread (both configurations share it).
-    public static func run(
+    /// `dependency`: see `ModuleCompiler.compile(_:linking:)`; imported modules it returns options for are
+    /// linked in, so that their types and functions are known (only this module's functions are reported). It is
+    /// asked about each module once, one call at a time, possibly from another thread (both configurations share it).
+    package static func run(
         _ compile: CompileOptions, _ options: VerifyOptions = VerifyOptions(),
         linking dependency: (String) throws -> CompileOptions? = { _ in nil }
     ) throws -> ScanReport {
@@ -47,18 +48,18 @@ public enum SFVerify {
             if other == nil, configurations.count > 1, selected.map({ !$0.symbols.isEmpty }) ?? true { other = compileSecond() }
             let started = Date()
             var functions = Verifier.run(compiled, options: options, symbols: selected?.symbols)
-            var compileSeconds = compiled.compileSeconds, parseSeconds = compiled.parseSeconds,
-                unlinked = Set(compiled.unlinkedModules.keys)
+            var (compileSeconds, parseSeconds) = (compiled.compileSeconds, compiled.parseSeconds)
+            var unlinked = Set(compiled.unlinkedModules.keys)
             if let other {
                 let second = try other.value()
                 unlinked.formUnion(second.unlinkedModules.keys)
                 (compileSeconds, parseSeconds) = (compileSeconds + second.compileSeconds, parseSeconds + second.parseSeconds)
                 functions = recheck(functions, first: compiled, second: second, configuration: configurations[1], options: options)
             }
-            if options.crossCheck != .off {
+            if let crossCheck = options.crossCheck {
                 var first = compile
                 first.configuration = configurations[0]
-                functions = crossChecked(functions, compiled: compiled, compile: first, options: options)
+                functions = crossChecked(functions, compiled: compiled, compile: first, crossCheck: crossCheck)
             }
             functions = UnlinkedModules.explained(functions, compiled: compiled)
             if options.mutate { functions = ContractStrength.check(functions, compiled: compiled.reading(options)) }
@@ -117,11 +118,11 @@ public enum SFVerify {
         _ reports: [FunctionReport], first: CompiledModule, second: CompiledModule, configuration: BuildConfiguration,
         options: VerifyOptions
     ) -> [FunctionReport] {
-        let open: Set<ScanStatus> = [.safe, .contractHolds, .undecided]
+        func isOpen(_ status: ScanStatus) -> Bool { status.isProved || status == .undecided }
         var comparison = ClosureComparison(first: first.module, second: second.module)
-        comparison.prepare(reports.filter { open.contains($0.status) }.map(\.symbol))
+        comparison.prepare(reports.filter { isOpen($0.status) }.map(\.symbol))
         var changed: Set<String> = []
-        for report in reports where open.contains(report.status) && !comparison.isUnchanged(report.symbol) {
+        for report in reports where isOpen(report.status) && !comparison.isUnchanged(report.symbol) {
             changed.insert(report.symbol)
         }
         guard !changed.isEmpty else { return reports }
@@ -175,7 +176,7 @@ public enum SFVerify {
 
     /// `-I` arguments for the module products of an earlier `swift build` in `root`, so that imports of the
     /// package's other targets and its dependencies resolve. Empty when the package has not been built.
-    public static func packageIncludes(root: String) -> [String] {
+    package static func packageIncludes(root: String) -> [String] {
         let fm = FileManager.default
         let candidates = [
             "/.build/debug", "/.build/out/Products/Debug", "/.build/arm64-apple-macosx/debug/Modules",
@@ -195,7 +196,7 @@ public enum SFVerify {
     /// without `--build` checks the code for the platform version it ships for, not the host's (plan item K10). Empty
     /// when `extra` already has a `-target`, when the manifest names no version for the host's platform, or when the
     /// manifest cannot be read: the compiler's default (the host) stays.
-    public static func packageTargetArguments(root: String, extra: [String]) -> [String] {
+    package static func packageTargetArguments(root: String, extra: [String]) -> [String] {
         guard !extra.contains("-target"), let toolchain = try? ScanToolchain.current(),
             let swift = try? ScanToolchain.swiftCommand(["package", "dump-package", "--package-path", root]),
             let dump = try? Spawn.run(swift.executable, swift.arguments), dump.status == 0,
@@ -217,7 +218,7 @@ public enum SFVerify {
     }
 
     /// All `.swift` files of a SwiftPM target (`Sources/<target>/**`), sorted for stable output.
-    public static func packageFiles(root: String, target: String?) throws -> (files: [String], module: String) {
+    package static func packageFiles(root: String, target: String?) throws -> (files: [String], module: String) {
         let sources = root + "/Sources"
         let fm = FileManager.default
         guard let entries = try? fm.contentsOfDirectory(atPath: sources) else {

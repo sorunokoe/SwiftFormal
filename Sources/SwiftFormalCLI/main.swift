@@ -123,7 +123,9 @@ func doctor(_ arguments: [String]) -> Never {
     while !arguments.isEmpty {
         let a = arguments.removeFirst()
         switch a {
-        case "-h", "--help": print(doctorUsage); exit(0)
+        case "-h", "--help":
+            print(doctorUsage)
+            exit(0)
         case "--package":
             guard !arguments.isEmpty else { fail("--package needs a value") }
             package = arguments.removeFirst()
@@ -155,7 +157,9 @@ var args = Array(CommandLine.arguments.dropFirst())
 guard let command = args.first else { fail(usage) }
 args.removeFirst()
 switch command {
-case "-h", "--help", "help": print(usage); exit(0)
+case "-h", "--help", "help":
+    print(usage)
+    exit(0)
 case let removed where removedCommands[removed] != nil: fail(removedCommands[removed] ?? "")
 case "check": if args.contains("--gate") { runGate(args) }
 case "doctor": doctor(args)
@@ -200,7 +204,9 @@ var logCache: String?
 while !args.isEmpty {
     let a = args.removeFirst()
     switch a {
-    case "-h", "--help": print(usage); exit(0)
+    case "-h", "--help":
+        print(usage)
+        exit(0)
     case "--scan": scans.append(pair(value(a), a))
     case "--tests": tests = pair(value(a), a)
     case "--test-sources": testSources = value(a)
@@ -244,13 +250,13 @@ while !args.isEmpty {
     }
 }
 if (buildLog == nil) != (logTarget == nil) { fail("--build-log and --target go together: the log of a build, and the target it compiled") }
-if buildLog == nil && (logScratch != nil || logCache != nil) { fail("--scratch-path and --cache-dir need --build-log") }
+if buildLog == nil, logScratch != nil || logCache != nil { fail("--scratch-path and --cache-dir need --build-log") }
 guard !scans.isEmpty || buildLog != nil else {
     fail("check needs at least one --scan <package-dir>:<target>, or --build-log <file> --target <name>\n\n\(usage)")
 }
-if json && xcode { note("warning: --xcode is ignored with --json") }
+if json, xcode { note("warning: --xcode is ignored with --json") }
 if let format, json || xcode { note("warning: --format \(format) is ignored with --json or --xcode") }
-if noProofCache && proofCacheDirectory != nil { fail("--proof-cache and --no-proof-cache exclude each other") }
+if noProofCache, proofCacheDirectory != nil { fail("--proof-cache and --no-proof-cache exclude each other") }
 
 // When the walks are in a scanned package, one `swift build --build-tests` builds that package first: its scans read
 // their compile commands from that build's log and the walks run without building, so SwiftPM runs twice in all, not

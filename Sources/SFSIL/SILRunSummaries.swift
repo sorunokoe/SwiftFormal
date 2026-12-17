@@ -13,13 +13,20 @@ extension FunctionRun {
     func equate(_ type: String, when condition: Int32, site: String) throws {
         if module.hasLibraryConformance(type) { return }
         let gate = c.and(condition, c.input(width: 1).bits[0])
-        if let wrapped = StdlibSummary.optionalWrapped(type) { return try equate(wrapped, when: gate, site: site) }
-        if let element = TypeContext.arrayElement(type) { return try equate(element, when: gate, site: site) }
+        if let wrapped = StdlibSummary.optionalWrapped(type) {
+            try equate(wrapped, when: gate, site: site)
+            return
+        }
+        if let element = TypeContext.arrayElement(type) {
+            try equate(element, when: gate, site: site)
+            return
+        }
         if let collection = HashedCollection.parse(type) {
             try hash(collection.key, fresh(try module.resolve(collection.key)), when: gate)
-            return try collection.components.forEach { try equate($0, when: gate, site: site) }
+            for component in collection.components { try equate(component, when: gate, site: site) }
+            return
         }
-        guard let witness = module.witness(type: type, requirement: "#Equatable.\"==\"") else {
+        guard let witness = module.witness(type: type, requirement: .equals) else {
             throw SILError.unsupported("comparing \(type) values: no Equatable witness in this module")
         }
         let layout = try module.resolve(type)
@@ -40,11 +47,11 @@ extension FunctionRun {
                 }
                 for (i, leaf) in leaves.enumerated() { cells["\(reference.id)#\(reference.leaf + i)"] = leaf }
             },
-            value: { [self] in env[$0].flatMap(self.leaves) },
+            value: { [self] in env[$0].flatMap(leaves) },
             trap: { [self] in trap($0, site: .stdlib(id: request.id, message: $1)) },
             hash: { [self] type, value, condition in
                 try requireDefaultRawHash(type)
-                try hash(type, try value ?? self.fresh(try self.module.resolve(type)), when: condition)
+                try hash(type, try value ?? fresh(try module.resolve(type)), when: condition)
             },
             equate: { [self] in try equate($0, when: $1, site: request.id) },
             call: { [self] in try call($0, $1, at: request.id, when: $2) },
@@ -61,10 +68,22 @@ extension FunctionRun {
             env[request.id] = make(request.type, result)
             return
         }
-        if let operation = try entry.arrayOperation(for: request.substitutions) { return try applyArray(operation, entry, request) }
-        if entry.summary == .recordsAccess { return try recordAccess(entry, request) }
-        if case .computed(let computed) = entry.summary { return try applyComputed(computed, entry, request) }
-        if case .range(let operation) = entry.summary { return try applyRange(operation, entry, request) }
+        if let operation = try entry.arrayOperation(for: request.substitutions) {
+            try applyArray(operation, entry, request)
+            return
+        }
+        if entry.summary == .recordsAccess {
+            try recordAccess(entry, request)
+            return
+        }
+        if case .computed(let computed) = entry.summary {
+            try applyComputed(computed, entry, request)
+            return
+        }
+        if case .range(let operation) = entry.summary {
+            try applyRange(operation, entry, request)
+            return
+        }
         // A switch over case texts or an integer printed as text (`SILStringFacts.swift`); nil: the row's summary.
         if entry.isTextFact, let result = try encoder.textFact(entry, summaryCall(entry, request)) {
             guard result.map(\.width) == request.type.leafWidths else {
@@ -73,13 +92,17 @@ extension FunctionRun {
             env[request.id] = make(request.type, result)
             return
         }
-        if case .text(let operation) = entry.summary { return try applyText(operation, entry, request) }
+        if case .text(let operation) = entry.summary {
+            try applyText(operation, entry, request)
+            return
+        }
         try applyValueSummary(entry, request)
     }
 
     /// A summary logic computes (`ComputedSummary`): operands in, traps, result and written-back values out.
     func applyComputed(_ computed: ComputedSummary, _ entry: StdlibSummary.Entry, _ request: SummarizedCall) throws {
-        var inputs: [[BV]] = [], written: [ValueType] = []
+        var inputs: [[BV]] = []
+        var written: [ValueType] = []
         for (name, convention) in zip(request.names, request.conventions) {
             inputs.append(convention == .value ? try flat(name) : convention == .out ? [] : try slotValue(name).leaves)
             if convention == .out || convention == .inout { written.append(try slot(name).type) }
@@ -97,7 +120,7 @@ extension FunctionRun {
     /// A summary that does not change counts or record reads: the call's results are unknown or exact.
     func applyValueSummary(_ entry: StdlibSummary.Entry, _ request: SummarizedCall) throws {
         let subject = try entry.subject(of: request.substitutions)
-        /// The values of the address arguments that are read, in order.
+        // The values of the address arguments that are read, in order.
         func readValues() throws -> [[BV]] {
             try zip(request.names, request.conventions).filter { $0.1 == .indirect }.map { try slotValue($0.0).leaves }
         }
@@ -138,7 +161,7 @@ extension FunctionRun {
         if module.hasLibraryConformance(type) || StdlibSummary.optionalWrapped(type) != nil || TypeContext.arrayElement(type) != nil {
             return
         }
-        guard let witness = module.witness(type: type, requirement: "#Hashable._rawHashValue"),
+        guard let witness = module.witness(type: type, requirement: .rawHashValue),
             let body = module.bodyLines(of: witness),
             body.contains(where: { $0.contains("function_ref @$sSHsE13_rawHashValue4seedS2i_tF ") })
         else { throw SILError.unsupported("hashValue of \(type): its _rawHashValue is not the standard default") }
@@ -224,7 +247,8 @@ extension FunctionRun {
                 throw SILError.invalid("\(entry.name) without its result address at \(request.id)")
             }
             try writeBack(bound, names: request.names, conventions: request.conventions)
-            return env[request.id] = make(request.type, [])
+            env[request.id] = make(request.type, [])
+            return
         }
         let test = try StdlibSummary.rangeTest(operation, name: entry.name, substitutions: request.substitutions, read: read, in: c)
         guard request.type.leafWidths == [1] else { throw SILError.invalid("\(entry.name) of unexpected shape at \(request.id)") }
@@ -269,7 +293,7 @@ extension FunctionRun {
     /// The `RawRepresentable` default `hash(into:)` is `hasher.combine(rawValue)` (`CompilerProtocols.swift`):
     /// runs the type's rawValue getter, then hashes what it returned, which runs the raw value's own `hash(into:)`.
     func hashRawValue(_ type: String, _ value: [BV], site: String) throws {
-        guard let getter = module.witness(type: type, requirement: "#RawRepresentable.rawValue!getter") else {
+        guard let getter = module.witness(type: type, requirement: .rawValueGetter) else {
             throw SILError.unsupported("hashing \(type): no rawValue witness in this module")
         }
         let raw = try call(getter, value, at: site)
@@ -303,17 +327,19 @@ extension FunctionRun {
         if let wrapped = StdlibSummary.optionalWrapped(type) {
             let layout = try module.resolve(type)
             let some = c.eq(value[0], c.constant(1, width: value[0].width))
-            return try hash(wrapped, Array(value[layout.payloadLeafRange(ofCase: 1)]), when: c.and(condition, some))
+            try hash(wrapped, Array(value[layout.payloadLeafRange(ofCase: 1)]), when: c.and(condition, some))
+            return
         }
         if let contents = HashedCollection.contents(of: type) {
             // Each element (key, value) is hashed: run its code on an unknown one, if there is one.
             let nonEmpty = c.and(condition, -c.eq(value[0], c.constant(0, width: 64)))
             out.approximations.insert(contents.name)
-            return try contents.types.forEach {
-                try hash($0, fresh(try module.resolve($0)), when: c.and(nonEmpty, c.input(width: 1).bits[0]))
+            for type in contents.types {
+                try hash(type, fresh(try module.resolve(type)), when: c.and(nonEmpty, c.input(width: 1).bits[0]))
             }
+            return
         }
-        guard let witness = module.witness(type: type, requirement: "#Hashable.hash") else {
+        guard let witness = module.witness(type: type, requirement: .hash) else {
             throw SILError.unsupported("hashing \(type): no Hashable witness in this module")
         }
         let thunk = try module.function(witness)
@@ -329,30 +355,32 @@ extension FunctionRun {
         if let wrapped = StdlibSummary.optionalWrapped(type) {
             let layout = try module.resolve(type)
             let some = c.eq(value[0], c.constant(1, width: value[0].width))
-            return try describe(wrapped, Array(value[layout.payloadLeafRange(ofCase: 1)]), when: c.and(condition, some))
+            try describe(wrapped, Array(value[layout.payloadLeafRange(ofCase: 1)]), when: c.and(condition, some))
+            return
         }
         if let contents = HashedCollection.contents(of: type) {
             // Each element (key, value) is printed: run its code on an unknown one, if there is one.
             let nonEmpty = c.and(condition, -c.eq(value[0], c.constant(0, width: 64)))
             out.approximations.insert(contents.name)
-            return try contents.types.forEach {
-                try describe($0, fresh(try module.resolve($0)), when: c.and(nonEmpty, c.input(width: 1).bits[0]))
+            for type in contents.types {
+                try describe(type, fresh(try module.resolve(type)), when: c.and(nonEmpty, c.input(width: 1).bits[0]))
             }
+            return
         }
-        guard module.witness(type: type, requirement: "#TextOutputStreamable.write") == nil else {
+        guard module.witness(type: type, requirement: .write) == nil else {
             throw SILError.unsupported("printing \(type), which writes itself to a stream")
         }
-        guard !SILModule.printingRequirements.contains(where: { module.mayHaveUnknownWitness(type: type, requirement: $0) }) else {
+        guard !EncoderRequirement.printing.contains(where: { module.mayHaveUnknownWitness(type: type, requirement: $0.rawValue) }) else {
             throw SILError.unsupported("printing \(type), whose generic conformance logic does not call")
         }
         var described = false
-        for requirement in ["#CustomStringConvertible.description!getter", "#CustomDebugStringConvertible.debugDescription!getter"] {
+        for requirement in [EncoderRequirement.description, .debugDescription] {
             guard let witness = module.witness(type: type, requirement: requirement) else { continue }
             described = true
             _ = try call(witness, value, at: nil, when: condition)
         }
         if described { return }
-        guard module.witness(type: type, requirement: "#CustomReflectable.customMirror!getter") == nil else {
+        guard module.witness(type: type, requirement: .customMirror) == nil else {
             throw SILError.unsupported("printing \(type), which has a custom mirror")
         }
         for part in try module.resolve(type).printedParts() {

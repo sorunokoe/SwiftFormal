@@ -46,9 +46,7 @@ struct BlockEdge: Hashable {
 /// Dominators, back edges and natural loops of one function. Loops must be reducible: after removing the edges
 /// whose target dominates their source, the graph has to be acyclic.
 struct CFG {
-    let count: Int
     let successors: [[Int]]
-    let predecessors: [[Int]]
     let immediateDominator: [Int]
     let backEdges: Set<BlockEdge>
     /// Loop headers in block order.
@@ -92,7 +90,10 @@ struct CFG {
             if next < successors[node].count {
                 stack[stack.count - 1].1 += 1
                 let s = successors[node][next]
-                if !visited[s] { visited[s] = true; stack.append((s, 0)) }
+                if !visited[s] {
+                    visited[s] = true
+                    stack.append((s, 0))
+                }
             } else {
                 postorder.append(node)
                 stack.removeLast()
@@ -112,7 +113,8 @@ struct CFG {
                 var new: Int?
                 for p in predecessors[n] where idom[p] != nil {
                     if let current = new {
-                        var a = p, b = current
+                        var a = p
+                        var b = current
                         while a != b {
                             while number[a] < number[b] { a = idom[a]! }
                             while number[b] < number[a] { b = idom[b]! }
@@ -122,21 +124,17 @@ struct CFG {
                         new = p
                     }
                 }
-                if idom[n] != new { idom[n] = new; changed = true }
+                if idom[n] != new {
+                    idom[n] = new
+                    changed = true
+                }
             }
         }
         let dominator = idom.map { $0! }
-        func dominates(_ a: Int, _ b: Int) -> Bool {
-            var n = b
-            while true {
-                if n == a { return true }
-                if n == 0 { return false }
-                n = dominator[n]
-            }
-        }
-
         var back = Set<BlockEdge>()
-        for (u, ss) in successors.enumerated() { for v in ss where dominates(v, u) { back.insert(BlockEdge(from: u, to: v)) } }
+        for (u, ss) in successors.enumerated() {
+            for v in ss where Self.dominates(v, u, immediateDominator: dominator) { back.insert(BlockEdge(from: u, to: v)) }
+        }
 
         var indegree = [Int](repeating: 0, count: blocks.count)
         for (u, ss) in successors.enumerated() { for v in ss where !back.contains(BlockEdge(from: u, to: v)) { indegree[v] += 1 } }
@@ -166,9 +164,7 @@ struct CFG {
             bodies[h] = body
         }
 
-        self.count = blocks.count
         self.successors = successors
-        self.predecessors = predecessors
         self.immediateDominator = dominator
         self.backEdges = back
         self.headers = headers
@@ -178,7 +174,10 @@ struct CFG {
         self.index = index
     }
 
-    func dominates(_ a: Int, _ b: Int) -> Bool {
+    func dominates(_ a: Int, _ b: Int) -> Bool { Self.dominates(a, b, immediateDominator: immediateDominator) }
+
+    /// Whether block `a` dominates block `b`: `a` is on `b`'s chain of immediate dominators up to the entry.
+    private static func dominates(_ a: Int, _ b: Int, immediateDominator: [Int]) -> Bool {
         var n = b
         while true {
             if n == a { return true }
@@ -298,7 +297,8 @@ package final class SILEncoder {
             makeState: { _, _ in
                 throw SILError.invalid("no loop headers expected")
             }, stack: stack)
-        var trap = c.falseLit, undefined = c.falseLit
+        var trap = c.falseLit
+        var undefined = c.falseLit
         for e in out.traps { trap = c.or(trap, e.condition) }
         for e in out.undefineds { undefined = c.or(undefined, e.condition) }
         var leaves = function.resultWidths.map { c.constant(0, width: $0) }
@@ -368,9 +368,4 @@ package final class SILEncoder {
             return leaves
         }
     }
-
-}
-
-private extension S0Op {
-    var isCast: Bool { self == .trunc || self == .zext || self == .sext }
 }

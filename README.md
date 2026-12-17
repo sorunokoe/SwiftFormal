@@ -227,7 +227,7 @@ Swift. It is tested against real runs, but it is not itself proved correct. Deta
 
 - [Mental model](docs/MENTAL-MODEL.md) and [glossary](docs/GLOSSARY.md): every answer word explained.
 - [Architecture](docs/ARCHITECTURE.md), [what scales](docs/SCALING.md) and [performance](docs/PERFORMANCE.md).
-- [How we got here](archive/README.md): the research and prototypes.
+- [How we got here](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/README.md): the research and prototypes.
 
 ## Contributing
 

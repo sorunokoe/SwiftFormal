@@ -76,7 +76,6 @@ import Testing
             return c.eq(BV(bits: [c.unsignedAddOverflows(v[0], v[1])]), BV(bits: [wrapped]))
         }
     }
-
 }
 
 /// Proofs that take several seconds in a debug build (a 32-bit three-operand adder miter, an 8-bit divider): the slow lane.

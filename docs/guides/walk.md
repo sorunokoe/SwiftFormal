@@ -216,6 +216,9 @@ A `Finite` type that cannot hold invalid values needs no `#requires`.
   @Finite enum Plan { case free, paid(Bool) }
   ```
 
+  A `var` with a default value is walked only with `@Values`. Without it, the domain keeps the default, so it is a
+  sample (`bounded`) and the macro warns. A `let` with a value is a constant and is left out.
+
 - Foreign types (Kotlin sealed classes, types from other packages) cannot be derived. List their values once:
   `Domain.of([...])`, or `Domain.union([...])` for payload cases, or generate them (below).
 - Any sampled part makes the verdict `bounded`.
@@ -395,12 +398,13 @@ whatever its walk says. Two fixes:
 | `swiftformal` | the command: `check`, `doctor`, `lsp`, `strings` |
 
 Validated on 314 real `Rule` types of a real iOS app (the raw data is not public).
-Design and limits: `archive/design/specs/2026-11-05-swiftformal-product-design.md`.
+Design and limits: [product design](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/design/specs/2026-11-05-swiftformal-product-design.md).
 
 ## Migrating from the pre-release names
 
-Each of these names is an unavailable declaration now: code that uses it does not compile, and the error says what to
-write instead.
+0.1 kept each of these names as an unavailable declaration whose error said what to write instead. 0.2 removed them
+([ADR 0010](../decisions/0010-api-breaks-in-0-2.md)): code that uses one fails with "cannot find", and this table
+says what to write instead.
 
 | Before 0.1.0 | Write instead |
 |---|---|

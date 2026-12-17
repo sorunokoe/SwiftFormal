@@ -62,10 +62,10 @@ package enum SILCompiler {
 
 package enum SILVerifier {
     /// Proves `requires(inputs) ⇒ ¬trap ∧ ¬undefined ∧ ensures(inputs, result)` for every input,
-    /// or returns inputs that violate it. The proof is accepted only after the independent RUP checker agrees.
+    /// or returns inputs that violate it. The proof is accepted only after the independent LRAT checker agrees.
     ///
-    /// - Parameter inputSignedBits: optional per-parameter range declaration (see `prove`). The caller must
-    ///   make `requires` consistent with it; a declared range is an assumption, not a check.
+    /// `inputSignedBits` is an optional per-parameter range declaration (see `prove`). The caller must make `requires`
+    /// consistent with it; a declared range is an assumption, not a check.
     package static func prove(
         _ symbol: String,
         in module: SILModule,
@@ -141,7 +141,8 @@ package enum SILVerifier {
         conflictBudget: Int = 1_000_000,
         refining: Bool = false
     ) throws -> ProofVerdict {
-        let fa = try a.function(symbolA), fb = try b.function(symbolB)
+        let fa = try a.function(symbolA)
+        let fb = try b.function(symbolB)
         guard fa.parameterWidths == fb.parameterWidths, fa.resultWidth == fb.resultWidth else {
             throw SILError.invalid("signatures differ")
         }
@@ -294,7 +295,7 @@ struct LoopKey: Hashable, Comparable {
 struct LoopShape {
     let params: [[Int]]
     let cells: [(key: String, width: Int)]
-    var widths: [Int] { params.flatMap { $0 } + cells.map(\.width) }
+    var widths: [Int] { params.flatMap(\.self) + cells.map(\.width) }
 }
 
 /// The loop structure of a function and the shape of each header state, found by encoding the function once with
@@ -363,8 +364,8 @@ struct LoopPlan {
     }
 
     static func flatten(_ params: [[BV]], _ cells: [String: BV], shape: LoopShape, name: String) throws -> [BV] {
-        var flat = params.flatMap { $0 }
-        guard flat.map(\.width) == shape.params.flatMap({ $0 }) else { throw SILError.invalid("state shape mismatch at \(name)") }
+        var flat = params.flatMap(\.self)
+        guard flat.map(\.width) == shape.params.flatMap(\.self) else { throw SILError.invalid("state shape mismatch at \(name)") }
         for (key, width) in shape.cells {
             guard let v = cells[key], v.width == width else {
                 throw SILError.unsupported("stack cell \(key) is not tracked on every path to loop header \(name)")
@@ -482,7 +483,8 @@ extension SILVerifier {
         ensures: (CNFBuilder, [BV], [BV]) -> Int32 = { c, _, _ in c.trueLit }
     ) throws -> LoopProofResult {
         let plan = try LoopPlan(symbol: symbol, module: module)
-        let function = plan.function, cfg = plan.cfg
+        let function = plan.function
+        let cfg = plan.cfg
         let infos = plan.info()
 
         func header(_ name: String, _ what: String) throws -> Int {

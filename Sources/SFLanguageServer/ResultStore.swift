@@ -14,7 +14,7 @@ package enum ChangeScope: Equatable, Sendable {
         }
     }
 
-    package func union(_ other: ChangeScope) -> ChangeScope {
+    package func union(_ other: Self) -> Self {
         switch (self, other) {
         case (.packages(let a), .packages(let b)): .packages(a.union(b))
         default: .everything
@@ -139,12 +139,12 @@ package final class ResultStore {
     /// the run started may affect are stored stale. Returns how many are current.
     @discardableResult
     package func publish(_ run: FinishedRun) -> Int {
-        let testsClosure: Set<String>?? = run.job.tests.map { run.closures[$0.package].flatMap { $0 } }
+        let testsClosure: Set<String>?? = run.job.tests.map { run.closures[$0.package].flatMap(\.self) }
         let later = events.filter { $0.generation > run.generation }
         var current = 0
         for target in run.job.scans {
             let module = run.module(of: target)
-            let ownClosure = run.closures[target.package].flatMap { $0 }
+            let ownClosure = run.closures[target.package].flatMap(\.self)
             results[target] = run.entries(of: target).map { entry in
                 var dependsOn = ownClosure
                 if entry.dependsOnWalks, run.job.walks, let testsClosure {
@@ -168,7 +168,7 @@ package final class ResultStore {
 
     /// Every stored result whose function is in `path`.
     package func results(inFile path: String) -> [StoredResult] {
-        results.values.flatMap { $0 }.filter { $0.file == path }.sorted { ($0.entry.location?.line ?? 0) < ($1.entry.location?.line ?? 0) }
+        results.values.flatMap(\.self).filter { $0.file == path }.sorted { ($0.entry.location?.line ?? 0) < ($1.entry.location?.line ?? 0) }
     }
 
     /// Every stored result.

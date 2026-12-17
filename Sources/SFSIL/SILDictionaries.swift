@@ -75,7 +75,6 @@ extension HashedCollection {
         }
         return nil
     }
-
 }
 
 extension TypeContext {

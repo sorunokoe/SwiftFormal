@@ -54,7 +54,7 @@ final class BinaryDomainBuilder {
                 type: name, category: .enumeration, status: .skipped, reason: "enum is not CaseIterable", member: nil)
             return
         }
-        if type.isOpen && module.sealed[name] == nil {
+        if type.isOpen, module.sealed[name] == nil {
             entries[name] = BinaryDomainEntry(
                 type: name, category: .initializer, status: .skipped,
                 reason: "open class: it may be abstract and its subclasses are not listed (built only as another type's field)",
@@ -91,7 +91,7 @@ final class BinaryDomainBuilder {
     func make(_ name: String, _ type: BinaryType, swiftType: String) -> Result<Made, Failure> {
         if let hierarchy = module.sealed[name] { return sealed(hierarchy, swiftType: swiftType) }
         if type.kind == .protocolType { return .failure(Failure("protocol without an onEnum(of:) switch")) }
-        guard type.hasShared && type.inits.allSatisfy(\.isEmpty) else { return initializer(type, swiftType: swiftType) }
+        guard type.hasShared, type.inits.allSatisfy(\.isEmpty) else { return initializer(type, swiftType: swiftType) }
         // A singleton; its `init()`, if any, returns the same instance (a Kotlin `object` exports both).
         let sampled = (type.isOpen ? ["open class"] : []) + mutableState(type)
         let body = "SwiftFormal.Domain<\(swiftType)>.just(\(swiftType).shared)" + (sampled.isEmpty ? "" : ".asSample")

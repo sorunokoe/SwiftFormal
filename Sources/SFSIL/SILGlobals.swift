@@ -94,7 +94,7 @@ extension SILEncoder {
         let width = access.type.leafWidths.count
         var leaves: [BV]?
         for event in out.returns.reversed() {
-            let stored = try (0..<width).map { (i) throws -> BV in
+            let stored = try (0..<width).map { i throws -> BV in
                 guard let v = event.cells["\(slot)#\(i)"] else {
                     throw SILError.unsupported("the initializer \(access.initializer) may return without storing \(access.global)")
                 }

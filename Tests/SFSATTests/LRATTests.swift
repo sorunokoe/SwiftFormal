@@ -1,11 +1,11 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
-import SFSAT
 import SFCheck
 import SFProve
+import SFSAT
 import SFTestSupport
+import Testing
 
 // MARK: helpers
 
@@ -73,7 +73,8 @@ private func clamp64CNF() -> CNF {
 
 private func mulCommutesCNF(_ width: Int) -> CNF {
     let c = CNFBuilder()
-    let a = c.input(width: width), b = c.input(width: width)
+    let a = c.input(width: width)
+    let b = c.input(width: width)
     c.addClause([-c.eq(c.mul(a, b), c.mul(b, a))])
     return c.cnf
 }
@@ -177,7 +178,10 @@ private func rupClauses(_ steps: [LRATStep]) -> [Clause] {
 
     @Test func textRoundTrip() throws {
         let cnf = Self.square
-        guard let proof = lratProof(cnf) else { Issue.record("expected unsat"); return }
+        guard let proof = lratProof(cnf) else {
+            Issue.record("expected unsat")
+            return
+        }
         let text = proof.text(originalCount: cnf.clauses.count)
         let parsed = try LRATProof.parse(text)
         #expect(parsed == proof)
@@ -203,16 +207,23 @@ private func rupClauses(_ steps: [LRATStep]) -> [Clause] {
             Self.square,
         ]
         for cnf in cases {
-            guard let proof = lratProof(cnf) else { Issue.record("expected unsat"); continue }
+            guard let proof = lratProof(cnf) else {
+                Issue.record("expected unsat")
+                continue
+            }
             try LRATChecker.verify(cnf: cnf, proof: proof)
-            guard case .unsat(let rup) = Solver.solve(cnf) else { Issue.record("expected unsat"); continue }
+            guard case .unsat(let rup) = Solver.solve(cnf) else {
+                Issue.record("expected unsat")
+                continue
+            }
             #expect(RUPChecker.check(cnf: cnf, proof: rup))
         }
     }
 
     @Test func randomSmallInstancesAgreeWithBruteForce() throws {
         var rng = Rng(state: 11)
-        var unsat = 0, sat = 0
+        var unsat = 0
+        var sat = 0
         for i in 0..<500 {
             let n = 8 + rng.below(6)
             let cnf = i % 2 == 0 ? random3(n, Int(Double(n) * 4.6), &rng) : mixed(n, &rng)
@@ -238,7 +249,10 @@ private func rupClauses(_ steps: [LRATStep]) -> [Clause] {
     @Test func pigeonholeProofsAreAccepted() throws {
         for (p, h) in [(4, 3), (6, 5), (8, 7)] {
             let cnf = pigeonhole(p, h)
-            guard let proof = lratProof(cnf) else { Issue.record("expected unsat"); continue }
+            guard let proof = lratProof(cnf) else {
+                Issue.record("expected unsat")
+                continue
+            }
             try LRATChecker.verify(cnf: cnf, proof: proof)
         }
     }
@@ -246,7 +260,10 @@ private func rupClauses(_ steps: [LRATStep]) -> [Clause] {
     /// Learned-clause reduction (deletions), restarts and level-0 simplification all run on these.
     @Test func proofsWithDeletionsAreAccepted() throws {
         let cnf = pigeonhole(9, 8)
-        guard let proof = lratProof(cnf) else { Issue.record("expected unsat"); return }
+        guard let proof = lratProof(cnf) else {
+            Issue.record("expected unsat")
+            return
+        }
         let deletions = proof.steps.filter { if case .delete = $0 { return true } else { return false } }.count
         #expect(deletions > 0)
         try LRATChecker.verify(cnf: cnf, proof: proof)
@@ -254,7 +271,9 @@ private func rupClauses(_ steps: [LRATStep]) -> [Clause] {
 
     @Test func thresholdStressEveryUnsatHasAcceptedProof() throws {
         var rng = Rng(state: 2026)
-        var unsat = 0, sat = 0, steps = 0
+        var unsat = 0
+        var sat = 0
+        var steps = 0
         for _ in 0..<240 {
             let n = 30 + rng.below(31)
             let cnf = random3(n, Int((Double(n) * 4.26).rounded()), &rng)
@@ -337,7 +356,8 @@ private func rupClauses(_ steps: [LRATStep]) -> [Clause] {
         let (cnf, steps) = Self.mutationBase()
         let adds = steps.indices.filter { if case .add(_, _, let h) = steps[$0] { return h.count >= 3 } else { return false } }
         var rng = Rng(state: 99)
-        var accepted = 0, rejected = 0
+        var accepted = 0
+        var rejected = 0
         for round in 0..<300 {
             var copy = steps
             let index = adds[rng.below(adds.count)]
@@ -377,7 +397,10 @@ private func rupClauses(_ steps: [LRATStep]) -> [Clause] {
                 var clauses = cnf.clauses
                 clauses[clauseIndex] = [1, -1]
                 let candidate = CNF(numVars: cnf.numVars, clauses: clauses)
-                if case .sat = Solver.solve(candidate) { weakened = candidate; break }
+                if case .sat = Solver.solve(candidate) {
+                    weakened = candidate
+                    break
+                }
             }
             guard let sat = weakened else { continue }
             tested += 1
@@ -399,13 +422,14 @@ private func rupClauses(_ steps: [LRATStep]) -> [Clause] {
 
     // MARK: prove()
 
-    @Test func proveUsesLRATByDefaultAndRUPOnRequest() throws {
+    @Test func proveChecksAnLRATProofAndReturnsACounterexample() throws {
         let claim: (CNFBuilder, [BV]) throws -> Int32 = { c, v in c.eq(c.add(v[0], v[1]).sum, c.add(v[1], v[0]).sum) }
         #expect(try prove(inputWidths: [12, 12], claim: claim) == .proved)
-        #expect(try prove(inputWidths: [12, 12], proofFormat: .rup, claim: claim) == .proved)
-        #expect(try prove(inputWidths: [12, 12], proofFormat: .lrat, claim: claim) == .proved)
         let wrong: (CNFBuilder, [BV]) throws -> Int32 = { c, v in c.eq(c.add(v[0], v[1]).sum, v[0]) }
-        guard case .counterexample = try prove(inputWidths: [8, 8], claim: wrong) else { Issue.record("expected counterexample"); return }
+        guard case .counterexample = try prove(inputWidths: [8, 8], claim: wrong) else {
+            Issue.record("expected counterexample")
+            return
+        }
     }
 
     // MARK: timing
@@ -422,7 +446,13 @@ private func rupClauses(_ steps: [LRATStep]) -> [Clause] {
         }
         print("LRAT TIMING (release, shared machine, noisy): solve | RUP check | LRAT check | steps | hints | text KB")
         for (name, cnfs) in rows {
-            var solveTime = 0.0, rupTime = 0.0, lratTime = 0.0, stepCount = 0, hintCount = 0, bytes = 0, proofs = 0
+            var solveTime = 0.0
+            var rupTime = 0.0
+            var lratTime = 0.0
+            var stepCount = 0
+            var hintCount = 0
+            var bytes = 0
+            var proofs = 0
             for cnf in cnfs {
                 let (result, t) = timed { Solver.solveLRAT(cnf, conflictBudget: 5_000_000) }
                 solveTime += t

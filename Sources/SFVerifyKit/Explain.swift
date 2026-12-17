@@ -43,7 +43,7 @@ extension Verifier {
     static func locate(_ trail: [SILTrailFrame], functions: [String: FunctionInfo]) -> (at: SourceLocation?, calledFrom: [SourceLocation]) {
         let places = trail.map { frame in frame.value.flatMap { functions[frame.function]?.valueLocations[$0] } }
         guard let inner = places.lastIndex(where: { $0 != nil }) else { return (nil, []) }
-        return (places[inner], places[..<inner].reversed().compactMap { $0 })
+        return (places[inner], places[..<inner].reversed().compactMap(\.self))
     }
 
     /// Fills `category`, `detail`, `at`, `calledFrom` and `hint` of an unsupported function.

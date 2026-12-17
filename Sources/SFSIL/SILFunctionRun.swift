@@ -132,9 +132,9 @@ extension FunctionRun {
             reach = c.trueLit
             parameterLeaves = entryParameters()
         } else {
-            if cfg.isHeader[blockIndex] && !assumed.contains(blockIndex) { return nil }
+            if cfg.isHeader[blockIndex], !assumed.contains(blockIndex) { return nil }
             let edges = incoming[blockIndex] ?? []
-            if edges.isEmpty && !assumed.contains(blockIndex) { return nil }
+            if edges.isEmpty, !assumed.contains(blockIndex) { return nil }
             // A cutpoint is entered with a free state and counts as reached: the invariant is the assumption.
             let cutpoint = assumed.contains(blockIndex) && cfg.isHeader[blockIndex]
             reach = cutpoint ? c.trueLit : edges.dropFirst().reduce(edges.first?.condition ?? c.falseLit) { c.or($0, $1.condition) }
@@ -157,7 +157,7 @@ extension FunctionRun {
         var parameterLeaves: [[BV]] = []
         for (k, parameter) in block.parameters.enumerated() {
             // The `@out` result address starts uninitialized: the function writes it before returning.
-            if k == 0 && function.indirectResult != nil {
+            if k == 0, function.indirectResult != nil {
                 parameterLeaves.append([])
                 continue
             }
@@ -180,7 +180,7 @@ extension FunctionRun {
             }
         }
         let state = try makeState(blockIndex, common)
-        guard state.parameters.map({ $0.map(\.width) }) == block.parameters.map({ $0.type.leafWidths }) else {
+        guard state.parameters.map({ $0.map(\.width) }) == block.parameters.map(\.type.leafWidths) else {
             throw SILError.invalid("fresh state of \(block.id) does not match its parameters")
         }
         out.states[blockIndex] = state
@@ -333,7 +333,6 @@ extension FunctionRun {
         out.traps.append(TrapEvent(block: blockIndex, condition: c.and(live, condition), site: site))
         live = c.and(live, -condition)
     }
-
 }
 
 /// A tracked stack slot address: the slot, the first leaf it points at, and the type stored there.

@@ -95,7 +95,10 @@ public enum Pairwise {
                         let (a, b) = other < factor ? (row[other], value) : (value, row[other])
                         if !covered[low * factorCount + high][a][b] { gain += 1 }
                     }
-                    if gain > bestGain { bestGain = gain; best = value }
+                    if gain > bestGain {
+                        bestGain = gain
+                        best = value
+                    }
                 }
                 row[factor] = best
             }

@@ -74,7 +74,7 @@ package enum CodeActions {
         if let endif = lines.lastIndex(where: { $0.trimmingCharacters(in: .whitespaces) == "#endif" }) {
             return Position(line: endif, character: 0)
         }
-        return Position(line: lines.count - 1, character: lines.last.map { $0.utf16.count } ?? 0)
+        return Position(line: lines.count - 1, character: lines.last.map(\.utf16.count) ?? 0)
     }
 
     private static func replayHeader(module: String) -> String {

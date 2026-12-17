@@ -28,7 +28,7 @@ import Foundation
 extension Check {
     /// The relational claims of the walks in the `.swift` files under `testSources`, with forwarders resolved from
     /// the targets under `packages` that the tests or the `scanned` targets import.
-    public static func relationalRequests(testSources: String, packages: [String], scanned: [String]) -> [RelationalRequest] {
+    package static func relationalRequests(testSources: String, packages: [String], scanned: [String]) -> [RelationalRequest] {
         let files =
             (FileManager.default.enumerator(atPath: testSources)?.compactMap { $0 as? String } ?? [])
             .filter { $0.hasSuffix(".swift") }.map { testSources + "/" + $0 }.sorted()
@@ -108,7 +108,7 @@ extension Check {
     }
 
     /// `records` with logic's `results` laid over their properties (see the top of this file).
-    public static func applyingRelational(_ results: [RelationalResult], to records: [WalkRecord]) -> [WalkRecord] {
+    package static func applyingRelational(_ results: [RelationalResult], to records: [WalkRecord]) -> [WalkRecord] {
         let decided = decidedResults(results)
         return records.map { record in
             var record = record
@@ -125,16 +125,16 @@ extension Check {
                 if result.verdict == .proved { returnsNormally = returnsNormally ?? result }
             }
             // Logic proves a claim only after proving the rule returns normally for every input: that is `total`.
-            if let returnsNormally, let index = record.properties.firstIndex(where: { $0.name == "total" && $0.verdict != "failed" }) {
-                record.properties[index].verdict = "proved"
-                record.properties[index].logic = "proved"
+            if let returnsNormally, let index = record.properties.firstIndex(where: { $0.name == "total" && $0.verdict != .failed }) {
+                record.properties[index].verdict = .proved
+                record.properties[index].logic = .proved
                 record.properties[index].detail = Self.byLogic(returnsNormally)
             }
             if changed {
-                if record.properties.contains(where: { $0.verdict == "failed" }) {
-                    record.verdict = "failed"
-                } else if record.properties.allSatisfy({ $0.verdict == "proved" }) {
-                    record.verdict = "proved"
+                if record.properties.contains(where: { $0.verdict == .failed }) {
+                    record.verdict = .failed
+                } else if record.properties.allSatisfy({ $0.verdict == .proved }) {
+                    record.verdict = .proved
                 }
             }
             return record
@@ -171,20 +171,20 @@ extension Check {
     private static func overlaid(_ result: RelationalResult, on property: WalkRecord.Property, of record: WalkRecord) -> WalkRecord
         .Property?
     {
-        guard property.verdict != "failed", let walked = record.inputType, let rule = result.inputType,
+        guard property.verdict != .failed, let walked = record.inputType, let rule = result.inputType,
             RelationalTypeSource.canonical(walked) == RelationalTypeSource.canonical(rule)
         else { return nil }
         var property = property
         switch result.verdict {
         case .proved:
-            property.verdict = "proved"
-            property.logic = "proved"
+            property.verdict = .proved
+            property.logic = .proved
             property.input = nil
             property.detail = Self.byLogic(result)
         case .refuted:
-            guard !record.domainComplete, property.verdict == "bounded", property.detail == sampleReason else { return nil }
-            property.verdict = "failed"
-            property.logic = "refuted"
+            guard !record.domainComplete, property.verdict == .bounded, property.detail == sampleReason else { return nil }
+            property.verdict = .failed
+            property.logic = .refuted
             property.input = result.inputs
             property.detail = (result.detail.map { $0 + " " } ?? "") + "(found by logic, outside the walked inputs)"
         case .unknown:

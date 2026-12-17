@@ -12,7 +12,7 @@ package import SFSAT
 // refined to the exact circuit, and a counterexample is reported only after the claim is replayed with exact
 // multiplication on concrete inputs.
 //
-// Trust: the lemma clauses are axioms (the RUP checker accepts them as part of the formula). Everything the
+// Trust: the lemma clauses are axioms (the proof checker accepts them as part of the formula). Everything the
 // solver derives from them is checked as in `prove`. The lemma families are listed at `addLemmas(for:)`.
 
 /// Multiplication that is abstract until refined. Claims call `mul` instead of `CNFBuilder.mul`.
@@ -45,9 +45,9 @@ package final class MulAbstraction {
     /// builder (for example by a SIL or LLVM encoder) into this abstraction. No-op in `.exact` mode.
     package func install() {
         guard mode == .abstract else { return }
-        cnf.mulHook = { [unowned self] a, b in self.mul(a, b) }
-        cnf.unsignedMulOverflowHook = { [unowned self] a, b in self.unsignedMulOverflows(a, b) }
-        cnf.signedMulOverflowHook = { [unowned self] a, b in self.signedMulOverflows(a, b) }
+        cnf.mulHook = { [unowned self] a, b in mul(a, b) }
+        cnf.unsignedMulOverflowHook = { [unowned self] a, b in unsignedMulOverflows(a, b) }
+        cnf.signedMulOverflowHook = { [unowned self] a, b in signedMulOverflows(a, b) }
     }
 
     /// Runs `body` with the builder's multiplier hooks off, so internal exact circuits are really exact.
@@ -227,7 +227,7 @@ package final class MulAbstraction {
                         (cnf.sub(v.other, u.other).difference, false),
                     ]
                     for (n, (combined, isSum)) in sums.enumerated() {
-                        if n == 2 && i == j { continue }
+                        if n == 2, i == j { continue }
                         let key =
                             a.bits.lexicographicallyPrecedes(combined.bits)
                             ? Key(x: a.bits, y: combined.bits) : Key(x: combined.bits, y: a.bits)
@@ -289,21 +289,6 @@ package struct RefineOutcome: Sendable {
     package var stats: RefineStats
 }
 
-/// Like `prove`, but multiplications made with the `MulAbstraction` argument are abstract until refined.
-/// `proved` is returned only when the solver refutes a formula whose multiplier constraints are all implied by
-/// real multiplication, and the RUP checker accepts the proof. A counterexample is returned only after the
-/// claim has been replayed with exact multiplication on the concrete inputs.
-package func proveRefining(
-    inputWidths: [Int],
-    inputSignedBits: [Int?]? = nil,
-    conflictBudget: Int = 1_000_000,
-    claim: (CNFBuilder, [BV], MulAbstraction) throws -> Int32
-) throws -> ProofVerdict {
-    try proveRefiningDetailed(
-        inputWidths: inputWidths, inputSignedBits: inputSignedBits, conflictBudget: conflictBudget, claim: claim
-    ).verdict
-}
-
 /// `prove` with the strategy chosen by a flag, for callers that carry a `refining: Bool` option.
 package func proveMaybeRefining(
     inputWidths: [Int],
@@ -318,6 +303,11 @@ package func proveMaybeRefining(
     )
 }
 
+/// Like `prove`, but multiplications made with the `MulAbstraction` argument are abstract until refined.
+/// `proved` is returned only when the solver refutes a formula whose multiplier constraints are all implied by
+/// real multiplication, and the proof checker accepts the proof. A counterexample is returned only after the
+/// claim has been replayed with exact multiplication on the concrete inputs.
+///
 /// `conflictBudget` applies to each solver run; refinement stops after at most one round per multiplier node.
 package func proveRefiningDetailed(
     inputWidths: [Int],

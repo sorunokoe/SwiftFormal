@@ -1,10 +1,10 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
 import SFProve
 import SFSIL
 import SFTestSupport
+import Testing
 
 /// Structs, tuples and fixed-size array literals in real `swiftc` output.
 enum AggFixture {
@@ -173,7 +173,10 @@ private func leafWidth(_ type: String) -> Int {
             """
     }
 
-    private enum Native: Equatable { case trap, values([UInt64]) }
+    private enum Native: Equatable {
+        case trap
+        case values([UInt64])
+    }
 
     /// With unknown array elements the result is not a constant. The trap must still be possible whenever the CPU
     /// traps, and never certain when it does not.
@@ -269,7 +272,8 @@ private func leafWidth(_ type: String) -> Int {
             let native = try Self.runNative(binary: binary, cases: cases, directory: directory)
             try #require(native.count == cases.count)
 
-            var trapsSeen = 0, mismatches: [String] = []
+            var trapsSeen = 0
+            var mismatches: [String] = []
             for (i, m) in meta.enumerated() {
                 let c = CNFBuilder()
                 let args = zip(m.widths, m.args).map { c.constant($0.1, width: $0.0) }
@@ -283,7 +287,8 @@ private func leafWidth(_ type: String) -> Int {
                 guard e.trap == c.trueLit || e.trap == c.falseLit, e.undefined == c.falseLit,
                     let values = try? e.results.map({ try #require(c.constantValue($0)) })
                 else {
-                    mismatches.append("\(cases[i]): circuit is not constant or reports undefined behaviour"); continue
+                    mismatches.append("\(cases[i]): circuit is not constant or reports undefined behaviour")
+                    continue
                 }
                 let model: Native = e.trap == c.trueLit ? .trap : .values(zip(values, m.results).map { $0 & mask($1) })
                 var expected = native[i]
@@ -334,7 +339,10 @@ private func leafWidth(_ type: String) -> Int {
         // A wrong claim yields a counterexample.
         let wrong = try SILVerifier.proveAggregate(
             try AggFixture.symbol("swapP", o), in: module, ensures: { c, a, r in c.and(c.eq(r[0], a[0]), c.eq(r[1], a[1])) })
-        guard case .counterexample(let values) = wrong else { Issue.record("expected a counterexample, got \(wrong)"); return }
+        guard case .counterexample(let values) = wrong else {
+            Issue.record("expected a counterexample, got \(wrong)")
+            return
+        }
         #expect(values[0] != values[1])
 
         let mkQ = try SILVerifier.proveAggregate(
@@ -391,7 +399,10 @@ private func leafWidth(_ type: String) -> Int {
         let module = AggFixture.module(o)
         let symbol = try AggFixture.symbol("checkedP", o)
         let verdict = try SILVerifier.proveAggregate(symbol, in: module)
-        guard case .counterexample(let v) = verdict else { Issue.record("expected an overflow counterexample, got \(verdict)"); return }
+        guard case .counterexample(let v) = verdict else {
+            Issue.record("expected an overflow counterexample, got \(verdict)")
+            return
+        }
         #expect(Int32(truncatingIfNeeded: v[0]).addingReportingOverflow(Int32(truncatingIfNeeded: v[1])).overflow)
         // Excluding the overflow by a precondition proves the function safe.
         let safe = try SILVerifier.proveAggregate(
@@ -407,7 +418,8 @@ private func leafWidth(_ type: String) -> Int {
     @Test func optimizedAndUnoptimizedStructCodeAgree() throws {
         var compared = 0
         for spec in specs where !spec.arrays {
-            let a = try AggFixture.symbol(spec.name, .none), b = try AggFixture.symbol(spec.name, .speed)
+            let a = try AggFixture.symbol(spec.name, .none)
+            let b = try AggFixture.symbol(spec.name, .speed)
             let verdict = try SILVerifier.proveEquivalent(a, in: AggFixture.onone, b, in: AggFixture.speed)
             #expect(verdict == .proved, "\(spec.name): -Onone and -O differ: \(verdict)")
             compared += 1
@@ -451,7 +463,8 @@ private func leafWidth(_ type: String) -> Int {
         // Without the bound the index can be out of range: the bounds check is a trap and is reported.
         let unbounded = try SILVerifier.proveAggregate(try sym("arr"), in: module)
         guard case .counterexample(let v) = unbounded else {
-            Issue.record("expected an out-of-range counterexample, got \(unbounded)"); return
+            Issue.record("expected an out-of-range counterexample, got \(unbounded)")
+            return
         }
         #expect(Self.outside(v, width: 64, count: 4))
 
@@ -473,7 +486,10 @@ private func leafWidth(_ type: String) -> Int {
             ensures: { c, a, r in c.eq(r[0], c.select(c.eq(a[2], c.constant(0, width: 64)), a[0], a[1])) })
         #expect(argidx == .proved)
         let argidxOpen = try SILVerifier.proveAggregate(try sym("argidx"), in: module)
-        guard case .counterexample(let w) = argidxOpen else { Issue.record("expected a counterexample, got \(argidxOpen)"); return }
+        guard case .counterexample(let w) = argidxOpen else {
+            Issue.record("expected a counterexample, got \(argidxOpen)")
+            return
+        }
         #expect(Self.outside([w[2]], width: 64, count: 2))
 
         // Mutation of a local array.
@@ -490,7 +506,10 @@ private func leafWidth(_ type: String) -> Int {
             })
         #expect(mut == .proved)
         let mutOpen = try SILVerifier.proveAggregate(try sym("mut"), in: module)
-        guard case .counterexample(let x) = mutOpen else { Issue.record("expected a counterexample, got \(mutOpen)"); return }
+        guard case .counterexample(let x) = mutOpen else {
+            Issue.record("expected a counterexample, got \(mutOpen)")
+            return
+        }
         #expect(Self.outside(x, width: 64, count: 4))
 
         // count and a literal-only loop.
@@ -510,7 +529,10 @@ private func leafWidth(_ type: String) -> Int {
             ensures: { c, a, r in c.eq(r[0], Self.lookup(c, a[0], table, width: 8)) })
         #expect(lookup == .proved)
         let open = try SILVerifier.proveAggregate(try AggFixture.symbol("lookup", .speed), in: module)
-        guard case .counterexample(let v) = open else { Issue.record("expected a counterexample, got \(open)"); return }
+        guard case .counterexample(let v) = open else {
+            Issue.record("expected a counterexample, got \(open)")
+            return
+        }
         #expect(Self.outside(v, width: 8, count: 8))
 
         // `i & 7` keeps the index inside the table, so no precondition is needed.
@@ -527,7 +549,10 @@ private func leafWidth(_ type: String) -> Int {
         let bad = try SILVerifier.proveAggregate(
             try AggFixture.symbol("lookup2", .speed), in: module,
             ensures: { c, a, r in c.eq(r[0], Self.lookup(c, BV(bits: Array(a[0].bits[0..<3])), wrong, width: 32)) })
-        guard case .counterexample(let b) = bad else { Issue.record("expected a counterexample, got \(bad)"); return }
+        guard case .counterexample(let b) = bad else {
+            Issue.record("expected a counterexample, got \(bad)")
+            return
+        }
         #expect(b[0] & 7 == 5)
     }
 
@@ -577,7 +602,10 @@ private func leafWidth(_ type: String) -> Int {
         #expect(try verdict("arr") == .counterexample([UInt64(bitPattern: Int64.min)]))
         #expect(try verdict("mut") == .counterexample([UInt64(bitPattern: Int64.min), 0]))
         #expect(try verdict("lookup") == .counterexample([128]))  // Int8(-128)
-        guard case .counterexample(let v) = try verdict("argidx") else { Issue.record("x[i] with i outside 0...1"); return }
+        guard case .counterexample(let v) = try verdict("argidx") else {
+            Issue.record("x[i] with i outside 0...1")
+            return
+        }
         #expect(Int64(bitPattern: v[2]) < 0 || v[2] > 1)
     }
 }

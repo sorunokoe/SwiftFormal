@@ -2,3 +2,7 @@
 disabled_rules:
   - force_unwrapping
   - force_try
+  # Deliberate in tests: `run() == run()` checks determinism, and zoo claims compare a value with itself.
+  - identical_operands
+  # `#expect(xs.allSatisfy(\.ok))` does not compile: the macro splits the call and the key path loses its root type.
+  - prefer_key_path

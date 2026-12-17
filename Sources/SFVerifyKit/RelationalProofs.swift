@@ -24,8 +24,8 @@ import SFSIL
 // Tests: Tests/SFVerifyKitTests/RelationalProofTests.swift.
 
 /// One call of a walk's closure: it takes the previous value (the walk's input, for the first) as its only argument.
-public struct RelationalStep: Codable, Sendable, Hashable {
-    public enum Kind: String, Codable, Sendable {
+package struct RelationalStep: Codable, Sendable, Hashable {
+    package enum Kind: String, Codable, Sendable {
         /// `f($0)`, `T.f(x: $0)` (a static function).
         case function
         /// `T(input: $0)`.
@@ -36,15 +36,15 @@ public struct RelationalStep: Codable, Sendable, Hashable {
         case getter
     }
 
-    public var kind: Kind
+    package var kind: Kind
     /// The type that declares the function: the `T` of `T.f(x:)` and `T(input:)`; nil for a free function or a member
     /// of the previous value.
-    public var type: String?
-    public var name: String
+    package var type: String?
+    package var name: String
     /// The argument labels, `_` for none (`["_"]` for `f($0)`); empty for a getter or a method without arguments.
-    public var labels: [String]
+    package var labels: [String]
 
-    public init(_ kind: Kind, type: String? = nil, name: String, labels: [String] = []) {
+    package init(_ kind: Kind, type: String? = nil, name: String, labels: [String] = []) {
         self.kind = kind
         self.type = type
         self.name = name
@@ -61,27 +61,27 @@ public struct RelationalStep: Codable, Sendable, Hashable {
 }
 
 /// A walk's relational property that `check` asks logic to prove for every input.
-public struct RelationalRequest: Codable, Sendable, Equatable {
-    public enum Claim: String, Codable, Sendable {
+package struct RelationalRequest: Codable, Sendable, Equatable {
+    package enum Claim: String, Codable, Sendable {
         case injective
         case roundTrip = "round trip"
         case agrees
     }
 
-    public var claim: Claim
+    package var claim: Claim
     /// Where the walk is (`Prove(…)`), as `WalkRecord.file` and `line` say.
-    public var file: String
-    public var line: Int
+    package var file: String
+    package var line: Int
     /// The property's name in the walk's report (`injective`, `round trip`, `agrees with other rule`).
-    public var property: String
+    package var property: String
     /// The rule: the walk's closure.
-    public var forward: [RelationalStep]
+    package var forward: [RelationalStep]
     /// The inverse (`RoundTrip`) or the other rule (`Agrees`); empty for `Injective`.
-    public var other: [RelationalStep] = []
+    package var other: [RelationalStep] = []
     /// The inverse ends in `!`: it returns an `Optional`, and `nil` is a failure.
-    public var unwrapsOther = false
+    package var unwrapsOther = false
 
-    public init(
+    package init(
         claim: Claim, file: String, line: Int, property: String, forward: [RelationalStep], other: [RelationalStep] = [],
         unwrapsOther: Bool = false
     ) {

@@ -1,6 +1,6 @@
-import Testing
 import SFBV
 import SFProve
+import Testing
 
 @Suite struct ProveTests {
     @Test func additionCommutesAt16Bits() throws {
@@ -18,7 +18,10 @@ import SFProve
         let refuted = try prove(inputWidths: [6], strategy: .refiningMultipliers) { c, v in
             c.eq(c.mul(v[0], c.constant(3, width: 6)), c.add(v[0], v[0]).sum)
         }
-        guard case .counterexample(let values) = refuted else { Issue.record("expected counterexample"); return }
+        guard case .counterexample(let values) = refuted else {
+            Issue.record("expected counterexample")
+            return
+        }
         let x = UInt8(values[0])
         #expect((x &* 3) & 0x3F != (x &+ x) & 0x3F)
     }
@@ -27,7 +30,10 @@ import SFProve
         let verdict = try prove(inputWidths: [16]) { c, v in
             c.eq(c.mul(v[0], c.constant(3, width: 16)), c.add(v[0], v[0]).sum)
         }
-        guard case .counterexample(let values) = verdict else { Issue.record("expected counterexample"); return }
+        guard case .counterexample(let values) = verdict else {
+            Issue.record("expected counterexample")
+            return
+        }
         let x = UInt16(values[0])
         #expect(x &* 3 != x &+ x)
     }
@@ -52,7 +58,10 @@ import SFProve
             let clamped = c.select(c.slt(x, lo), lo, c.select(c.slt(hi, x), hi, x))
             return c.and(c.sle(lo, clamped), c.sle(clamped, hi))
         }
-        guard case .counterexample(let values) = verdict else { Issue.record("expected counterexample"); return }
+        guard case .counterexample(let values) = verdict else {
+            Issue.record("expected counterexample")
+            return
+        }
         let (x, lo, hi) = (Int64(bitPattern: values[0]), Int64(bitPattern: values[1]), Int64(bitPattern: values[2]))
         let clamped = x < lo ? lo : (hi < x ? hi : x)
         #expect(!(lo <= clamped && clamped <= hi))
@@ -64,7 +73,10 @@ import SFProve
             // Claim: overflow is impossible. Must be refuted.
             -c.signedAddOverflows(v[0], v[1])
         }
-        guard case .counterexample(let values) = verdict else { Issue.record("expected counterexample"); return }
+        guard case .counterexample(let values) = verdict else {
+            Issue.record("expected counterexample")
+            return
+        }
         let (x, y) = (Int64(bitPattern: values[0]), Int64(bitPattern: values[1]))
         #expect(x.addingReportingOverflow(y).overflow)
     }

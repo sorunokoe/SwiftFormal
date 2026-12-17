@@ -1,8 +1,9 @@
 import Foundation
 import SFBV
 import SFProve
-@testable import SFSIL
 import Testing
+
+@testable import SFSIL
 
 /// A mapper written as a protocol with an associated `Output`, a `body` and a one-line `execute()` in a protocol
 /// extension, called as `X(input: x).execute()`. At `-Onone` that call is a generic call to `Mapper.execute()` at

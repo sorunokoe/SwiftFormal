@@ -101,7 +101,7 @@ func wholeMinutesBuggy(_ seconds: Double) -> Int {
 }
 
 func wholeMinutesFixed(_ seconds: Double) -> Int {
-    guard seconds < 1e9 && seconds > -1e9 else { return 0 }
+    guard seconds < 1e9, seconds > -1e9 else { return 0 }
     return Int(seconds.rounded(.towardZero)) / 60
 }
 

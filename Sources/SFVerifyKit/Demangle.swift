@@ -12,7 +12,7 @@ enum Demangler {
     static func improve(_ reports: [FunctionReport]) -> [FunctionReport] {
         var symbols: Set<String> = []
         for r in reports {
-            for text in [r.detail, r.counterexample?.failure].compactMap({ $0 }) { symbols.formUnion(tokens(in: text)) }
+            for text in [r.detail, r.counterexample?.failure].compactMap(\.self) { symbols.formUnion(tokens(in: text)) }
         }
         guard !symbols.isEmpty, let names = demangle(Array(symbols)) else { return reports }
         func rewrite(_ text: String?) -> String? {

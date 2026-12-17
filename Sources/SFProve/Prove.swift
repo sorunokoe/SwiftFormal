@@ -18,26 +18,17 @@ public enum ProveError: Error {
     case modelRejected
 }
 
-/// How an UNSAT answer is certified before `prove` returns `.proved`.
-public enum ProofFormat: Sendable {
-    /// The solver logs hints; `LRATChecker` follows them (near-linear time).
-    case lrat
-    /// The solver logs clauses only; `RUPChecker` rediscovers unit propagation (slow fallback).
-    case rup
-}
-
 /// How `prove` builds the circuits it hands to the solver.
 public enum ProofStrategy: Sendable {
     /// Builds every circuit exactly. Best for adders, comparisons and branches.
     case exact
     /// Abstracts each multiplication and refines it only when the solver needs the exact product.
     /// Far faster when a claim needs only algebraic facts about products, and no better when it needs the exact multiplier.
-    /// The proof is always checked as `.lrat`, whatever `proofFormat` says.
     case refiningMultipliers
 }
 
 /// Proves that `claim` holds for all inputs of the given widths, or finds a counterexample.
-/// UNSAT answers are accepted only after the independent checker for `proofFormat` accepts the solver's proof.
+/// UNSAT answers are accepted only after the independent checker (`LRATChecker`) accepts the solver's LRAT proof.
 ///
 /// `inputSignedBits[i]`, when set, declares input `i` to be a sign-extended value of that many bits.
 /// The solver then needs no assumption clause, and multiplications of such inputs shrink to their real width.
@@ -49,12 +40,11 @@ public func prove(
     inputSignedBits: [Int?]? = nil,
     conflictBudget: Int = 1_000_000,
     strategy: ProofStrategy = .exact,
-    proofFormat: ProofFormat = .lrat,
     claim: (CNFBuilder, [BV]) throws -> Int32
 ) throws -> ProofVerdict {
     try proveReporting(
         inputWidths: inputWidths, inputSignedBits: inputSignedBits, conflictBudget: conflictBudget,
-        strategy: strategy, proofFormat: proofFormat, claim: claim
+        strategy: strategy, claim: claim
     ).verdict
 }
 
@@ -84,15 +74,12 @@ package func proveReporting(
     inputSignedBits: [Int?]? = nil,
     conflictBudget: Int = 1_000_000,
     strategy: ProofStrategy = .exact,
-    proofFormat: ProofFormat = .lrat,
     claim: (CNFBuilder, [BV]) throws -> Int32
 ) throws -> ProofOutcome {
     switch strategy {
     case .exact:
         return try proveExactly(
-            inputWidths: inputWidths, inputSignedBits: inputSignedBits, conflictBudget: conflictBudget,
-            proofFormat: proofFormat, claim: claim
-        )
+            inputWidths: inputWidths, inputSignedBits: inputSignedBits, conflictBudget: conflictBudget, claim: claim)
     case .refiningMultipliers:
         let outcome = try proveRefiningDetailed(
             inputWidths: inputWidths, inputSignedBits: inputSignedBits, conflictBudget: conflictBudget
@@ -104,27 +91,10 @@ package func proveReporting(
     }
 }
 
-/// Proves `claim` with exact circuits.
-/// Keeps the signature `prove` had before `strategy:` existed, so code that compiled against it still does.
-@_disfavoredOverload
-public func prove(
-    inputWidths: [Int],
-    inputSignedBits: [Int?]? = nil,
-    conflictBudget: Int = 1_000_000,
-    proofFormat: ProofFormat = .lrat,
-    claim: (CNFBuilder, [BV]) throws -> Int32
-) throws -> ProofVerdict {
-    try proveExactly(
-        inputWidths: inputWidths, inputSignedBits: inputSignedBits, conflictBudget: conflictBudget,
-        proofFormat: proofFormat, claim: claim
-    ).verdict
-}
-
 private func proveExactly(
     inputWidths: [Int],
     inputSignedBits: [Int?]?,
     conflictBudget: Int,
-    proofFormat: ProofFormat,
     claim: (CNFBuilder, [BV]) throws -> Int32
 ) throws -> ProofOutcome {
     let builder = CNFBuilder()
@@ -135,7 +105,7 @@ private func proveExactly(
     let goal = try claim(builder, inputs)
     builder.addClause([-goal])
     let cnf = builder.cnf
-    let memoKey = FormulaMemo.key(cnf, inputs: inputs, conflictBudget: conflictBudget, proofFormat: proofFormat)
+    let memoKey = FormulaMemo.key(cnf, inputs: inputs, conflictBudget: conflictBudget)
     if let known = FormulaMemo.shared.outcome(of: cnf, key: memoKey) { return known }
     // The solver gets only the clauses the negated goal depends on (`CNFCone`); its proof is renumbered and its model
     // extended to the whole formula, and both are checked against the whole formula.
@@ -151,12 +121,7 @@ private func proveExactly(
     switch report.outcome {
     case .unsat(let coneLog):
         let log = coneLog.renumbered(from: cone, formulaClauses: cnf.clauses.count)
-        let accepted: Bool
-        switch proofFormat {
-        case .lrat: accepted = LRATChecker.check(cnf: cnf, proof: LRATProof(log))
-        case .rup: accepted = RUPChecker.check(cnf: cnf, proof: log.rupProof)
-        }
-        guard accepted else { throw ProveError.proofRejected }
+        guard LRATChecker.check(cnf: cnf, proof: LRATProof(log)) else { throw ProveError.proofRejected }
         return outcome(.proved)
     case .sat(let coneModel):
         let model = builder.extend(coneModel, outside: cone)

@@ -156,7 +156,7 @@ extension StdlibSummary {
     static func addStrings(to table: inout [String: Entry]) {
         func add(_ symbol: String, _ name: String, _ operation: TextOperation, tag: String? = nil) {
             table[symbol] = Entry(name: name, summary: .text(operation), isGeneric: false)
-            table[symbol]?.semantics = Set([tag].compactMap { $0 })
+            table[symbol]?.semantics = Set([tag].compactMap(\.self))
         }
         add("$sSS21_builtinStringLiteral17utf8CodeUnitCount7isASCIISSBp_BwBi1_tcfC", "a string literal", .literal, tag: "string.makeUTF8")
         add("$sS2SycfC", "String()", .empty, tag: "string.init_empty")

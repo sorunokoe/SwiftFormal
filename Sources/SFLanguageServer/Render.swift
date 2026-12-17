@@ -65,7 +65,7 @@ package enum Render {
     package static func walked(_ entry: CheckResults.Entry) -> String {
         let records = entry.walks.flatMap(\.records)
         let evaluated = records.reduce(0) { $0 &+ $1.evaluated }
-        let complete = !records.isEmpty && records.allSatisfy { $0.verdict == "proved" && $0.domainComplete }
+        let complete = !records.isEmpty && records.allSatisfy { $0.verdict == .proved && $0.domainComplete }
         let size = records.contains { $0.domainSize == Int.max } ? "2^63+" : "\(records.reduce(0) { $0 &+ $1.domainSize })"
         return "walked \(evaluated)/\(size) (\(complete ? "complete domain" : "sample"))"
     }
@@ -99,7 +99,10 @@ package enum Render {
 
     /// LSP severities.
     package enum Severity: Int, Sendable {
-        case error = 1, warning, information, hint
+        case error = 1
+        case warning
+        case information
+        case hint
     }
 
     /// The diagnostic for a current result, or nil when there is nothing to say (proved, unchecked, or not current).
@@ -122,7 +125,7 @@ package enum Render {
                     "\(name) \(e.failure) when \(e.inputs.joined(separator: ", ")) — concrete counterexample (logic, every input)\(replay)"
                 )
             }
-            let failing = entry.walks.filter { !$0.knownIssue && $0.records.contains { $0.verdict == "failed" } }
+            let failing = entry.walks.filter { !$0.knownIssue && $0.records.contains { $0.verdict == .failed } }
             let detail = failing.flatMap(failedProperties).joined(separator: "; ")
             return Diagnostic(location.line, .error, "\(name) is broken: a walk found a failing input — \(detail)")
         case .walkMissing:
@@ -174,8 +177,8 @@ package enum Render {
     }
 
     private static func failedProperties(_ result: CheckEntry.WalkResult) -> [String] {
-        result.records.filter { $0.verdict == "failed" }.flatMap { record in
-            let failed = record.properties.filter { $0.verdict == "failed" }
+        result.records.filter { $0.verdict == .failed }.flatMap { record in
+            let failed = record.properties.filter { $0.verdict == .failed }
             if failed.isEmpty { return ["walk \"\(record.subject)\" failed"] }
             return failed.map { "\($0.name) fails\($0.input.map { " for \($0)" } ?? "")" }
         }
@@ -228,7 +231,7 @@ package enum Render {
                 lines.append(
                     "- walk \"\(record.subject)\" (\((walk.walk.file as NSString).lastPathComponent):\(walk.walk.line)): "
                         + "\(record.verdict), \(record.evaluated) of \(domain) inputs\(walk.knownIssue ? ", known issue" : "")")
-                for property in record.properties where property.verdict != "proved" {
+                for property in record.properties where property.verdict != .proved {
                     lines.append("  - \(property.name): \(property.verdict)\(property.input.map { " for `\($0)`" } ?? "")")
                 }
             }

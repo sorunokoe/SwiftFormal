@@ -20,16 +20,16 @@ import Foundation
         }
     }
 
-    public static func _forceBridgeFromObjectiveC(_ source: __KitSurface, result: inout Surface?) { result = fromObjectiveC(source) }
+    public static func _forceBridgeFromObjectiveC(_ source: __KitSurface, result: inout Self?) { result = fromObjectiveC(source) }
 
-    public static func _conditionallyBridgeFromObjectiveC(_ source: __KitSurface, result: inout Surface?) -> Bool {
+    public static func _conditionallyBridgeFromObjectiveC(_ source: __KitSurface, result: inout Self?) -> Bool {
         result = fromObjectiveC(source)
         return true
     }
 
-    public static func _unconditionallyBridgeFromObjectiveC(_ source: __KitSurface?) -> Surface { fromObjectiveC(source) }
+    public static func _unconditionallyBridgeFromObjectiveC(_ source: __KitSurface?) -> Self { fromObjectiveC(source) }
 
-    private static func fromObjectiveC(_ source: __KitSurface?) -> Surface {
+    private static func fromObjectiveC(_ source: __KitSurface?) -> Self {
         guard let source else { fatalError("Couldn't map value of Surface from nil") }
         if source == __KitSurface.slow as __KitSurface {
             return .slow

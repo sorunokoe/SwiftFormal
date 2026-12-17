@@ -23,7 +23,7 @@ Facts, checked in Phase 3B:
 ## Decision
 
 2026-11-07: option 1, as an **opt-in** cross-check, `sfverify --cross-check llvm` (item V4 of the
-[Swift internals plan](../../archive/design/plans/2026-11-07-swift-internals.md)). A `safe` would count as cross-checked only
+[Swift internals plan](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/design/plans/2026-11-07-swift-internals.md)). A `safe` would count as cross-checked only
 when `LLVMVerifier.proveEquivalentToSIL` proves the SIL and the LLVM IR encodings of that function equal. The default
 `sfverify` run does not change.
 
@@ -51,3 +51,6 @@ widened.
   `agrees`, 0 `disagrees`, 658 `unread`, each with a `crossCheckReason`. What remains: results written through an
   address (209, mostly `@out` initializers of types holding an existential and `hash(into:)`), existentials (100),
   witness tables and other constant expressions (99), enums that keep their tag in spare bits (about 150 together).
+- 0.2: the cross-check moved out of `SFVerifyKit` into its own target, `SFCrossCheck`, which only `sfverify` links.
+  `SFVerifyKit` declares `ProofCrossChecker` and takes a checker in `VerifyOptions.crossCheck`, so the shipped
+  `swiftformal` no longer contains the LLVM reader. Flags, outcomes and the JSON keys did not change.

@@ -61,7 +61,7 @@ extension Verifier {
 
     /// `info` and its spec functions.
     private static func symbols(_ info: FunctionInfo, _ specs: Contract) -> [String] {
-        [info.symbol] + [specs.requires?.symbol, specs.ensures?.symbol].compactMap { $0 }
+        [info.symbol] + [specs.requires?.symbol, specs.ensures?.symbol].compactMap(\.self)
     }
 
     /// Undecided, or refused only because the inlined call chain is too deep; not a function with loops (its proof
@@ -135,7 +135,7 @@ extension Verifier {
     /// exclusivity checks, and a caller may hold an access to the same object, which would make them trap. Logic does
     /// not know what callers hold, so a proof of such a function is `undecided`; a counterexample is still reported.
     static func heldByCaller(_ report: FunctionReport, module: SILModule) -> FunctionReport {
-        guard report.status == .safe || report.status == .contractHolds,
+        guard report.status.isProved,
             (try? module.function(report.symbol))?.objectParameter != nil
         else { return report }
         var undecided = report

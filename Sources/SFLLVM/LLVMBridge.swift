@@ -223,7 +223,7 @@ private struct BridgePlan {
         guard !resultPieces.isEmpty else { return ([], c.falseLit) }
         let values: [LLVMEncoder.Value]
         switch l.result {
-        case .aggregate(let elements)?: values = elements
+        case .aggregate(let elements): values = elements
         case let v? where resultPieces.count == 1: values = [v]
         default: throw LLVMError.invalid("cross-check: IR result shape")
         }

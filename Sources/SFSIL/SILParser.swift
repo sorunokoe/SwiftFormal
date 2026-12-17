@@ -51,7 +51,10 @@ package struct SILModule: Sendable {
             Self.recordLetGlobal(line, into: &letGlobals)
             if line.hasPrefix("sil "), let at = line.range(of: " @"), line.hasSuffix("{") {
                 let rest = line[line.index(after: at.lowerBound)...]
-                guard let end = rest.range(of: " : ") else { i += 1; continue }
+                guard let end = rest.range(of: " : ") else {
+                    i += 1
+                    continue
+                }
                 let symbol = String(rest[rest.index(after: rest.startIndex)..<end.lowerBound])
                 bodies[symbol] = Self.body(lines, after: &i)
                 headers[symbol] = line
@@ -63,7 +66,8 @@ package struct SILModule: Sendable {
             } else if let name = Self.importedModule(line) {
                 if !imports.contains(name) { imports.append(name) }
             } else if line.hasPrefix("sil_witness_table "), line.hasSuffix("{") {
-                let table = Self.body(lines, after: &i), entries = table.compactMap(Self.witnessEntry)
+                let table = Self.body(lines, after: &i)
+                let entries = table.compactMap(Self.witnessEntry)
                 if let type = Self.witnessTableType(line) {
                     for entry in entries { addWitness("\(type): \(entry.requirement)", entry.symbol) }
                     associatedTypes.add(of: type, table: table)
@@ -85,7 +89,7 @@ package struct SILModule: Sendable {
     /// bodies are known here. SIL names types without their module, so a type name declared in both becomes
     /// ambiguous (never resolved), and a conformance the two disagree on is dropped. Symbols are mangled with their
     /// module, so a body present in both is the same function.
-    package mutating func link(_ other: SILModule) {
+    package mutating func link(_ other: Self) {
         for (symbol, body) in other.bodies where bodies[symbol] == nil {
             bodies[symbol] = body
             headers[symbol] = other.headers[symbol]
@@ -172,11 +176,6 @@ package struct SILModule: Sendable {
         return symbol.isEmpty ? nil : (requirement, symbol)
     }
 
-    /// The symbol implementing `requirement` (for example `#Hashable.hash`) for `type`, from its witness table.
-    package func witness(type: String, requirement: String) -> String? {
-        encoderWitness(type: type, requirement: requirement)
-    }
-
     /// The layout of a type spelled in SIL (for example a generic substitution).
     package func resolve(_ type: String) throws(SILError) -> ValueType {
         try types.resolve(type)
@@ -218,7 +217,10 @@ package struct SILModule: Sendable {
             let line = lines[i]
             let lineIndent = line.prefix { $0 == " " }.count
             let member = line.trimmingCharacters(in: .whitespaces)
-            if lineIndent == indent, member.hasPrefix("}") { i += 1; break }
+            if lineIndent == indent, member.hasPrefix("}") {
+                i += 1
+                break
+            }
             if lineIndent > indent, member.hasSuffix("{"), declarationKind(line) != nil {
                 i = scanDeclaration(lines, from: i, prefix: name + ".", into: &types)
                 continue
@@ -359,7 +361,7 @@ package struct SILModule: Sendable {
     package func bodyLines(of symbol: String) -> [String]? { bodies[symbol] }
 
     /// A copy of the module in which `symbol` has the body `lines`.
-    package func replacingBody(of symbol: String, with lines: [String]) -> SILModule {
+    package func replacingBody(of symbol: String, with lines: [String]) -> Self {
         var copy = self
         copy.bodies[symbol] = lines
         return copy

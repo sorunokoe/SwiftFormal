@@ -1,5 +1,5 @@
-package import Foundation
 import Darwin
+package import Foundation
 
 /// JSON-RPC over a pair of file handles (standard input and output), with `Content-Length` framing.
 package final class StdioTransport: @unchecked Sendable {

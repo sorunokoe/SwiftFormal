@@ -11,17 +11,17 @@ import Foundation
 /// * The caller gets the notes of each module in `--scan` order, a module's only after those of the modules before it,
 ///   and the reports in that order: the same as one after another. The first module in that order that fails ends
 ///   the run with its error, after the modules running then finish; no module after it starts.
-public enum ScanSchedule {
+package enum ScanSchedule {
     /// Packages scanned at the same time when `--jobs` is not given: half the cores (a proof is itself parallel) and
     /// at most one per 2 GiB of memory (a module of a production app took up to 0.7 GB), at least one.
-    public static var defaultJobs: Int {
+    package static var defaultJobs: Int {
         let info = ProcessInfo.processInfo
         return max(1, min(info.activeProcessorCount / 2, Int(info.physicalMemory >> 31)))
     }
 
     /// The folder SwiftPM builds the package at `package` in: modules with the same one share SwiftPM's lock and its
     /// saved commands. A symbolic link and `..` resolve, so two spellings of one package are one package.
-    public static func buildFolder(of package: String) -> String {
+    package static func buildFolder(of package: String) -> String {
         URL(fileURLWithPath: package).standardizedFileURL.resolvingSymlinksInPath().path + "/.build"
     }
 
@@ -31,12 +31,12 @@ public enum ScanSchedule {
 
     /// What is done with each module: `plan` builds it, `compiler` names the compiler a plan built with, and `prove`
     /// verifies it. Each gets a `note` for stderr.
-    public struct Stages<Planned: Sendable, Report: Sendable>: Sendable {
-        public var plan: @Sendable (Int, _ note: @escaping @Sendable (String) -> Void) throws -> Planned
-        public var compiler: @Sendable (Planned) -> String?
-        public var prove: @Sendable (Int, Planned, _ note: @escaping @Sendable (String) -> Void) throws -> Report
+    package struct Stages<Planned: Sendable, Report: Sendable>: Sendable {
+        package var plan: @Sendable (Int, _ note: @escaping @Sendable (String) -> Void) throws -> Planned
+        package var compiler: @Sendable (Planned) -> String?
+        package var prove: @Sendable (Int, Planned, _ note: @escaping @Sendable (String) -> Void) throws -> Report
 
-        public init(
+        package init(
             plan: @escaping @Sendable (Int, _ note: @escaping @Sendable (String) -> Void) throws -> Planned,
             compiler: @escaping @Sendable (Planned) -> String?,
             prove: @escaping @Sendable (Int, Planned, _ note: @escaping @Sendable (String) -> Void) throws -> Report
@@ -50,7 +50,7 @@ public enum ScanSchedule {
     /// Plans and proves modules `0..<count`, at most `jobs` packages at a time; `folder(i)` is module `i`'s package
     /// build folder. `note` is called on the calling thread only. With `jobs` 1, or one package, each module is
     /// planned and proved on the calling thread, in order.
-    public static func run<Planned: Sendable, Report: Sendable>(
+    package static func run<Planned: Sendable, Report: Sendable>(
         count: Int, jobs: Int, folder: (Int) -> String, stages: Stages<Planned, Report>,
         note: @escaping @Sendable (String) -> Void
     ) throws -> [Report] {
@@ -143,7 +143,7 @@ public enum ScanSchedule {
         func proving<Value>(_ compiler: String?, _ work: () throws -> Value) rethrows -> Value {
             condition.withLock {
                 waiting[compiler, default: 0] += 1
-                while proving > 0 && (provingCompiler != compiler || waiting.contains { $0.key != compiler && $0.value > 0 }) {
+                while proving > 0, provingCompiler != compiler || (waiting.contains { $0.key != compiler && $0.value > 0 }) {
                     condition.wait()
                 }
                 waiting[compiler, default: 0] -= 1
@@ -164,7 +164,7 @@ public enum ScanSchedule {
             var emitted = 0
             while true {
                 condition.lock()
-                while emitted == notes[index].count && results[index] == nil { condition.wait() }
+                while emitted == notes[index].count, results[index] == nil { condition.wait() }
                 let lines = Array(notes[index][emitted...])
                 let result = emitted + lines.count == notes[index].count ? results[index] : nil
                 condition.unlock()

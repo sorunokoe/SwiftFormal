@@ -42,7 +42,8 @@ enum ForeignTypeCheck {
 
     /// `clangTypes(in:)` on the printed trees.
     static func clangTypes(inTrees text: String) -> (classes: Set<String>, protocols: Set<String>) {
-        var classes: Set<String> = [], protocols: Set<String> = []
+        var classes: Set<String> = []
+        var protocols: Set<String> = []
         let lines = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         for (i, line) in lines.enumerated() where i + 2 < lines.count && (line == "kind=Class" || line == "kind=Protocol") {
             guard lines[i + 1] == "kind=Module, text=\"__C\"", lines[i + 2].hasPrefix("kind=Identifier, text=\""),
@@ -120,7 +121,7 @@ enum ForeignTypeCheck {
         var errors: [Int: [String]] = [:]
         for line in text.replacing(/\u{1B}\[[0-9;]*m/, with: "").split(separator: "\n") {
             guard line.hasPrefix(file + ":") else {
-                if line.contains("error:") { return nil }
+                if line.contains("error:") { return nil }  // compiler output: a line swiftc printed
                 continue
             }
             let parts = line.dropFirst(file.count + 1).split(separator: ":", maxSplits: 3)

@@ -7,10 +7,10 @@ import Foundation
 /// An entry is used only when the directory, every directory above it and the entry itself pass `TrustedFiles`, and
 /// its key (`ScanKeyContext`) matches. A stored counterexample is replayed on every use. A run never fails because of
 /// the cache: when it cannot read or write, the function is verified as without it, and `ProofCacheUse` counts it.
-public final class ScanProofCache: @unchecked Sendable {
+package final class ScanProofCache: @unchecked Sendable {
     /// The directory given, made absolute (a relative one is under the current directory); entries are in its
     /// `scan-v1` subdirectory.
-    public let directory: String
+    package let directory: String
     private let lock = NSLock()
     /// Whether the directory passed `TrustedFiles`; nil until first used.
     private var checked: Trust?
@@ -22,7 +22,7 @@ public final class ScanProofCache: @unchecked Sendable {
     package let versions: String?
 
     /// A cache in `directory`, created (readable by the user only) when first used.
-    public convenience init(directory: String) { self.init(directory: directory, versions: nil) }
+    package convenience init(directory: String) { self.init(directory: directory, versions: nil) }
 
     package init(directory: String, versions: String?) {
         self.directory = URL(fileURLWithPath: directory).standardizedFileURL.path
@@ -31,7 +31,7 @@ public final class ScanProofCache: @unchecked Sendable {
     }
 
     /// The default directory for a package: `<root>/.build/swiftformal/proofs`.
-    public static func directory(package root: String) -> String {
+    package static func directory(package root: String) -> String {
         URL(fileURLWithPath: root).standardizedFileURL.path + "/.build/swiftformal/proofs"
     }
 
@@ -39,7 +39,7 @@ public final class ScanProofCache: @unchecked Sendable {
     package func forRun() -> ScanProofCache { ScanProofCache(directory: directory, versions: versions) }
 
     /// What this cache did so far.
-    public var use: ProofCacheUse {
+    package var use: ProofCacheUse {
         lock.lock()
         defer { lock.unlock() }
         return counts
@@ -125,36 +125,36 @@ public final class ScanProofCache: @unchecked Sendable {
 }
 
 /// What the proof cache did in a run; in `ScanReport.proofCache`.
-public struct ProofCacheUse: Codable, Sendable, Equatable {
+package struct ProofCacheUse: Codable, Sendable, Equatable {
     /// The cache directory.
-    public var directory: String
+    package var directory: String
     /// False when the directory (or one above it) is not trusted: then no entry was read or written.
-    public var trusted = true
+    package var trusted = true
     /// Functions whose answer came from the cache (a counterexample replayed).
-    public var hits = 0
+    package var hits = 0
     /// Lookups that found no entry.
-    public var misses = 0
+    package var misses = 0
     /// Answers written.
-    public var stored = 0
+    package var stored = 0
     /// Entries found but not used: not trusted, unreadable, for another key, or a counterexample that did not replay.
-    public var rejected = 0
+    package var rejected = 0
     /// Functions verified without the cache because part of their identity was not known.
-    public var unkeyed = 0
+    package var unkeyed = 0
     /// Reads or writes that failed (the function was verified as without the cache).
-    public var ioErrors = 0
+    package var ioErrors = 0
     /// Time spent computing keys, summed over threads.
-    public var keySeconds = 0.0
+    package var keySeconds = 0.0
 
-    public init(directory: String) { self.directory = directory }
+    package init(directory: String) { self.directory = directory }
 
     /// A few words for a progress line: `412 from the proof cache`, or why it was not used.
-    public var shortSummary: String {
+    package var shortSummary: String {
         guard trusted else { return "proof cache not trusted: \(directory)" }
         return "\(hits) from the proof cache" + (ioErrors > 0 ? ", \(ioErrors) cache errors" : "")
     }
 
     /// One line for the text report: what came from the cache, or why it was not used.
-    public var summary: String {
+    package var summary: String {
         guard trusted else {
             return "Proof cache: not used, \(directory) is not trusted (it or a directory above it can be changed by others)"
         }

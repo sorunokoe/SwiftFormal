@@ -31,7 +31,7 @@ extension SILText {
             if firstLocation[block] == nil, let loc { firstLocation[block] = loc }
             recordValue(trimmed, at: loc)
             if trimmed.hasPrefix("debug_value "), let n = trimmed.byteRange(of: ", name \""), let a = trimmed.byteRange(of: ", argno "),
-                let index = Int(trimmed[a.upperBound...].prefix { $0.isNumber })
+                let index = Int(trimmed[a.upperBound...].prefix(while: \.isNumber))
             {
                 parameterNames[index] = String(trimmed[n.upperBound...].prefix { $0 != "\"" })
             } else if trimmed.hasPrefix("cond_fail "), let loc {

@@ -93,11 +93,3 @@ extension SILModule {
         return base.isEmpty ? nil : String(base)
     }
 }
-
-extension SILModule {
-    /// The requirements whose witnesses Swift's printer may run.
-    static let printingRequirements = [
-        "#TextOutputStreamable.write", "#CustomStringConvertible.description!getter",
-        "#CustomDebugStringConvertible.debugDescription!getter", "#CustomReflectable.customMirror!getter",
-    ]
-}

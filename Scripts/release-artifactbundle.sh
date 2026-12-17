@@ -22,17 +22,17 @@ scratch="$root/.build/artifactbundle-build"
 
 arch_flags=()
 for arch in $archs; do arch_flags+=(--arch "$arch"); done
-# swiftformal does not need sfgen, so the Generator trait (swift-syntax) stays out. The prefix maps take the checkout
+# The prefix maps take the checkout
 # path out of the compiled code; the linker's `-S` leaves out the debug map (paths and times of this machine's object
 # files, of no use to anyone else), and ZERO_AR_DATE=1 zeroes archive member times. Either would otherwise change the
 # binary (and its UUID) with the folder or the time of the build.
 export ZERO_AR_DATE=1
-swift build -c release --product swiftformal --disable-default-traits --scratch-path "$scratch" "${arch_flags[@]}" \
+swift build -c release --product swiftformal --scratch-path "$scratch" "${arch_flags[@]}" \
   -Xswiftc -file-prefix-map -Xswiftc "$root=/swiftformal" \
   -Xswiftc -file-prefix-map -Xswiftc "$scratch=/swiftformal-build" \
   -Xcc "-ffile-prefix-map=$root=/swiftformal" \
   -Xlinker -S
-binary="$(swift build -c release --product swiftformal --disable-default-traits --scratch-path "$scratch" "${arch_flags[@]}" --show-bin-path)/swiftformal"
+binary="$(swift build -c release --product swiftformal --scratch-path "$scratch" "${arch_flags[@]}" --show-bin-path)/swiftformal"
 
 # Only libraries every supported macOS has: /usr/lib and /System. A Swift 6.2+ compatibility library
 # (libswiftCompatibilitySpan.dylib, part of the OS only from macOS 26) would keep it from starting on macOS 13 to 15.

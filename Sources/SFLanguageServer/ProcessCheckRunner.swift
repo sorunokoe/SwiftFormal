@@ -150,21 +150,26 @@ final class ProcessRun: RunningCheck, @unchecked Sendable {
     func main() {
         var closures: [String: Set<String>?] = [:]
         for package in job.packages {
-            if isCancelled { return completion(.cancelled) }
+            if isCancelled {
+                completion(.cancelled)
+                return
+            }
             progress("reading the manifests of \((package as NSString).lastPathComponent) …")
             closures[package] = runner.manifests.closure(package)
         }
-        let roots = Array(Set(job.packages.flatMap { closures[$0].flatMap { $0 } ?? [$0] })).sorted()
+        let roots = Array(Set(job.packages.flatMap { closures[$0].flatMap(\.self) ?? [$0] })).sorted()
         let start = InputSnapshot.capture(roots: roots, context: runner.context(), hash: true)
         lock.lock()
         if cancelled {
             lock.unlock()
-            return completion(.cancelled)
+            completion(.cancelled)
+            return
         }
         let child: ChildProcess
         do { child = try ChildProcess.spawn(runner.executable, job.arguments) } catch {
             lock.unlock()
-            return completion(.failed(message: "\(error)"))
+            completion(.failed(message: "\(error)"))
+            return
         }
         self.child = child
         lock.unlock()
@@ -177,14 +182,16 @@ final class ProcessRun: RunningCheck, @unchecked Sendable {
         if isCancelled {
             killed.wait()
             _ = child.reap()
-            return completion(.cancelled)
+            completion(.cancelled)
+            return
         }
         let status = child.reap()
         lines.finished.wait()
         let end = InputSnapshot.capture(roots: roots, context: runner.context(), hash: false)
         guard status == 0 || status == 1 else {
             let why = lines.last.isEmpty ? "exit status \(status)" : lines.last.joined(separator: "\n")
-            return completion(.failed(message: "swiftformal check failed: \(why)"))
+            completion(.failed(message: "swiftformal check failed: \(why)"))
+            return
         }
         do {
             let results = try CheckResults.read(output)

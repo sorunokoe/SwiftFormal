@@ -47,7 +47,10 @@ func lex(_ line: String) -> [Token] {
         i += 1  // opening quote
         var text = ""
         while i < chars.count, chars[i] != "\"" {
-            if chars[i] == "\\" && i + 1 < chars.count { text.append(chars[i]); i += 1 }
+            if chars[i] == "\\", i + 1 < chars.count {
+                text.append(chars[i])
+                i += 1
+            }
             text.append(chars[i])
             i += 1
         }
@@ -56,14 +59,23 @@ func lex(_ line: String) -> [Token] {
     }
     func run() -> String {
         var text = ""
-        while i < chars.count, isWordCharacter(chars[i]) { text.append(chars[i]); i += 1 }
+        while i < chars.count, isWordCharacter(chars[i]) {
+            text.append(chars[i])
+            i += 1
+        }
         return text
     }
     while i < chars.count {
         let ch = chars[i]
-        if ch == " " || ch == "\t" || ch == "\r" { i += 1; continue }
+        if ch == " " || ch == "\t" || ch == "\r" {
+            i += 1
+            continue
+        }
         if ch == ";" { break }
-        if ch == "\"" { tokens.append(.string(quoted())); continue }
+        if ch == "\"" {
+            tokens.append(.string(quoted()))
+            continue
+        }
         if ch == "%" || ch == "@" {
             i += 1
             let name = (i < chars.count && chars[i] == "\"") ? quoted() : run()
@@ -94,11 +106,11 @@ indirect enum LType: Equatable, Sendable {
     case void
     case ptr
     /// `{ a, b }`: fields at their natural alignment.
-    case tuple([LType])
+    case tuple([Self])
     /// `<{ a, b }>`: fields without padding between them (Swift prints its own types this way).
-    case packed([LType])
+    case packed([Self])
     /// `[n x T]`.
-    case array(Int, LType)
+    case array(Int, Self)
     case named(String)
     case other(String)
 
@@ -258,7 +270,10 @@ private struct Cursor {
     }
 
     mutating func eat(_ c: Character) -> Bool {
-        if peek() == .punct(c) { index += 1; return true }
+        if peek() == .punct(c) {
+            index += 1
+            return true
+        }
         return false
     }
 
@@ -267,7 +282,10 @@ private struct Cursor {
     }
 
     mutating func eatWord(_ w: String) -> Bool {
-        if peek() == .word(w) { index += 1; return true }
+        if peek() == .word(w) {
+            index += 1
+            return true
+        }
         return false
     }
 
@@ -413,7 +431,8 @@ private struct Cursor {
             index += 1
             if w == "range" { throw LLVMError.unsupported("range attribute on an argument") }
             if peek() == .punct("(") {
-                index += 1; try skipBalanced(open: "(", close: ")")
+                index += 1
+                try skipBalanced(open: "(", close: ")")
             } else if w == "align", case .int? = peek() {
                 index += 1
             }
@@ -532,19 +551,19 @@ private func skipHeaderPrefix(_ cursor: inout Cursor, symbol: String) throws -> 
     var range: RangeAttribute?
     while true {
         switch cursor.peek() {
-        case .word(let w)? where w == "range":
+        case .word(let w) where w == "range":
             cursor.index += 1
             range = try cursor.rangeAttribute()
-        case .word(let w)? where w == "dereferenceable" || w == "align":
+        case .word(let w) where w == "dereferenceable" || w == "align":
             cursor.index += 1
             if cursor.eat("(") { try cursor.skipBalanced(open: "(", close: ")") } else if case .int? = cursor.peek() { cursor.index += 1 }
-        case .word(let w)? where headerPrefixWords.contains(w):
+        case .word(let w) where headerPrefixWords.contains(w):
             cursor.index += 1
-        case .word(let w)? where w == "void" || w == "ptr" || (w.hasPrefix("i") && Int(w.dropFirst()) != nil):
+        case .word(let w) where w == "void" || w == "ptr" || (w.hasPrefix("i") && Int(w.dropFirst()) != nil):
             return range
-        case .punct("{")?, .punct("<")?, .local?:
+        case .punct("{"), .punct("<"), .local:
             return range
-        case .word(let w)?:
+        case .word(let w):
             throw LLVMError.unsupported("'\(w)' in the definition of \(symbol)")
         default:
             throw LLVMError.invalid("definition of \(symbol) without a result type")
@@ -650,7 +669,9 @@ private func parseFunction(symbol: String, header: String, body: [String]) throw
     func finish(_ terminator: Terminator) throws {
         guard let id = label else { throw LLVMError.invalid("terminator outside a block in \(symbol)") }
         blocks.append(Block(id: id, phis: phis, instructions: instructions, terminator: terminator))
-        label = nil; phis = []; instructions = []
+        label = nil
+        phis = []
+        instructions = []
     }
 
     for raw in logicalLines(body) {
@@ -688,7 +709,10 @@ private func parseFunction(symbol: String, header: String, body: [String]) throw
         case "add", "sub", "mul", "udiv", "sdiv", "urem", "srem", "shl", "lshr", "ashr", "and", "or", "xor":
             guard let op = BinaryOp(rawValue: opcode), let allowed = allowedFlags[op] else { throw LLVMError.invalid(opcode) }
             var flags = Set<String>()
-            while case .word(let w)? = cursor.peek(), allowed.contains(w) { flags.insert(w); cursor.index += 1 }
+            while case .word(let w)? = cursor.peek(), allowed.contains(w) {
+                flags.insert(w)
+                cursor.index += 1
+            }
             let n = try cursor.intType()
             let a = try cursor.operand()
             try cursor.expect(",")
@@ -718,7 +742,10 @@ private func parseFunction(symbol: String, header: String, body: [String]) throw
             instructions.append(.select(result: try need(), condition: cond.operand, type: ta, a, b))
         case "zext", "sext", "trunc":
             var flags = Set<String>()
-            while case .word(let w)? = cursor.peek(), ["nneg", "nuw", "nsw"].contains(w) { flags.insert(w); cursor.index += 1 }
+            while case .word(let w)? = cursor.peek(), ["nneg", "nuw", "nsw"].contains(w) {
+                flags.insert(w)
+                cursor.index += 1
+            }
             let from = try cursor.typedOperand()
             guard cursor.eatWord("to") else { throw LLVMError.invalid("cast without 'to': \(raw)") }
             let to = try cursor.intType()

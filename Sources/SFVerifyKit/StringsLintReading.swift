@@ -131,7 +131,7 @@ extension StringsLint {
                 continue
             }
             table.entries[key] = [:]
-            for case let (language, localization as [String: Any]) in item["localizations"] as? [String: Any] ?? [:] {
+            for case (let language, let localization as [String: Any]) in item["localizations"] as? [String: Any] ?? [:] {
                 table.languages.insert(language)
                 table.entries[key, default: [:]][language] = entry(localization)
             }
@@ -143,7 +143,7 @@ extension StringsLint {
     static func entry(_ localization: [String: Any]) -> Entry {
         var entry = Entry(formats: [], varies: false)
         collect(localization, into: &entry)
-        for case let (name, substitution as [String: Any]) in localization["substitutions"] as? [String: Any] ?? [:] {
+        for case (let name, let substitution as [String: Any]) in localization["substitutions"] as? [String: Any] ?? [:] {
             let position = substitution["argNum"] as? Int
             let specifier = substitution["formatSpecifier"] as? String ?? "@"
             entry.substitutions[name] = (position, specifier)

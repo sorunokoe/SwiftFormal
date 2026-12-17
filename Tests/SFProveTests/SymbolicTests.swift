@@ -1,6 +1,6 @@
-import Testing
 import SFProve
 import SFTestSupport
+import Testing
 
 @Suite(.tags(.slow)) struct SymbolicTests {
     /// `abs` written the obvious way traps for `Int32.min`; the verifier finds that exact input.
@@ -25,7 +25,10 @@ import SFTestSupport
     /// The classic midpoint bug: `(a + b) / 2` overflows for large values. The witness replays natively.
     @Test func midpointOverflowIsFoundAndReplays() throws {
         let verdict = try proveSigned(widths: [32, 32]) { v in (v[0] + v[1]) / 2 <= Int(Int32.max) }
-        guard case .mayTrap(let values) = verdict else { Issue.record("expected mayTrap, got \(verdict)"); return }
+        guard case .mayTrap(let values) = verdict else {
+            Issue.record("expected mayTrap, got \(verdict)")
+            return
+        }
         let (a, b) = (Int32(values[0]), Int32(values[1]))
         #expect(a.addingReportingOverflow(b).overflow)
     }
@@ -37,7 +40,10 @@ import SFTestSupport
             return lo <= middle && middle <= hi
         }
         // `hi - lo` can still overflow when lo < 0 < hi, and the verifier must say so.
-        guard case .mayTrap(let values) = verdict else { Issue.record("expected mayTrap, got \(verdict)"); return }
+        guard case .mayTrap(let values) = verdict else {
+            Issue.record("expected mayTrap, got \(verdict)")
+            return
+        }
         let (lo, hi) = (Int32(values[0]), Int32(values[1]))
         #expect(lo <= hi && hi.subtractingReportingOverflow(lo).overflow)
 
@@ -52,7 +58,10 @@ import SFTestSupport
     /// A wrong claim without a trap is reported as such, with a replayable input.
     @Test func falseClaimIsDistinguishedFromTrap() throws {
         let verdict = try proveSigned(widths: [16]) { v in v[0] &* v[0].literal(2) > v[0] }
-        guard case .claimFails(let values) = verdict else { Issue.record("expected claimFails, got \(verdict)"); return }
+        guard case .claimFails(let values) = verdict else {
+            Issue.record("expected claimFails, got \(verdict)")
+            return
+        }
         let x = Int16(values[0])
         #expect(!(x &* 2 > x))
     }
@@ -66,7 +75,10 @@ import SFTestSupport
         }
         #expect(verdict == .proved)
         let unguarded = try proveSigned(widths: [16, 16]) { v in (v[0] / v[1]) == (v[0] / v[1]) }
-        guard case .mayTrap(let values) = unguarded else { Issue.record("expected mayTrap"); return }
+        guard case .mayTrap(let values) = unguarded else {
+            Issue.record("expected mayTrap")
+            return
+        }
         #expect(values[1] == 0 || (values[0] == Int64(Int16.min) && values[1] == -1))
     }
 
@@ -78,7 +90,10 @@ import SFTestSupport
             return result >= 0 && result <= price
         }
         let open = try proveSigned(widths: [16, 16], claim: body)
-        guard case .mayTrap = open else { Issue.record("expected mayTrap, got \(open)"); return }
+        guard case .mayTrap = open else {
+            Issue.record("expected mayTrap, got \(open)")
+            return
+        }
 
         let ranged = try proveSigned(
             widths: [16, 16],
@@ -89,8 +104,10 @@ import SFTestSupport
     }
 }
 
-private extension SymbolicInt {
-    func isNegativeThen(_ whenNegative: @autoclosure () -> SymbolicInt, else other: @autoclosure () -> SymbolicInt) -> SymbolicInt {
+extension SymbolicInt {
+    fileprivate func isNegativeThen(_ whenNegative: @autoclosure () -> SymbolicInt, else other: @autoclosure () -> SymbolicInt)
+        -> SymbolicInt
+    {
         (self < 0).then(whenNegative(), else: other())
     }
 }

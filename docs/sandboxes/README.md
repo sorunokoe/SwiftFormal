@@ -20,13 +20,14 @@ A sandbox is one small piece of SwiftFormal that builds, tests and runs on its o
 | [SFProve](SFProve.md) | Symbolic proofs (preview): whole integer ranges | `SFProveTests` (slow) | macOS, iOS | both test consumers are slow |
 | [SFSemantics](SFSemantics.md) | What Swift's integer operations mean (`S0`) | `SFSemanticsTests` (about 50 s) | macOS, iOS | consumer tests are slow |
 | [SFSIL](SFSIL.md) | Reads compiler SIL, proof cache, compiler pin | `SFSILTests` (slow) | macOS | largest sandbox; needs `Process` |
-| [SFLLVM](SFLLVM.md) | Reads LLVM IR (second reader) | `SFOracleTests` (slow) | macOS | no production consumer; ADR 0008 |
+| [SFLLVM](SFLLVM.md) | Reads LLVM IR (second reader) | `SFOracleTests` (slow) | macOS | used only by `sfverify --cross-check`; ADR 0008 |
 | [SFVerifyKit](SFVerifyKit.md) | Scan: the engine behind `swiftformal check` | `SFVerifyKitTests` | macOS | needs `Process`; first golden run |
+| [SFCrossCheck](SFCrossCheck.md) | `sfverify --cross-check`: SFLLVM checks Scan's proofs | `SFVerifyKitTests` | macOS | many proofs `unread` |
 | [sfverify](sfverify.md) | The maintainers' scanner command (no product) | none | macOS | none of its own |
 | [SwiftFormalScaling](SwiftFormalScaling.md) | Scaling curves (only with `SWIFTFORMAL_BENCH`) | none | macOS | needs `-enable-testing` |
 | [SwiftFormalCLI](SwiftFormalCLI.md) | The `swiftformal` command: logic first, then walks | none | macOS | none of its own |
 | [SFLanguageServer](SFLanguageServer.md) | `swiftformal lsp`: verdicts in the editor, never stale ✓ | `SFLanguageServerTests` | macOS | a change no watcher reports is caught only for the function's own file |
-| [SFGenKit](SFGenKit.md) | Generates checks from symbol graphs | `SFGenKitTests` | macOS | no end-to-end check |
+| [SFGenKit](SFGenKit.md) | Generates walk domains from symbol graphs | `SFGenKitTests` | macOS | no end-to-end check |
 | [sfgen](sfgen.md) | The maintainers' generator command (no product) | none | macOS | no consumer in this repository |
 | [SFTestSupport](SFTestSupport.md) | Test tags `.slow` and `.oracle` for the lanes | none | macOS | `swift test` cannot select tags yet |
 

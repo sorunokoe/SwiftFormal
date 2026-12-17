@@ -1,9 +1,10 @@
 import Foundation
+// `proveSigned` and `prove` of SFProve, which SwiftFormalTesting re-exports.
+import SwiftFormalTesting
+
 // `@testable`: the walk functions are `package` (users walk with `Prove`), so this package, built with
 // `-enable-testing`, reaches them as SwiftFormal's own tests do.
 @testable import SwiftFormal
-// `proveSigned` and `prove` of SFProve, which SwiftFormalTesting re-exports.
-import SwiftFormalTesting
 
 // Wall time of the workloads the performance work changed, best of `--repeat` runs (default 5).
 // Wall time on a shared machine is noisy, so nothing compares these numbers; the deterministic gate is
@@ -58,15 +59,8 @@ measure("Prove walk, 1M sampled inputs of a 10M domain") {
     for _ in 0..<1_200 { value = value &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407 }
     return Int(truncatingIfNeeded: value >> 1)
 }
-let cores = ProcessInfo.processInfo.activeProcessorCount
 measure("Prove walk, 200k inputs, 1 us function, serial") {
     keep(runWalk("burn", burn, over: .int(0...199_999)) { Property.satisfies("non-negative") { _, y in y >= 0 } })
-}
-measure("Prove walk, 200k inputs, 1 us function, all cores") {
-    keep(
-        runWalk("burn", burn, over: .int(0...199_999), parallelism: .threads(cores)) {
-            Property.satisfies("non-negative") { _, y in y >= 0 }
-        })
 }
 measure("@Verify walk (verify_<name>), 100k inputs") {
     keep(
@@ -97,7 +91,10 @@ measure("Prove walk, 1M inputs, int domain through 3 maps") {
     keep(runWalk("triple", triple, over: Domain<Int>.int(0...999_999).map { $0 &+ 1 }.map { $0 &- 1 }.map { $0 ^ 0 }))
 }
 measure("Prove walk, 1M inputs, struct mapped from a product") {
-    struct Point { var x: Int; var y: Int }
+    struct Point {
+        var x: Int
+        var y: Int
+    }
     keep(
         runWalk(
             "sum", { (p: Point) in p.x &+ p.y },
@@ -105,9 +102,6 @@ measure("Prove walk, 1M inputs, struct mapped from a product") {
 }
 measure("Prove walk, 32k inputs of a union of 2,000 parts") {
     keep(runWalk("triple", triple, over: .union((0..<2_000).map { Domain<Int>.int($0 * 100...$0 * 100 + 15) })))
-}
-measure("runPartition 100k inputs into 20k outputs") {
-    keep(runPartition({ (x: Int) in x % 20_000 }, over: .int(0...99_999)))
 }
 try measure("SFProve proveSigned: 16-bit discount") {
     keep(

@@ -71,7 +71,7 @@ package final class CompilerDependencies: @unchecked Sendable {
                     word += String(repeating: "\\", count: run / 2)
                     if run % 2 == 1 { word.append(" ") } else { end() }
                     index += run + 1
-                } else if next == "#" && run == 1 {
+                } else if next == "#", run == 1 {
                     word.append("#")
                     index += 2
                 } else {

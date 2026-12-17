@@ -96,9 +96,16 @@ import Testing
         Prove(it: storedCodeFixed, over: .allCases) { RoundTrip(through: { try Self.value(DistanceUnit(rawValue: $0)) }) }
     }
 
-    /// The inputs of each output as one range, in order: the partition the mapper draws.
+    /// The runs of inputs with one output, in order: the bands the mapper draws.
     private static func bands(_ level: @escaping (Int) -> BatteryLevel) -> [String] {
-        runPartition(level, over: .int(0...100)).groups.map { "\($0.output): \($0.inputs.first ?? -1)...\($0.inputs.last ?? -1)" }
+        let outputs = (0...100).map(level)
+        var bands: [String] = []
+        var start = 0
+        for input in 1...outputs.count where input == outputs.count || outputs[input] != outputs[start] {
+            bands.append("\(outputs[start]): \(start)...\(input - 1)")
+            start = input
+        }
+        return bands
     }
 
     @Test func shape8AnOffByOneBoundary() {

@@ -115,7 +115,7 @@ private struct IteratorModel {
         guard values.count == call.writtenTypes.count,
             zip(values, call.writtenTypes).allSatisfy({ $0.map(\.width) == $1.leafWidths }), call.resultType.leafWidths.isEmpty
         else { throw SILError.invalid("\(call.name): results of unexpected shape") }
-        effect.writtenBack = values.flatMap { $0 }
+        effect.writtenBack = values.flatMap(\.self)
     }
 
     /// The leaves of an Optional of `type` that is `.some(payload)` when `isSome`, else `.none` (payload leaves zero).
@@ -230,7 +230,9 @@ private struct IteratorModel {
     /// `stride(from:to:by:)` / `stride(from:through:by:)`: `StrideTo(_start:end:stride:)`, whose initializer makes
     /// `_precondition(stride != 0, "Stride size must not be zero")` (`Stride.swift`).
     mutating func stride() throws {
-        let start = try input(1, [64]), end = try input(2, [64]), step = try input(3, [64])
+        let start = try input(1, [64])
+        let end = try input(2, [64])
+        let step = try input(3, [64])
         trap(c.eq(step[0], constant(0, 64)), "Stride size must not be zero")
         try write([start + end + step])
     }
@@ -253,7 +255,9 @@ private struct IteratorModel {
         let state = try input(1, iterator.leafWidths)
         guard state.count == (through ? 7 : 6) else { throw SILError.invalid("\(call.name): stride iterator state") }
         let (end, step, hasIndex, index, value) = (state[1], state[2], state[3].bits[0], state[4], state[5])
-        let zero = constant(0, 64), minimum = constant(1 << 63, 64), maximum = constant((1 << 63) - 1, 64)
+        let zero = constant(0, 64)
+        let minimum = constant(1 << 63, 64)
+        let maximum = constant((1 << 63) - 1, 64)
         let ascending = c.slt(zero, step)
         let past = c.mux(ascending, c.sle(end, value), c.sle(value, end))
         let sum = c.add(value, step).sum

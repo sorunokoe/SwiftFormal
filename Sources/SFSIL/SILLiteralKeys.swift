@@ -116,7 +116,7 @@ extension SILEncoder {
             return zip(a, b).reduce(c.trueLit) { c.and($0, c.eq($1.0, $1.1)) }
         }
         guard !StdlibSummary.isStandardType(type), StdlibSummary.optionalWrapped(type) == nil,
-            TypeContext.arrayElement(type) == nil, let witness = module.witness(type: type, requirement: "#Equatable.\"==\"")
+            TypeContext.arrayElement(type) == nil, let witness = module.witness(type: type, requirement: .equals)
         else { return nil }
         let result = try call.call(witness, a + b, condition)
         guard result.results.count == 1, result.results[0].width == 1 else { return nil }

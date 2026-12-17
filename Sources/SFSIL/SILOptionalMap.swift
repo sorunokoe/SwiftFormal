@@ -23,7 +23,7 @@ import SFSemantics
 enum OptionalTransform: Sendable {
     case map, flatMap
 
-    static let symbols: [String: OptionalTransform] = [
+    static let symbols: [String: Self] = [
         "$sSq3mapyqd_0_Sgqd_0_xqd__YKXEqd__YKs5ErrorRd__Ri_d_0_r0_lF": .map,
         "$sSq7flatMapyqd_0_SgABxqd__YKXEqd__YKs5ErrorRd__Ri_d_0_r0_lF": .flatMap,
     ]
@@ -82,7 +82,8 @@ extension SILModule {
 
     private static func closureSignature(_ type: String, _ symbol: String) throws(SILError) -> ClosureSignature {
         if let match = type.wholeMatch(of: /@convention\(thin\) @substituted <([^>]*)> \((.*)\) -> \((.*)\) for <(.*)>/) {
-            let parameters = splitTopLevel(String(match.1)), arguments = splitTopLevel(String(match.4))
+            let parameters = splitTopLevel(String(match.1))
+            let arguments = splitTopLevel(String(match.4))
             guard parameters.count == arguments.count else { throw SILError.unsupported("closure \(symbol): its substitution") }
             return ClosureSignature(
                 substitution: Dictionary(zip(parameters, arguments), uniquingKeysWith: { first, _ in first }),

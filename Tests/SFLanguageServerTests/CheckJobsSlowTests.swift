@@ -13,7 +13,7 @@ import Testing
         /// Whether packages were scanned at the same time (that line was there).
         var atOnce = false
 
-        static func == (a: Run, b: Run) -> Bool { (a.status, a.output, a.notes) == (b.status, b.output, b.notes) }
+        static func == (a: Self, b: Self) -> Bool { (a.status, a.output, a.notes) == (b.status, b.output, b.notes) }
     }
 
     private static func check(_ arguments: [String], in root: String) throws -> Run {

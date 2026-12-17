@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import SFVerifyKit
 
 /// `swiftformal check --gate`: which functions the build checks, and which verdicts fail it.
@@ -16,7 +17,7 @@ import Testing
         try text.write(toFile: path, atomically: true, encoding: .utf8)
     }
 
-    private func function(
+    func function(
         _ name: String, _ status: ScanStatus, file: String = "/p/Shop.swift", line: Int, contract: Bool = false,
         category: String? = nil, example: ScanCounterexample? = nil
     ) -> FunctionReport {
@@ -25,13 +26,13 @@ import Testing
             category: category, detail: nil, counterexample: example, hasContract: contract, seconds: 0)
     }
 
-    private func report(_ functions: [FunctionReport]) -> ScanReport {
+    func report(_ functions: [FunctionReport]) -> ScanReport {
         ScanReport(
             module: "Shop", optimization: "-Onone", functions: functions,
             timing: .init(compileSeconds: 0, parseSeconds: 0, verifySeconds: 0, silBytes: 0))
     }
 
-    private func promise(_ name: String, _ kind: Promise.Kind, line: Int) -> Promise {
+    func promise(_ name: String, _ kind: Promise.Kind, line: Int) -> Promise {
         Promise(
             file: "/p/Shop.swift", firstLine: line, declarationLine: line + 1, name: name, kind: kind,
             walk: kind == .verify ? "verify_\(name)()" : nil)
@@ -59,8 +60,9 @@ import Testing
         let found = BuildCheck.promises(in: [file])
         #expect(found.promises.map(\.name).sorted() == ["a", "b", "e"])
         #expect(found.problems.count == 1)
-        #expect(found.problems.first?.contains("Shop.swift:7:1: error: [SwiftFormal] `// sf:verify` is no longer read") == true)
-        #expect(found.problems.first?.contains("write the contract in place with @Verify, #requires and #ensures") == true)
+        #expect(found.problems.first?.severity == .error)
+        #expect(found.problems.first?.text.contains("Shop.swift:7:1: error: [SwiftFormal] `// sf:verify` is no longer read") == true)
+        #expect(found.problems.first?.text.contains("write the contract in place with @Verify, #requires and #ensures") == true)
         #expect(found.promises.first { $0.name == "b" }?.declarationLine == 4)
         #expect(found.promises.first { $0.name == "a" }?.walk == "verify_a()")
         #expect(found.promises.first { $0.name == "e" }.map { $0.walk == nil } == true)
@@ -155,6 +157,31 @@ import Testing
         let strict = BuildCheck.evaluate(
             report([boxed]), promises: [promise("boxed", .verify, line: 20)], strict: true)
         #expect(!strict.passed)
+    }
+
+    /// With the test sources given, "not proved by logic" is an error unless a walk is linked to the function: the build
+    /// then sees the test that checks it, and a promise nothing checks fails it.
+    @Test func notProvedByLogicNeedsALinkedWalkWhenTheTestsAreGiven() {
+        let boxed = function("Shop.boxed(_:)", .unsupported, line: 21, category: "classes and objects")
+        let other = function("Shop.other(_:)", .unsupported, line: 31, category: "classes and objects")
+        let promises = [promise("boxed", .verify, line: 20), promise("other", .verify, line: 30)]
+        let walk = WalkCheck(subject: "Shop.boxed", file: "/p/ShopTests.swift", line: 9, suite: "ShopProofTests", test: "boxed")
+
+        let covered = BuildCheck.evaluate(report([boxed]), promises: [promises[0]], walks: [walk])
+        #expect(covered.passed && covered.unproved == 1)
+        #expect(covered.diagnostics.allSatisfy { !$0.contains(": error: ") && !$0.contains(": warning: ") })
+        #expect(covered.diagnostics.contains { $0.contains(": note: [SwiftFormal] Shop.boxed(_:)") && $0.contains("ShopTests.swift:9") })
+
+        let uncovered = BuildCheck.evaluate(report([other]), promises: [promises[1]], walks: [walk])
+        #expect(!uncovered.passed)
+        #expect(uncovered.diagnostics.first?.contains(": error: [SwiftFormal] Shop.other(_:) is not proved") == true)
+        #expect(uncovered.diagnostics.first?.contains("no walk is linked to it") == true)
+
+        let none = BuildCheck.evaluate(report([other]), promises: [promises[1]], walks: [])
+        #expect(!none.passed)
+
+        let missing = BuildCheck.evaluate(report([]), promises: [promises[1]], walks: [walk])
+        #expect(!missing.passed)
     }
 
     /// App study round 6, L8: an undecided function gives the reason Scan gave. "Within the budget" only for the budget;

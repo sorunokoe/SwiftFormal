@@ -8,25 +8,25 @@ extension SwiftPMBuild {
     /// every module it compiled: one build for a run that scans and then runs tests (`swiftformal check`). Each scanned
     /// target of `root` is then planned from the returned log (`plan(log:target:scratch:)`), and the tests run without
     /// building. Nil when the build failed: then each scan builds its own target, and `swift test` shows the error.
-    public static func buildIncludingTests(root: String) throws -> String? {
+    package static func buildIncludingTests(root: String) throws -> String? {
         try buildPackage(root: URL(fileURLWithPath: root).standardizedFileURL.path, tests: true, serial: false)
     }
 
     /// `swift build -v` in `root` (every target, no tests), for a run that scans several targets: each is then planned
     /// from the returned log with `plan(fromPackageBuild:root:target:)`. Nil when the build failed.
-    public static func buildPackage(root: String) throws -> String? {
+    package static func buildPackage(root: String) throws -> String? {
         try buildPackage(root: URL(fileURLWithPath: root).standardizedFileURL.path, tests: false, serial: false)
     }
 
     /// Whether SwiftPM built in `root`'s `.build` before (either build system). A run that checks several targets builds
     /// the whole package only then: on a fresh checkout that would build targets the run does not need.
-    public static func hasBuiltBefore(root: String) -> Bool {
+    package static func hasBuiltBefore(root: String) -> Bool {
         let scratch = URL(fileURLWithPath: root).standardizedFileURL.path + "/.build"
         return buildDescription(in: scratch) != nil || FileManager.default.fileExists(atPath: scratch + "/debug.yaml")
     }
 
     /// `plan(fromTestsBuild:root:target:)` for a `buildPackage` log.
-    public static func plan(fromPackageBuild log: String, root: String, target: String) throws -> (plan: Plan, log: String)? {
+    package static func plan(fromPackageBuild log: String, root: String, target: String) throws -> (plan: Plan, log: String)? {
         try plan(fromBuild: log, root: root, target: target, tests: false)
     }
 
@@ -35,7 +35,7 @@ extension SwiftPMBuild {
     /// dropped and the package is built that way again, one task at a time, as `plan(root:target:)` does: later runs
     /// then find the command saved for this build description. Returns the plan and the log to use from then on; nil
     /// when that build fails.
-    public static func plan(fromTestsBuild log: String, root: String, target: String) throws -> (plan: Plan, log: String)? {
+    package static func plan(fromTestsBuild log: String, root: String, target: String) throws -> (plan: Plan, log: String)? {
         try plan(fromBuild: log, root: root, target: target, tests: true)
     }
 

@@ -64,7 +64,8 @@ import Testing
         let dir = NSTemporaryDirectory() + "sfv-check-mutation-\(UUID().uuidString)"
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(atPath: dir) }
-        let stubFile = dir + "/SwiftFormal.swift", appFile = dir + "/App.swift"
+        let stubFile = dir + "/SwiftFormal.swift"
+        let appFile = dir + "/App.swift"
         try VerifyContractScanTests.stub.write(toFile: stubFile, atomically: true, encoding: .utf8)
         try app.write(toFile: appFile, atomically: true, encoding: .utf8)
         let module = Process()

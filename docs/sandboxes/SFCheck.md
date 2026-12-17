@@ -1,7 +1,7 @@
 # SFCheck: the second engineer who countersigns
 
 **Job (Inspector view):** the independent checker. It reads the solver's proof step by step and agrees or refuses. It does no searching and shares no code with the solver.
-**Raw input → typed → result:** a CNF and an LRAT proof → `LRATChecker` / `RUPChecker` → accepted, or a rejection naming the step.
+**Raw input → typed → result:** a CNF and an LRAT proof → `LRATChecker` → accepted, or a rejection naming the step. `RUPChecker` checks clause-only proofs in the solver's tests; no proof path uses it.
 **Depends on:** SFCNF. **Must not depend on:** SFSAT, SFBV, or anything else. This is the independence rule in `docs/TRUST.md`; `Scripts/check-layering.py` fails on any other dependency.
 **Fast loop:** `Scripts/sandbox.py SFCheck` (runs `SFSATTests`, slow in debug, unmeasured). **Connected loop:** `Scripts/sandbox.py SFCheck --connect`
 **Real consumers:** SFProve: a `proved` is accepted only after this checker agrees. Then `Scripts/check-golden.sh`.

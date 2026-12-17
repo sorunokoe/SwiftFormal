@@ -144,7 +144,7 @@ has (the walk property for a golden table is `Matches(table:)`).
 In the test target (products `SwiftFormal` and `SwiftFormalTesting`), from SwiftFormal's `Examples/Walk`. `Prove` is
 the only way to walk: every form is `Prove(it: …, over: …) { properties }`. Names from before 0.1.0 (`expectProved`,
 `expectNoTrap`, `verify(…)`, `verifyContracts`, `partition`, `lockBehavior`, `walkInExitTest`, `prove(…)`, `Table`,
-`Image`) do not compile; replace them where you find them (the compiler's error says with what). The walk covers the
+`Image`) do not compile; replace them where you find them, using the migrating table in SwiftFormal's walk guide. The walk covers the
 function its `it:` closure calls, here `label(for:)`:
 
 ```swift

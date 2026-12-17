@@ -1,9 +1,10 @@
 import Testing
+
 @_spi(Extending) @testable import SwiftFormal
 
-// The faster walk, `partition` and `evenlySpaced` must give the results of the code they replaced.
+// The faster walk and `evenlySpaced` must give the results of the code they replaced.
 
-/// Equatable but not Hashable, so `partition` and `table` take the linear-search overloads. Printed as its value, so
+/// Equatable but not Hashable, so `table` takes the linear-search overload. Printed as its value, so
 /// reports of both overloads read the same.
 private struct OnlyEquatable: Equatable, CustomStringConvertible, ExpressibleByIntegerLiteral {
     let value: Int
@@ -15,30 +16,6 @@ private struct OnlyEquatable: Equatable, CustomStringConvertible, ExpressibleByI
 private struct Failure: Error {}
 
 @Suite struct WalkEquivalenceTests {
-    @Test func hashedPartitionHasTheGroupsOfTheLinearOne() {
-        let domain = Domain.int(-500...1_500)
-        let hashed = runPartition(
-            { (x: Int) -> Int in
-                if x % 97 == 13 { throw Failure() }
-                return (x &* 7919) % 37
-            }, over: domain)
-        let linear = runPartition(
-            { (x: Int) -> OnlyEquatable in
-                if x % 97 == 13 { throw Failure() }
-                return OnlyEquatable(value: (x &* 7919) % 37)
-            }, over: domain)
-        #expect(hashed.groups.map(\.output) == linear.groups.map(\.output.value))
-        #expect(hashed.groups.map(\.inputs) == linear.groups.map(\.inputs))
-        #expect(hashed.threw.map(\.input) == linear.threw.map(\.input))
-        #expect(hashed.inputCount == linear.inputCount)
-    }
-
-    @Test func hashedPartitionKeepsNaNsApartLikeEquality() {
-        let result = runPartition({ (x: Int) -> Double in x < 3 ? .nan : Double(x % 2) }, over: .int(0...6))
-        #expect(result.groups.count == 3 + 2)
-        #expect(result.groups.prefix(3).allSatisfy { $0.output.isNaN && $0.inputs.count == 1 })
-    }
-
     @Test func evenlySpacedPicksTheSameIndicesAndNoLongerOverflows() {
         let small = Domain.int(0...1_000).evenlySpaced(7)
         #expect((0..<small.count).map { small[$0] } == (0..<7).map { $0 * 1_000 / 6 })

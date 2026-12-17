@@ -82,7 +82,6 @@ All results: Apple M4 Pro, Apple Swift 6.4.
 | `runWalk` (behind `Prove`), 1 000 000 sampled inputs | 137 ms | 19 ms |
 | `@Verify` walk (`verify_<name>`), 100 000 inputs | 30 ms | 8 ms |
 | `Contract.requires`, 1 000 000 calls | 10.6 ms | 1.8 ms |
-| `runPartition`, 100 000 inputs into 20 000 outputs | 41.2 s | 15 ms |
 | `proveSigned` (`SFProve`), 16-bit discount | 69 ms | 66 ms |
 | `prove` (`SFProve`), 32-bit `a*b == b*a` to 20 000 conflicts | 1.15 s | 1.08 s |
 
@@ -92,8 +91,6 @@ All results: Apple M4 Pro, Apple Swift 6.4.
 |---|---:|---:|
 | `runWalk` (behind `Prove`), 1 000 000 inputs, no properties | 18.3 ms | 4.9 ms |
 | `runWalk` (behind `Prove`), a union of 2 000 parts | 354 ms | 3.6 ms |
-| `runWalk` (behind `Prove`), 200 000 inputs of a 1 µs function, `parallelism: .threads(14)` | 211 ms (serial) | 46 ms |
-| `runPartition`, 100 000 inputs | 14.4 ms | 4.0 ms |
 | `runWalk` (behind `Prove`) over a 3-field product | 13.0 ms | 7.9 ms |
 | `runWalk` (behind `Prove`) over a struct mapped from a product | 13.8 ms | 7.6 ms |
 
@@ -193,7 +190,7 @@ AppFeature (the app's only target with promises), release binaries, load 12 to 2
 A one-file fast path would win at most 2.5 to 3×, and it is **not sound**. Primary-file SIL is a different
 compilation: 11 of its 80 bodies differ from the whole-module ones. It also lacks other files' bodies, deinits, witness
 tables (3 against 587) and globals, which Scan needs for module-wide facts such as "no deinit runs code". Details:
-`archive/design/plans/2026-11-08-dx-and-speed.md`, section "Phase 3".
+[the DX and speed plan](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/design/plans/2026-11-08-dx-and-speed.md), section "Phase 3".
 
 The four `--scan` modules as four concurrent processes: 28.8 and 26.5 s warm, against 55.5 and 65.8 s one after
 another; identical verdicts on 2,994 functions; 0.25 to 0.69 GB peak memory per module. This now runs in one process

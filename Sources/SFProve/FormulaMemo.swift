@@ -15,7 +15,6 @@ final class FormulaMemo: @unchecked Sendable {
         var clauseCount: Int
         var inputs: [[Int32]]
         var conflictBudget: Int
-        var proofFormat: ProofFormat
     }
 
     /// Answers that took fewer conflicts are cheaper to find again than to keep.
@@ -29,10 +28,10 @@ final class FormulaMemo: @unchecked Sendable {
     private var entries: [Key: [(clauses: [Clause], outcome: ProofOutcome)]] = [:]
     private var stored = 0
 
-    static func key(_ cnf: CNF, inputs: [BV], conflictBudget: Int, proofFormat: ProofFormat) -> Key {
+    static func key(_ cnf: CNF, inputs: [BV], conflictBudget: Int) -> Key {
         Key(
             numVars: cnf.numVars, clauseCount: cnf.clauses.count, inputs: inputs.map(\.bits),
-            conflictBudget: conflictBudget, proofFormat: proofFormat)
+            conflictBudget: conflictBudget)
     }
 
     /// The answer kept for a formula equal to `cnf`, if any.

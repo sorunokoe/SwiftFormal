@@ -11,13 +11,20 @@ extension LanguageServer {
             var scans = config.scans
             if config.tests == nil || !config.walks, let root = Paths.packageRoot(of: path) {
                 let reached = config.scans.filter { manifests.cachedClosure($0.package)?.contains(root) ?? true }
-                guard !reached.isEmpty else { return log("\((path as NSString).lastPathComponent): no configured target reads it") }
+                guard !reached.isEmpty else {
+                    log("\((path as NSString).lastPathComponent): no configured target reads it")
+                    return
+                }
                 scans = reached
             }
             let job = CheckJob(scans: scans, tests: config.tests, walks: config.walks, budget: config.budget)
-            return request(job, changed: path)
+            request(job, changed: path)
+            return
         }
-        guard let root = Paths.packageRoot(of: path) else { return log("\(path) is in no Swift package: nothing to check") }
+        guard let root = Paths.packageRoot(of: path) else {
+            log("\(path) is in no Swift package: nothing to check")
+            return
+        }
         let manifests = manifests
         DispatchQueue.global().async {
             let target = manifests.manifest(root)?.target(containing: path)
@@ -138,7 +145,7 @@ extension LanguageServer {
                     "source": "swiftformal", "message": .string(diagnostic.message),
                 ]
             }
-            if diagnostics.isEmpty && !publishedDiagnostics.contains(path) { continue }
+            if diagnostics.isEmpty, !publishedDiagnostics.contains(path) { continue }
             if diagnostics.isEmpty { publishedDiagnostics.remove(path) } else { publishedDiagnostics.insert(path) }
             var params: JSONValue = ["uri": .string(documents[path]?.uri ?? Paths.uri(path: path)), "diagnostics": .array(diagnostics)]
             if case .object(var members) = params, let version = documents[path]?.version {
@@ -165,7 +172,7 @@ extension LanguageServer {
         let items: [JSONValue] = store.all.compactMap { result in
             guard let file = result.file, !Paths.isIgnored(file, roots: roots), let location = result.entry.location else { return nil }
             if hashes[file] == nil { hashes[file] = .some(currentHash(file)) }
-            let current = result.isCurrent(currentHash: hashes[file].flatMap { $0 })
+            let current = result.isCurrent(currentHash: hashes[file].flatMap(\.self))
             return [
                 "id": .string(result.id), "package": .string(result.target.package),
                 "module": .string(result.entry.module), "function": .string(result.entry.function),

@@ -45,37 +45,38 @@ public struct SymbolicBool {
     let literal: Int32
 
     /// The logical negation of `value`.
-    public static prefix func ! (value: SymbolicBool) -> SymbolicBool {
-        SymbolicBool(context: value.context, literal: -value.literal)
+    public static prefix func ! (value: Self) -> Self {
+        Self(context: value.context, literal: -value.literal)
     }
 
     /// Short circuits like Swift: the right side only counts where the left side is true.
-    public static func && (lhs: SymbolicBool, rhs: @autoclosure () -> SymbolicBool) -> SymbolicBool {
+    public static func && (lhs: Self, rhs: @autoclosure () -> Self) -> Self {
         let right = lhs.context.guarded(by: lhs.literal) { rhs() }
-        return SymbolicBool(context: lhs.context, literal: lhs.context.builder.and(lhs.literal, right.literal))
+        return Self(context: lhs.context, literal: lhs.context.builder.and(lhs.literal, right.literal))
     }
 
     /// Short circuits like Swift: the right side only counts where the left side is false.
-    public static func || (lhs: SymbolicBool, rhs: @autoclosure () -> SymbolicBool) -> SymbolicBool {
+    public static func || (lhs: Self, rhs: @autoclosure () -> Self) -> Self {
         let right = lhs.context.guarded(by: -lhs.literal) { rhs() }
-        return SymbolicBool(context: lhs.context, literal: lhs.context.builder.or(lhs.literal, right.literal))
+        return Self(context: lhs.context, literal: lhs.context.builder.or(lhs.literal, right.literal))
     }
 
-    /// `condition ? a : b`. Only the taken branch can trap.
+    /// `condition ? a : b`. Only the taken branch can trap. Both branches must have the same width.
     public func then(_ whenTrue: @autoclosure () -> SymbolicInt, else whenFalse: @autoclosure () -> SymbolicInt) -> SymbolicInt {
         let a = context.guarded(by: literal) { whenTrue() }
         let b = context.guarded(by: -literal) { whenFalse() }
+        precondition(a.width == b.width, "both branches must have the same width")
         return SymbolicInt(context: context, bits: context.builder.select(literal, a.bits, b.bits))
     }
 
     /// Whether `lhs` and `rhs` have the same value: true when both are true or both are false.
-    public static func == (lhs: SymbolicBool, rhs: SymbolicBool) -> SymbolicBool {
-        SymbolicBool(context: lhs.context, literal: -lhs.context.builder.xor(lhs.literal, rhs.literal))
+    public static func == (lhs: Self, rhs: Self) -> Self {
+        Self(context: lhs.context, literal: -lhs.context.builder.xor(lhs.literal, rhs.literal))
     }
 
     /// Whether `lhs` and `rhs` have different values (exclusive or).
-    public static func != (lhs: SymbolicBool, rhs: SymbolicBool) -> SymbolicBool {
-        SymbolicBool(context: lhs.context, literal: lhs.context.builder.xor(lhs.literal, rhs.literal))
+    public static func != (lhs: Self, rhs: Self) -> Self {
+        Self(context: lhs.context, literal: lhs.context.builder.xor(lhs.literal, rhs.literal))
     }
 }
 
@@ -110,7 +111,7 @@ public struct SymbolicInt {
     /// - Parameters:
     ///   - source: The value to convert.
     ///   - width: The width of the result, from 1 to 64 bits.
-    public init(_ source: SymbolicInt, width: Int) {
+    public init(_ source: Self, width: Int) {
         precondition(width >= 1 && width <= 64, "a SymbolicInt has 1 to 64 bits")
         let builder = source.context.builder
         if width >= source.width {
@@ -129,7 +130,7 @@ public struct SymbolicInt {
     /// - Parameters:
     ///   - source: The value to convert.
     ///   - width: The width of the result, from 1 to 64 bits.
-    public init(truncatingIfNeeded source: SymbolicInt, width: Int) {
+    public init(truncatingIfNeeded source: Self, width: Int) {
         precondition(width >= 1 && width <= 64, "a SymbolicInt has 1 to 64 bits")
         let builder = source.context.builder
         let bits = width >= source.width ? builder.signExtend(source.bits, to: width) : builder.truncate(source.bits, to: width)
@@ -144,26 +145,26 @@ public struct SymbolicInt {
     /// - Parameters:
     ///   - source: The value whose bits are read as unsigned.
     ///   - width: The width of the result, from `source.width` to 64 bits.
-    public init(zeroExtending source: SymbolicInt, width: Int) {
+    public init(zeroExtending source: Self, width: Int) {
         precondition(width >= source.width && width <= 64, "zero extension needs a width from the source's to 64 bits")
         self.init(context: source.context, bits: source.context.builder.zeroExtend(source.bits, to: width))
     }
 
     /// A constant of the same width as `self`.
-    public func literal(_ value: Int) -> SymbolicInt { context.literal(value, width: width) }
+    public func literal(_ value: Int) -> Self { context.literal(value, width: width) }
 
-    private func lift(_ value: Int) -> SymbolicInt { literal(value) }
+    private func lift(_ value: Int) -> Self { literal(value) }
 
     private func flag(_ literal: Int32) -> SymbolicBool { SymbolicBool(context: context, literal: literal) }
 
     private func arithmetic(
-        _ rhs: SymbolicInt,
+        _ rhs: Self,
         _ operation: (CNFBuilder, BV, BV) -> BV,
         trap: (CNFBuilder, BV, BV) -> Int32
-    ) -> SymbolicInt {
+    ) -> Self {
         precondition(width == rhs.width, "operands must have the same width")
         context.recordTrap(trap(context.builder, bits, rhs.bits))
-        return SymbolicInt(context: context, bits: operation(context.builder, bits, rhs.bits))
+        return Self(context: context, bits: operation(context.builder, bits, rhs.bits))
     }
 
     private func divisionTrap(_ c: CNFBuilder, _ a: BV, _ b: BV) -> Int32 {
@@ -175,89 +176,94 @@ public struct SymbolicInt {
     // MARK: arithmetic that traps on overflow, like Swift
 
     /// The sum of `lhs` and `rhs`. Where Swift would trap, the context records a trap condition.
-    public static func + (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicInt {
+    public static func + (lhs: Self, rhs: Self) -> Self {
         lhs.arithmetic(rhs, { $0.addSigned($1, $2) }, trap: { $0.signedAddOverflows($1, $2) })
     }
 
     /// The difference of `lhs` and `rhs`. Where Swift would trap, the context records a trap condition.
-    public static func - (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicInt {
+    public static func - (lhs: Self, rhs: Self) -> Self {
         lhs.arithmetic(rhs, { $0.subSigned($1, $2) }, trap: { $0.signedSubOverflows($1, $2) })
     }
 
     /// The product of `lhs` and `rhs`. Where Swift would trap, the context records a trap condition.
-    public static func * (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicInt {
+    public static func * (lhs: Self, rhs: Self) -> Self {
         lhs.arithmetic(rhs, { $0.mul($1, $2) }, trap: { $0.signedMulOverflows($1, $2) })
     }
 
     /// The quotient of `lhs` and `rhs`. Where Swift would trap, the context records a trap condition.
-    public static func / (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicInt {
+    public static func / (lhs: Self, rhs: Self) -> Self {
         lhs.arithmetic(rhs, { $0.signedDivide($1, $2).quotient }, trap: lhs.divisionTrap)
     }
 
     /// The remainder of `lhs` and `rhs`. Where Swift would trap, the context records a trap condition.
-    public static func % (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicInt {
+    public static func % (lhs: Self, rhs: Self) -> Self {
         lhs.arithmetic(rhs, { $0.signedDivide($1, $2).remainder }, trap: lhs.divisionTrap)
     }
 
     /// The negation of `value`. Traps on the minimum value, like Swift.
-    public static prefix func - (value: SymbolicInt) -> SymbolicInt { value.context.literal(0, width: value.width) - value }
+    public static prefix func - (value: Self) -> Self { value.context.literal(0, width: value.width) - value }
 
     // MARK: wrapping arithmetic (`&+`, `&-`, `&*`) never traps
 
     /// The wrapping sum of `lhs` and `rhs`. Wraps around instead of trapping on overflow.
-    public static func &+ (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicInt {
+    public static func &+ (lhs: Self, rhs: Self) -> Self {
         lhs.arithmetic(rhs, { $0.addSigned($1, $2) }, trap: { c, _, _ in c.falseLit })
     }
 
     /// The wrapping difference of `lhs` and `rhs`. Wraps around instead of trapping on overflow.
-    public static func &- (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicInt {
+    public static func &- (lhs: Self, rhs: Self) -> Self {
         lhs.arithmetic(rhs, { $0.subSigned($1, $2) }, trap: { c, _, _ in c.falseLit })
     }
 
     /// The wrapping product of `lhs` and `rhs`. Wraps around instead of trapping on overflow.
-    public static func &* (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicInt {
+    public static func &* (lhs: Self, rhs: Self) -> Self {
         lhs.arithmetic(rhs, { $0.mul($1, $2) }, trap: { c, _, _ in c.falseLit })
     }
 
     // MARK: comparison
 
-    /// Whether `lhs` is equal to `rhs`.
-    public static func == (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicBool { lhs.flag(lhs.context.builder.eq(lhs.bits, rhs.bits)) }
+    private func compare(_ rhs: Self, _ relation: (CNFBuilder, BV, BV) -> Int32) -> SymbolicBool {
+        precondition(width == rhs.width, "operands must have the same width")
+        return flag(relation(context.builder, bits, rhs.bits))
+    }
+
+    /// Whether `lhs` is equal to `rhs`. Both values must have the same width.
+    public static func == (lhs: Self, rhs: Self) -> SymbolicBool { lhs.compare(rhs) { $0.eq($1, $2) } }
     /// Whether `lhs` is not equal to `rhs`.
-    public static func != (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicBool { !(lhs == rhs) }
-    /// Whether `lhs` is less than `rhs`, as a signed comparison.
-    public static func < (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicBool { lhs.flag(lhs.context.builder.slt(lhs.bits, rhs.bits)) }
-    /// Whether `lhs` is less than or equal to `rhs`, as a signed comparison.
-    public static func <= (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicBool { lhs.flag(lhs.context.builder.sle(lhs.bits, rhs.bits)) }
+    public static func != (lhs: Self, rhs: Self) -> SymbolicBool { !(lhs == rhs) }
+    /// Whether `lhs` is less than `rhs`, as a signed comparison. Both values must have the same width.
+    public static func < (lhs: Self, rhs: Self) -> SymbolicBool { lhs.compare(rhs) { $0.slt($1, $2) } }
+    /// Whether `lhs` is less than or equal to `rhs`, as a signed comparison. Both values must have the same width.
+    public static func <= (lhs: Self, rhs: Self) -> SymbolicBool { lhs.compare(rhs) { $0.sle($1, $2) } }
     /// Whether `lhs` is greater than `rhs`, as a signed comparison.
-    public static func > (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicBool { rhs < lhs }
+    public static func > (lhs: Self, rhs: Self) -> SymbolicBool { rhs < lhs }
     /// Whether `lhs` is greater than or equal to `rhs`, as a signed comparison.
-    public static func >= (lhs: SymbolicInt, rhs: SymbolicInt) -> SymbolicBool { rhs <= lhs }
+    public static func >= (lhs: Self, rhs: Self) -> SymbolicBool { rhs <= lhs }
 
     // MARK: integer literals on the right-hand side
 
     /// The sum of `lhs` and the integer `rhs`, taken at the width of `lhs`. Where Swift would trap, the context records a trap condition.
-    public static func + (lhs: SymbolicInt, rhs: Int) -> SymbolicInt { lhs + lhs.lift(rhs) }
+    public static func + (lhs: Self, rhs: Int) -> Self { lhs + lhs.lift(rhs) }
     /// The difference of `lhs` and the integer `rhs`, taken at the width of `lhs`. Where Swift would trap, the context records a trap condition.
-    public static func - (lhs: SymbolicInt, rhs: Int) -> SymbolicInt { lhs - lhs.lift(rhs) }
+    public static func - (lhs: Self, rhs: Int) -> Self { lhs - lhs.lift(rhs) }
     /// The product of `lhs` and the integer `rhs`, taken at the width of `lhs`. Where Swift would trap, the context records a trap condition.
-    public static func * (lhs: SymbolicInt, rhs: Int) -> SymbolicInt { lhs * lhs.lift(rhs) }
+    public static func * (lhs: Self, rhs: Int) -> Self { lhs * lhs.lift(rhs) }
     /// The quotient of `lhs` and the integer `rhs`, taken at the width of `lhs`. Where Swift would trap, the context records a trap condition.
-    public static func / (lhs: SymbolicInt, rhs: Int) -> SymbolicInt { lhs / lhs.lift(rhs) }
+    public static func / (lhs: Self, rhs: Int) -> Self { lhs / lhs.lift(rhs) }
     /// The remainder of `lhs` and the integer `rhs`, taken at the width of `lhs`. Where Swift would trap, the context records a trap condition.
-    public static func % (lhs: SymbolicInt, rhs: Int) -> SymbolicInt { lhs % lhs.lift(rhs) }
+    public static func % (lhs: Self, rhs: Int) -> Self { lhs % lhs.lift(rhs) }
     /// Whether `lhs` is equal to the integer `rhs`, taken at the width of `lhs`.
-    public static func == (lhs: SymbolicInt, rhs: Int) -> SymbolicBool { lhs == lhs.lift(rhs) }
+    public static func == (lhs: Self, rhs: Int) -> SymbolicBool { lhs == lhs.lift(rhs) }
     /// Whether `lhs` is not equal to the integer `rhs`, taken at the width of `lhs`.
-    public static func != (lhs: SymbolicInt, rhs: Int) -> SymbolicBool { lhs != lhs.lift(rhs) }
+    public static func != (lhs: Self, rhs: Int) -> SymbolicBool { lhs != lhs.lift(rhs) }
     /// Whether `lhs` is less than the integer `rhs`, taken at the width of `lhs`, as a signed comparison.
-    public static func < (lhs: SymbolicInt, rhs: Int) -> SymbolicBool { lhs < lhs.lift(rhs) }
+    public static func < (lhs: Self, rhs: Int) -> SymbolicBool { lhs < lhs.lift(rhs) }
     /// Whether `lhs` is less than or equal to the integer `rhs`, taken at the width of `lhs`, as a signed comparison.
-    public static func <= (lhs: SymbolicInt, rhs: Int) -> SymbolicBool { lhs <= lhs.lift(rhs) }
+    public static func <= (lhs: Self, rhs: Int) -> SymbolicBool { lhs <= lhs.lift(rhs) }
     /// Whether `lhs` is greater than the integer `rhs`, taken at the width of `lhs`, as a signed comparison.
-    public static func > (lhs: SymbolicInt, rhs: Int) -> SymbolicBool { lhs > lhs.lift(rhs) }
+    public static func > (lhs: Self, rhs: Int) -> SymbolicBool { lhs > lhs.lift(rhs) }
     /// Whether `lhs` is greater than or equal to the integer `rhs`, taken at the width of `lhs`, as a signed comparison.
-    public static func >= (lhs: SymbolicInt, rhs: Int) -> SymbolicBool { lhs >= lhs.lift(rhs) }
+    public static func >= (lhs: Self, rhs: Int) -> SymbolicBool { lhs >= lhs.lift(rhs) }
 }
 
 /// The smaller of `x` and `y`, as Swift's `min(_:_:)`. Never traps.

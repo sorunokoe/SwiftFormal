@@ -71,7 +71,7 @@ package func runWalk<Input, Output>(
             }
             index += 1
         }
-        if openProperties == 0 && failed[0] { break walk }
+        if openProperties == 0, failed[0] { break walk }
     }
     probe.leave()
 
@@ -114,8 +114,8 @@ package enum WalkProbe {
         /// off. A property that calls the function again uses the original, so that call counts as checking.
         static func forWalk<Input, Output>(
             watching function: @escaping (Input) throws -> Output
-        ) -> (Writer, (Input) throws -> Output) {
-            let writer = Writer(isOn: WalkProbe.isPublishing)
+        ) -> (Self, (Input) throws -> Output) {
+            let writer = Self(isOn: WalkProbe.isPublishing)
             guard writer.isOn else { return (writer, function) }
             return (
                 writer,
@@ -170,7 +170,7 @@ func verdicts<Input, Output>(
             results.append(PropertyResult(name: slot.name, verdict: .counterexample(failure)))
         } else if let message = slot.observer.finish(fullyWalked && domain.complete) {
             results.append(PropertyResult(name: slot.name, verdict: .counterexample(Counterexample(input: nil, detail: message))))
-        } else if fullyWalked && domain.complete {
+        } else if fullyWalked, domain.complete {
             results.append(PropertyResult(name: slot.name, verdict: .proved(checked: tally.evaluated)))
         } else {
             results.append(
@@ -186,9 +186,9 @@ struct Slot<Input, Output> {
     var failure: Counterexample?
 
     /// The implicit `total` property first, then `properties` in the order they were written.
-    static func forWalk(_ properties: [Property<Input, Output>]) -> [Slot] {
-        [Slot(name: "total", observer: .init(observe: { _, _, _ in nil }), failure: nil)]
-            + properties.map { Slot(name: $0.name, observer: $0.makeObserver(), failure: nil) }
+    static func forWalk(_ properties: [Property<Input, Output>]) -> [Self] {
+        [Self(name: "total", observer: .init(observe: { _, _, _ in nil }), failure: nil)]
+            + properties.map { Self(name: $0.name, observer: $0.makeObserver(), failure: nil) }
     }
 }
 

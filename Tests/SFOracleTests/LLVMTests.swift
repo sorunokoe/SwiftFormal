@@ -1,11 +1,11 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
 import SFLLVM
 import SFProve
 import SFSIL
 import SFTestSupport
+import Testing
 
 /// Tests of the LLVM IR frontend. Real `swiftc -emit-ir` output is parsed, encoded, compared with the same
 /// function encoded from SIL (N-version check of the compiler lowering), and compared with native execution.
@@ -157,7 +157,10 @@ private func mask(_ width: Int) -> UInt64 { width == 64 ? ~0 : (1 << UInt64(widt
             """
     }
 
-    private enum Native: Equatable { case trap, value(UInt64) }
+    private enum Native: Equatable {
+        case trap
+        case value(UInt64)
+    }
 
     /// A crash marks the case it died on as a trap; the run resumes after it.
     private static func runNative(binary: String, cases: [String]) throws -> [Native] {
@@ -242,7 +245,8 @@ private func mask(_ width: Int) -> UInt64 { width == 64 ? ~0 : (1 << UInt64(widt
             let native = try Self.runNative(binary: binary, cases: cases)
             try #require(native.count == cases.count)
 
-            var trapsSeen = 0, mismatches: [String] = []
+            var trapsSeen = 0
+            var mismatches: [String] = []
             for (i, m) in meta.enumerated() {
                 let c = CNFBuilder()
                 let args = zip(m.widths, m.args).map { c.constant($0.1, width: $0.0) }
@@ -250,7 +254,8 @@ private func mask(_ width: Int) -> UInt64 { width == 64 ? ~0 : (1 << UInt64(widt
                 guard e.trap == c.trueLit || e.trap == c.falseLit, e.undefined == c.falseLit,
                     let value = c.constantValue(e.result)
                 else {
-                    mismatches.append("\(cases[i]): circuit is not constant or reports undefined behaviour"); continue
+                    mismatches.append("\(cases[i]): circuit is not constant or reports undefined behaviour")
+                    continue
                 }
                 let model: Native = e.trap == c.trueLit ? .trap : .value(value & mask(m.resultWidth))
                 var expected = native[i]
@@ -269,7 +274,12 @@ private func mask(_ width: Int) -> UInt64 { width == 64 ? ~0 : (1 << UInt64(widt
 
     // MARK: SIL ≡ IR
 
-    private struct Row { var name: String; var sil: [Bool]; var ir: [String?]; var proved: [String] }
+    private struct Row {
+        var name: String
+        var sil: [Bool]
+        var ir: [String?]
+        var proved: [String]
+    }
 
     @Test func llvmAgreesWithSILOnEveryFunctionBothEncodersAccept() throws {
         var rows: [Row] = []
@@ -335,7 +345,8 @@ private func mask(_ width: Int) -> UInt64 { width == 64 ? ~0 : (1 << UInt64(widt
         let mutated = try LLVMModule(text: try Self.mutate(Fixture.irText(optimization), symbol: symbol, from, to))
         let verdict = try LLVMVerifier.proveEquivalentToSIL(symbol: symbol, silModule: Fixture.sil(optimization), llvmModule: mutated)
         guard case .counterexample(let v) = verdict else {
-            Issue.record("mutation \(from)->\(to) in \(name) went unnoticed: \(verdict)"); return
+            Issue.record("mutation \(from)->\(to) in \(name) went unnoticed: \(verdict)")
+            return
         }
 
         // The counterexample is real: on it the two encodings genuinely disagree.
@@ -375,7 +386,8 @@ private func mask(_ width: Int) -> UInt64 { width == 64 ? ~0 : (1 << UInt64(widt
                 ensures: { c, a, r in c.and(c.sle(a[1], r), c.sle(r, a[2])) }) == .proved)
         let div = try Fixture.symbol("div", module)
         guard case .counterexample(let v) = try LLVMVerifier.prove(div, in: module) else {
-            Issue.record("division must be able to trap"); return
+            Issue.record("division must be able to trap")
+            return
         }
         let (a, b) = (Int32(truncatingIfNeeded: v[0]), Int32(truncatingIfNeeded: v[1]))
         #expect(b == 0 || (a == .min && b == -1))
@@ -431,22 +443,28 @@ private func mask(_ width: Int) -> UInt64 { width == 64 ? ~0 : (1 << UInt64(widt
             .init(text: "sub i8") { $0 &- $1 },
             .init(text: "mul i8") { $0 &* $1 },
             .init(text: "add nuw i8") {
-                let r = $0.addingReportingOverflow($1); return r.overflow ? nil : r.partialValue
+                let r = $0.addingReportingOverflow($1)
+                return r.overflow ? nil : r.partialValue
             },
             .init(text: "add nsw i8") {
-                let r = s($0).addingReportingOverflow(s($1)); return r.overflow ? nil : u(r.partialValue)
+                let r = s($0).addingReportingOverflow(s($1))
+                return r.overflow ? nil : u(r.partialValue)
             },
             .init(text: "sub nuw i8") {
-                let r = $0.subtractingReportingOverflow($1); return r.overflow ? nil : r.partialValue
+                let r = $0.subtractingReportingOverflow($1)
+                return r.overflow ? nil : r.partialValue
             },
             .init(text: "sub nsw i8") {
-                let r = s($0).subtractingReportingOverflow(s($1)); return r.overflow ? nil : u(r.partialValue)
+                let r = s($0).subtractingReportingOverflow(s($1))
+                return r.overflow ? nil : u(r.partialValue)
             },
             .init(text: "mul nuw i8") {
-                let r = $0.multipliedReportingOverflow(by: $1); return r.overflow ? nil : r.partialValue
+                let r = $0.multipliedReportingOverflow(by: $1)
+                return r.overflow ? nil : r.partialValue
             },
             .init(text: "mul nsw i8") {
-                let r = s($0).multipliedReportingOverflow(by: s($1)); return r.overflow ? nil : u(r.partialValue)
+                let r = s($0).multipliedReportingOverflow(by: s($1))
+                return r.overflow ? nil : u(r.partialValue)
             },
             .init(text: "udiv i8") { $1 == 0 ? nil : $0 / $1 },
             .init(text: "urem i8") { $1 == 0 ? nil : $0 % $1 },
@@ -511,37 +529,43 @@ private func mask(_ width: Int) -> UInt64 { width == 64 ? ~0 : (1 << UInt64(widt
             (
                 "sadd",
                 {
-                    let r = s($0).addingReportingOverflow(s($1)); return (UInt8(bitPattern: r.partialValue), r.overflow)
+                    let r = s($0).addingReportingOverflow(s($1))
+                    return (UInt8(bitPattern: r.partialValue), r.overflow)
                 }
             ),
             (
                 "uadd",
                 {
-                    let r = $0.addingReportingOverflow($1); return (r.partialValue, r.overflow)
+                    let r = $0.addingReportingOverflow($1)
+                    return (r.partialValue, r.overflow)
                 }
             ),
             (
                 "ssub",
                 {
-                    let r = s($0).subtractingReportingOverflow(s($1)); return (UInt8(bitPattern: r.partialValue), r.overflow)
+                    let r = s($0).subtractingReportingOverflow(s($1))
+                    return (UInt8(bitPattern: r.partialValue), r.overflow)
                 }
             ),
             (
                 "usub",
                 {
-                    let r = $0.subtractingReportingOverflow($1); return (r.partialValue, r.overflow)
+                    let r = $0.subtractingReportingOverflow($1)
+                    return (r.partialValue, r.overflow)
                 }
             ),
             (
                 "smul",
                 {
-                    let r = s($0).multipliedReportingOverflow(by: s($1)); return (UInt8(bitPattern: r.partialValue), r.overflow)
+                    let r = s($0).multipliedReportingOverflow(by: s($1))
+                    return (UInt8(bitPattern: r.partialValue), r.overflow)
                 }
             ),
             (
                 "umul",
                 {
-                    let r = $0.multipliedReportingOverflow(by: $1); return (r.partialValue, r.overflow)
+                    let r = $0.multipliedReportingOverflow(by: $1)
+                    return (r.partialValue, r.overflow)
                 }
             ),
         ]

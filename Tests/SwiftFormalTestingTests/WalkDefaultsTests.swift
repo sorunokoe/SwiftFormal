@@ -1,7 +1,8 @@
 import Foundation
 import SwiftFormal
-@testable import SwiftFormalTesting
 import Testing
+
+@testable import SwiftFormalTesting
 
 // U11: Swift Testing features that work at the macOS 13 floor.
 

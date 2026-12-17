@@ -9,20 +9,21 @@ import SFSIL
 /// second copy of the package and its dependencies. A target build and a test build share their products there (the
 /// debug build enables testing in both), so neither rebuilds what the other built. The compile commands are kept in
 /// `.build/swiftformal/args`, because an up-to-date target prints none.
-public enum SwiftPMBuild {
-    public struct Plan: Sendable {
-        public let module: String
+package enum SwiftPMBuild {
+    package struct Plan: Sendable {
+        package let module: String
         /// The Swift files of the target, as SwiftPM compiles them (including generated ones).
-        public let files: [String]
+        package let files: [String]
         /// Arguments for the Swift frontend, with everything that produces objects, modules or indexes removed.
-        public let arguments: [String]
-        public let buildSeconds: Double
-        public let usedCachedArguments: Bool
+        package let arguments: [String]
+        package let buildSeconds: Double
+        package let usedCachedArguments: Bool
         /// The `swiftc` SwiftPM compiled the target with, when the log or the saved command names it (plan item K2).
-        public var compiler: String?
+        package var compiler: String?
     }
 
-    public static func plan(root: String, target: String, scratch: String? = nil) throws -> Plan {
+    /// Builds `target` of the package at `root` and returns its files and frontend arguments.
+    package static func plan(root: String, target: String, scratch: String? = nil) throws -> Plan {
         // `swift build` runs inside `root`, so a relative root would nest the scratch path inside itself.
         let root = URL(fileURLWithPath: root).standardizedFileURL.path
         let scratchPath = scratch.map { URL(fileURLWithPath: $0).standardizedFileURL.path } ?? root + "/.build"
@@ -48,14 +49,14 @@ public enum SwiftPMBuild {
     /// The plan of `target` from a build log someone else produced (`swift package scan`, plan item K5): no build is
     /// started. On a null build the log has no command; then the command saved for the folder's last build description
     /// (or the native build system's `debug.yaml`) is used, and without one this throws `ScanUsageError.upToDate`.
-    public static func plan(log: String, target: String, scratch: String, cacheDirectory: String? = nil) throws -> Plan {
+    package static func plan(log: String, target: String, scratch: String, cacheDirectory: String? = nil) throws -> Plan {
         try plan(log: log, target: target, scratch: scratch, cacheDirectory: cacheDirectory, ownBuild: false).plan
     }
 
     /// Compile options for `module` when it is a target of this build whose sources live outside the scratch
     /// directory (a target of this package or of a local path dependency), so that `ModuleCompiler` can link it.
     /// Nil for SDK modules and for remote packages (checked out under the scratch directory), which stay unread.
-    public static func localDependency(_ module: String, root: String, scratch: String? = nil) throws -> CompileOptions? {
+    package static func localDependency(_ module: String, root: String, scratch: String? = nil) throws -> CompileOptions? {
         let root = URL(fileURLWithPath: root).standardizedFileURL.path
         let scratchPath = scratch.map { URL(fileURLWithPath: $0).standardizedFileURL.path } ?? root + "/.build"
         guard isLocalTarget(module, scratch: scratchPath) else { return nil }
@@ -67,7 +68,7 @@ public enum SwiftPMBuild {
 
     /// The same for a scan from a build log (`--build-log`): the dependency's command comes from that log or from the
     /// command saved for its build description, never from a build. Nil when there is none: the module stays unlinked.
-    public static func localDependency(_ module: String, log: String, scratch: String, cacheDirectory: String? = nil) -> CompileOptions? {
+    package static func localDependency(_ module: String, log: String, scratch: String, cacheDirectory: String? = nil) -> CompileOptions? {
         let scratchPath = URL(fileURLWithPath: scratch).standardizedFileURL.path
         guard isLocalTarget(module, scratch: scratchPath),
             let plan = try? plan(log: log, target: module, scratch: scratchPath, cacheDirectory: cacheDirectory)
@@ -218,27 +219,39 @@ public enum SwiftPMBuild {
         return (best[0], Array(best.dropFirst()))
     }
 
-    /// The build gate prints into the same log, sometimes in the middle of the compile command line. Its messages are
-    /// removed (with their newline) so that the command is whole again.
+    /// The build gate and CoreGraphics (a PDF warning on stderr) print into the same log, sometimes in the middle of
+    /// the compile command line. Their messages are removed (with their newline) so that the command is whole again.
     package static func withoutGateMessages(_ log: String) -> String {
-        log.replacing(/sfverify: gate[^\n]*\n/, with: "")
+        log.replacing(/(sfverify: gate|CoreGraphics PDF has logged an error)[^\n]*\n/, with: "")
     }
 
     /// Splits like a shell: backslash escapes and single or double quotes.
-    public static func tokenize(_ text: String) -> [String] {
+    package static func tokenize(_ text: String) -> [String] {
         var tokens: [String] = []
         var current = ""
         var quote: Character?
         var escaped = false
         var started = false
         for ch in text {
-            if escaped { current.append(ch); escaped = false; continue }
-            if ch == "\\", quote != "'" { escaped = true; started = true; continue }
+            if escaped {
+                current.append(ch)
+                escaped = false
+                continue
+            }
+            if ch == "\\", quote != "'" {
+                escaped = true
+                started = true
+                continue
+            }
             if let q = quote {
                 if ch == q { quote = nil } else { current.append(ch) }
                 continue
             }
-            if ch == "'" || ch == "\"" { quote = ch; started = true; continue }
+            if ch == "'" || ch == "\"" {
+                quote = ch
+                started = true
+                continue
+            }
             if ch == " " {
                 if started || !current.isEmpty { tokens.append(current) }
                 current = ""
@@ -270,18 +283,27 @@ public enum SwiftPMBuild {
 
     /// Keeps what defines the *meaning* of the code (conditions, features, language mode, search paths) and drops what
     /// only produces build outputs.
-    public static func filter(_ arguments: [String]) -> [String] {
+    package static func filter(_ arguments: [String]) -> [String] {
         var out: [String] = []
         var i = 0
         while i < arguments.count {
             let a = arguments[i]
-            if dropAlone.contains(a) || dropAlone2.contains(a) { i += 1; continue }
+            if dropAlone.contains(a) || dropAlone2.contains(a) {
+                i += 1
+                continue
+            }
             if a == "-explicit-module-build" || a.hasPrefix("-driver-") || (a.hasPrefix("-j") && a.dropFirst(2).allSatisfy(\.isNumber)) {
                 i += 1
                 continue
             }
-            if a.hasPrefix("-dependency-scan") { i += 2; continue }
-            if dropWithValue.contains(a) { i += 2; continue }
+            if a.hasPrefix("-dependency-scan") {
+                i += 2
+                continue
+            }
+            if dropWithValue.contains(a) {
+                i += 2
+                continue
+            }
             if a.hasPrefix("-emit-") {
                 i += a.hasSuffix("-path") ? 2 : 1
                 continue

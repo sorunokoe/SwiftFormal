@@ -1,7 +1,8 @@
 import Foundation
 import SwiftFormal
-@testable import SwiftFormalTesting
 import Testing
+
+@testable import SwiftFormalTesting
 
 // A toy event screen with the shape of a TCA feature: a state, an action enum with payloads, and a reducer whose
 // `reduce(into:action:)` returns an effect the walk ignores.

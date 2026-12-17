@@ -21,16 +21,16 @@ package enum RangeShape: Sendable, Hashable {
         }
     }
 
-    private static let byName: [String: RangeShape] = [
+    private static let byName: [String: Self] = [
         "Range": .halfOpen, "ClosedRange": .closed, "PartialRangeFrom": .from, "PartialRangeThrough": .through,
         "PartialRangeUpTo": .upTo,
     ]
 
     /// The shape of a range type name without arguments (`ClosedRange`).
-    static func named(_ base: String) -> RangeShape? { byName[base.hasPrefix("Swift.") ? String(base.dropFirst(6)) : base] }
+    static func named(_ base: String) -> Self? { byName[base.hasPrefix("Swift.") ? String(base.dropFirst(6)) : base] }
 
     /// The shape and bound type of a range type (`ClosedRange<UInt8>` gives `.closed`, `UInt8`).
-    package static func of(_ text: String) -> (shape: RangeShape, bound: String)? {
+    package static func of(_ text: String) -> (shape: Self, bound: String)? {
         guard text.hasSuffix(">"), let open = text.firstIndex(of: "<"), let shape = named(String(text[..<open])) else { return nil }
         return (shape, String(text[text.index(after: open)..<text.index(before: text.endIndex)]))
     }

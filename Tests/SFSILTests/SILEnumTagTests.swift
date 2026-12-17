@@ -1,7 +1,7 @@
 import Foundation
-import Testing
 import SFProve
 import SFSIL
+import Testing
 
 /// `==`, `!=` and `~=` on an enum with raw values, which `-Onone` code writes with the generic builtin
 /// `getEnumTag<T>` on two stack slots (`SILEnumTags.swift`), in real `swiftc` output.

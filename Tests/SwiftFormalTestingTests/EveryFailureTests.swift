@@ -1,6 +1,7 @@
 import SwiftFormal
-@testable import SwiftFormalTesting
 import Testing
+
+@testable import SwiftFormalTesting
 
 /// A format string's arguments as `%d`/`%@` letters, a stand-in for a translation audit.
 private let english: [String: String] = ["moved": "%@ moved", "count": "%d items", "title": "My items"]

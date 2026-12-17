@@ -22,7 +22,7 @@ CI runs on pull requests to `main`. There is no scheduled run: "by hand" checks 
 | Command-line contract (3) | `python3 Scripts/check-cli.py` | every commit | safety net, CI `fast` |
 | Portability (4) | `python3 Scripts/check-portability.py` | every commit | safety net, CI `fast` |
 | Prover cost and JSON schema ([PERFORMANCE](PERFORMANCE.md)) | `python3 Scripts/metrics.py` | every commit | safety net |
-| Format, lint | `swift format lint --strict ...`, `swiftlint ... --baseline` | every commit | safety net, CI `lint` |
+| Format, lint | `swift format lint --strict ...`, `swiftlint ... --baseline`, `check-lint-fixtures.py` | every commit | safety net, CI `lint` |
 | Links and README snippets (5) | `python3 Scripts/check-links.py` | every commit | safety net, CI `links` |
 | Examples build and run (6) | `Scripts/check-examples.sh` | pull request | CI `examples` |
 | README install lines: one `--product` each (7) | `python3 Scripts/check-readme-install.py` | every commit | safety net, CI `links` |
@@ -54,7 +54,7 @@ Notes:
 7. SwiftPM builds only the last `--product` given.
 8. `SwiftFormal`, `SwiftFormalTesting`, `SFProve`. Broken symbol links fail.
 9. `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, the issue forms and the pull
-   request template exist. No home-directory path, token or personal email outside `archive/`.
+   request template exist. No home-directory path, token or personal email.
 10. SE-0458: full build with `-strict-memory-safety`; warnings per file of `Sources/` may only fall. Skipped before
     Swift 6.2.
 11. `S0FolderOracleTests`: every builtin on literals through `swift-frontend -emit-sil -Onone`. Folded values equal
@@ -175,7 +175,7 @@ These numbers may stay or improve, never get worse. They live in `Scripts/baseli
 - SwiftLint baseline findings (total and per rule), `try!` in `Sources`, lines with `Unsafe` in `Sources`, TODO and
   FIXME markers.
 - Size of the trusted code (`SFCheck`, the compiler pin, the SIL semantic model): at most 10% growth, with a note in
-  [TRUST.md](TRUST.md). Measure with `python3 Scripts/measure-trust.py`.
+  [TRUST.md](TRUST.md). Measure with `python3 Scripts/check-ratchet.py --trust-table`.
 - Coverage per module (by hand), against a floor: the measured value minus one point.
 - `-strict-memory-safety` warnings per file (by hand). Record a fall with `Scripts/strict-memory-safety.sh --update`.
 
@@ -185,7 +185,7 @@ findings fail.
 
 ### Strict memory safety warnings
 
-The package stays at tools-version 6.0 and `.strictMemorySafety()` needs 6.2, so the flag comes from the command line.
+The package stays at tools-version 6.1 and `.strictMemorySafety()` needs 6.2, so the flag comes from the command line.
 Marking sites `unsafe` needs 6.2 syntax, which the 6.0 floor cannot parse.
 
 On Apple Swift 6.4: 38 warnings in 8 files. What is left is real: the in-process demangler's `dlopen`/`dlsym` (11); the

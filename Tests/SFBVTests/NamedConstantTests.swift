@@ -1,7 +1,7 @@
-import Testing
 import SFBV
 import SFCNF
 import SFSAT
+import Testing
 
 /// `CNFBuilder.namedConstant`: a constant with an identity of its own. Circuits over it fold like circuits over the
 /// constant; the bits themselves stay distinct, and the unit clause makes every model agree.

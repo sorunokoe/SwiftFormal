@@ -1,6 +1,7 @@
 import Foundation
 import SFSIL
 import Testing
+
 @testable import SFVerifyKit
 
 /// App study round 6 (L19): the one real trap was a getter on a struct, and `--emit-tests` wrote tests only for free

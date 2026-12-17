@@ -9,6 +9,7 @@ here must exist today; do not add a command for something that has not been writ
 from __future__ import annotations
 
 import os
+import pathlib
 import re
 from dataclasses import dataclass
 
@@ -27,7 +28,19 @@ def swift_test(target: str, release: bool = False) -> str:
 
 
 # Test targets that take minutes in debug (see Scripts/safety-net.sh and Scripts/baseline/timings.md).
-SLOW_TESTS = frozenset({"SFBVTests", "SFSILTests", "SFProveTests", "SFSATTests", "SFOracleTests"})
+
+
+def _slow_lane_targets() -> frozenset[str]:
+    """The test targets of the slow lane, read from `slow_targets` in Scripts/test-lane.sh: the one list of them."""
+    text = (pathlib.Path(__file__).resolve().parent / "test-lane.sh").read_text()
+    match = re.search(r"^slow_targets='([^']+)'", text, re.M)
+    if match is None:
+        raise SystemExit("Scripts/test-lane.sh has no slow_targets line")
+    return frozenset(match.group(1).split("|"))
+
+
+# The slow lane's targets, and the oracle lane's (Scripts/test-lane.sh).
+SLOW_TESTS = _slow_lane_targets() | {"SFOracleTests"}
 
 # Library layers that are not allowed to know about each other.
 CNF_MAX_LINES = 150  # SFCNF is the shared alphabet; past this size it is becoming a dumping ground
@@ -85,15 +98,18 @@ SANDBOXES: dict[str, Sandbox] = {
     "SFSIL": Sandbox(
         S("SFCNF", "SFBV", "SFSemantics", "SFProve"), "SFSILTests",
         (swift_test("SFVerifyKitTests"), GOLDEN, GATE), more_tests=("SoundnessZooTests",)),  # uses `Process`, so no iOS
-    # SFVerifyKit uses SFLLVM only for the opt-in `--cross-check llvm` (plan item V4, ADR 0008).
+    # Only SFCrossCheck uses SFLLVM in production: the opt-in `sfverify --cross-check llvm` (plan item V4, ADR 0008).
     "SFLLVM": Sandbox(
         S("SFCNF", "SFBV", "SFProve", "SFSIL"), "SFOracleTests", (swift_test("SFOracleTests", release=True),),
         more_tests=("SoundnessZooTests",)),
     "SFVerifyKit": Sandbox(
-        S("SFCNF", "SFBV", "SFProve", "SFSemantics", "SFSIL", "SFLLVM"), "SFVerifyKitTests", (GOLDEN, GATE)),
+        S("SFCNF", "SFBV", "SFProve", "SFSemantics", "SFSIL"), "SFVerifyKitTests", (GOLDEN, GATE)),
+    # The LLVM IR reader as Scan's second encoder (`sfverify --cross-check llvm`); `swiftformal` does not link it.
+    "SFCrossCheck": Sandbox(
+        S("SFProve", "SFSIL", "SFLLVM", "SFVerifyKit"), "SFVerifyKitTests", ("swift build --product sfverify",)),
     # `sfverify`: the maintainers' scan tool (no product); the golden scan, metrics, corpus and mutation lanes run it.
     "sfverify": Sandbox(
-        S("SFVerifyKit"), None, (GOLDEN,), kind="tool"),
+        S("SFVerifyKit", "SFCrossCheck"), None, (GOLDEN,), kind="tool"),
     # `swiftformal`: the one front door (`check`, `doctor`, `lsp`). Its logic lives in SFVerifyKit (`CheckTests`).
     "SwiftFormalCLI": Sandbox(
         S("SFVerifyKit", "SFLanguageServer"), None, ("swift build --product swiftformal", GATE), kind="tool"),

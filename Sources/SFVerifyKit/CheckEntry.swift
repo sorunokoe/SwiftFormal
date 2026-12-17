@@ -1,16 +1,16 @@
 import Foundation
 
-public struct CheckEntry: Codable, Sendable {
-    public struct WalkResult: Codable, Sendable {
-        public var walk: WalkCheck
-        public var records: [WalkRecord]
-        public var knownIssue: Bool
+package struct CheckEntry: Codable, Sendable {
+    package struct WalkResult: Codable, Sendable {
+        package var walk: WalkCheck
+        package var records: [WalkRecord]
+        package var knownIssue: Bool
         /// True when the walk's subject names only the function's type (a walk over a whole reducer): a failure it finds
         /// is not blamed on this member. Absent otherwise.
-        public var wholeType: Bool?  // swiftlint:disable:this discouraged_optional_boolean
+        package var wholeType: Bool?  // swiftlint:disable:this discouraged_optional_boolean
     }
 
-    public enum Outcome: String, Codable, Sendable {
+    package enum Outcome: String, Codable, Sendable {
         /// Logic proved the contract for every input, and every linked walk proved its own promises over its whole domain.
         case provedByLogic
         /// Logic proved it cannot trap, and every linked walk that names it proved its promises over its whole domain.
@@ -36,12 +36,22 @@ public struct CheckEntry: Codable, Sendable {
         case walkMissing
         /// Neither engine says anything about this function.
         case unchecked
+
+        /// Whether the function counts as proved: by logic, by walks over their whole domain, or both, or logic
+        /// proved it cannot trap and no walk states other promises. Every case is listed, so a new outcome must be
+        /// placed here.
+        package var isProved: Bool {
+            switch self {
+            case .provedByLogic, .provedByLogicAndWalk, .provedByWalk, .cannotTrap: true
+            case .bounded, .counterexample, .knownIssue, .conflict, .typeWalkFailed, .walkMissing, .unchecked: false
+            }
+        }
     }
 
-    public var module: String
-    public var package: String?  // the package directory as given to `--scan`, when the caller named it
-    public var function: FunctionReport
-    public var walks: [WalkResult]
+    package var module: String
+    package var package: String?  // the package directory as given to `--scan`, when the caller named it
+    package var function: FunctionReport
+    package var walks: [WalkResult]
 }
 
 extension CheckEntry {
@@ -50,7 +60,7 @@ extension CheckEntry {
     /// walk over the whole type is not blamed on this member (`typeWalkFailed`), and no proof is taken from that walk
     /// (app study round 6, L18). A contract that holds does not stand in for a walk: the walk may state another promise
     /// (a table, injectivity), so it decides as it does for a function that cannot trap.
-    public var outcome: Outcome {
+    package var outcome: Outcome {
         switch function.status {
         case .contractFails, .mayTrap: return .counterexample
         case .contractHolds:
@@ -62,8 +72,8 @@ extension CheckEntry {
 
     private func walkOutcome(logicProvedNoTrap: Bool) -> Outcome {
         guard !walks.isEmpty else { return logicProvedNoTrap ? .cannotTrap : .unchecked }
-        func failed(_ walk: WalkResult) -> Bool { walk.records.contains { $0.verdict == "failed" } }
-        func proved(_ walk: WalkResult) -> Bool { !walk.records.isEmpty && walk.records.allSatisfy { $0.verdict == "proved" } }
+        func failed(_ walk: WalkResult) -> Bool { walk.records.contains { $0.verdict == .failed } }
+        func proved(_ walk: WalkResult) -> Bool { !walk.records.isEmpty && walk.records.allSatisfy { $0.verdict == .proved } }
         let named = walks.filter { $0.wholeType != true }
         if named.contains(where: { failed($0) && !$0.knownIssue }) { return .counterexample }
         if named.contains(where: failed) { return named.contains(where: proved) ? .conflict : .knownIssue }
@@ -79,11 +89,11 @@ extension CheckEntry {
 
     /// A walk that names the function found a failing input that no test marks as a known issue.
     var namedWalkFailedUnmarked: Bool {
-        walks.contains { $0.wholeType != true && !$0.knownIssue && $0.records.contains { $0.verdict == "failed" } }
+        walks.contains { $0.wholeType != true && !$0.knownIssue && $0.records.contains { $0.verdict == .failed } }
     }
 
     /// A walk over the whole type found a failing input that no test marks as a known issue.
     var typeWalkFailedUnmarked: Bool {
-        walks.contains { $0.wholeType == true && !$0.knownIssue && $0.records.contains { $0.verdict == "failed" } }
+        walks.contains { $0.wholeType == true && !$0.knownIssue && $0.records.contains { $0.verdict == .failed } }
     }
 }

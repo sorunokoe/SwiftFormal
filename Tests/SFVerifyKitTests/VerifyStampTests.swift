@@ -186,7 +186,8 @@ import Testing
         let edit = { (text: String) in try text.write(toFile: workspace.app, atomically: true, encoding: .utf8) }
         #expect(
             try workspace.verify(beforeStoring: {
-                try edit(Workspace.app + "// edited\n"); try edit(Workspace.app)
+                try edit(Workspace.app + "// edited\n")
+                try edit(Workspace.app)
             }) == .safe)
         #expect(!workspace.stored)
         #expect(try workspace.verify() == .safe)

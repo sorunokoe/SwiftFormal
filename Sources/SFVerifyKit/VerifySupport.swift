@@ -13,7 +13,7 @@ final class Results: @unchecked Sendable {
     var values: [FunctionReport] {
         lock.lock()
         defer { lock.unlock() }
-        return storage.compactMap { $0 }
+        return storage.compactMap(\.self)
     }
 }
 
@@ -198,7 +198,7 @@ struct SpecIndex {
 
     /// A `_requires` / `_ensures` that `@Verify` wrote and that pairs with no function (its shape is one Scan cannot
     /// pair): reported as a function of its own, so the contract it holds is seen to be unchecked.
-    static func isUnpairedPeer(_ info: FunctionInfo, _ specs: SpecIndex) -> Bool {
+    static func isUnpairedPeer(_ info: FunctionInfo, _ specs: Self) -> Bool {
         info.isVerifyPeer && (info.baseName.hasSuffix("_requires") || info.baseName.hasSuffix("_ensures")) && !specs.isSpec(info.symbol)
     }
     func contract(for info: FunctionInfo) -> Contract { table[info.symbol] ?? Contract() }

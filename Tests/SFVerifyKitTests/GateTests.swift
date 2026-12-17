@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 import SFVerifyKit
+import Testing
 
 /// The build gate on real `swiftc` output: a gated function that is not proved must fail the build, with a line number.
 /// A function is gated by `@Verify` (compiled here with the macro this package built, `VerifyMacroScanTests.macroArguments()`);

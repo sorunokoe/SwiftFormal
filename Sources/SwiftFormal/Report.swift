@@ -15,7 +15,7 @@ public struct Budget: Sendable {
     }
 
     /// One million evaluations and a fixed seed.
-    public static let `default` = Budget()
+    public static let `default` = Self()
 }
 
 /// The result for one property. A `proved` verdict means every input of a complete domain was checked.
@@ -96,15 +96,15 @@ public struct Report: Sendable, CustomStringConvertible {
     }
 
     /// Every property is proved over a complete domain.
-    public var isProved: Bool { results.allSatisfy { $0.verdict.isProved } }
+    public var isProved: Bool { results.allSatisfy(\.verdict.isProved) }
 
     /// No property has a counterexample. Bounded results still count as passing here.
-    public var hasNoCounterexample: Bool { !results.contains { $0.verdict.isCounterexample } }
+    public var hasNoCounterexample: Bool { !results.contains(where: \.verdict.isCounterexample) }
 
     /// Every failed property with its counterexample.
     public var counterexamples: [(property: String, counterexample: Counterexample)] {
         results.compactMap {
-            if case let .counterexample(example) = $0.verdict { ($0.name, example) } else { nil }
+            if case .counterexample(let example) = $0.verdict { ($0.name, example) } else { nil }
         }
     }
 
@@ -115,11 +115,11 @@ public struct Report: Sendable, CustomStringConvertible {
         if excluded > 0 { lines[0] += ", \(excluded) outside #requires" }
         for result in results {
             switch result.verdict {
-            case let .proved(checked):
+            case .proved(let checked):
                 lines.append("  proved       \(result.name) (\(checked) inputs)")
-            case let .bounded(checked, reason):
+            case .bounded(let checked, let reason):
                 lines.append("  bounded      \(result.name) (\(checked) inputs; \(reason))")
-            case let .counterexample(example):
+            case .counterexample(let example):
                 let input = example.input.map { " for input \($0)" } ?? ""
                 lines.append("  FAILED       \(result.name)\(input): \(example.detail)")
             }

@@ -76,5 +76,4 @@ package enum LLVMVerifier {
             conflictBudget: conflictBudget, refining: refining, claim: claim
         )
     }
-
 }

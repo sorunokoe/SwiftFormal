@@ -8,13 +8,13 @@ private enum Firmness: CaseIterable { case soft, medium, firm }
 // A hand-written `allCases` that forgets the last hour: only `Finite` may claim a list is complete.
 private struct Hour: CaseIterable, Equatable {
     let h: Int
-    static var allCases: [Hour] { (0..<23).map(Hour.init) }
+    static var allCases: [Self] { (0..<23).map(Self.init) }
 }
 
 // A type that is both: its own `Finite` domain must win over `allCases`.
 private enum Tier: CaseIterable, Finite {
     case low, high
-    static var domain: Domain<Tier> { .just(.high) }
+    static var domain: Domain<Self> { .just(.high) }
 }
 
 @Finite private struct Turf {

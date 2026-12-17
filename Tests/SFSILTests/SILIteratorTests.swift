@@ -142,7 +142,8 @@ enum IteratorFixture {
             try IteratorFixture.symbol("enumeratedTwo"), in: m,
             ensures: { c, a, r in
                 let n = a[0]
-                let one = c.constant(1, width: 64), two = c.constant(2, width: 64)
+                let one = c.constant(1, width: 64)
+                let two = c.constant(2, width: 64)
                 return c.eq(r, c.select(c.ult(n, one), c.constant(0, width: 64), c.select(c.ult(n, two), one, c.constant(11, width: 64))))
             })
         #expect(verdict == .proved)

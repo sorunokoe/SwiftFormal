@@ -4,6 +4,54 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+### Removed
+
+- Internal walk helpers that only this repository's tests called: the behaviour lock (`__SFLocks__` files),
+  the partition walk and parallel walks. None was public since 0.1.0.
+- Symbolic proofs: `ProofFormat` and the `proofFormat:` parameter of `prove`. `prove` always checks an LRAT proof;
+  drop the argument. The `prove` overload without `strategy:` goes too; calls that left `strategy:` out still compile.
+- The unavailable declarations for the names from before 0.1.0 (`expectProved`, `prove(…)`, `expectNoTrap`,
+  `walkInExitTest`, `verify(…)`, `verifyContracts`, `partition`, `lockBehavior`, `expectLocked`, `describeOutput`,
+  `Table`, `Image(equals:)`, `Image(within:)`). Code that still uses one now fails with "cannot find"; the
+  [migrating table](docs/guides/walk.md#migrating-from-the-pre-release-names) says what to write instead
+  ([ADR 0010](docs/decisions/0010-api-breaks-in-0-2.md)).
+- `archive/` (the research, prototypes and experiments before 0.1, 140 files) left the repository. It stays at the
+  [0.1.1 tag](https://github.com/sorunokoe/SwiftFormal/tree/0.1.1/archive), and the docs link there.
+- `sfgen generate` and `sfgen prune` (the maintainers' tool that wrote a walk for every `Rule` of one app) and the
+  `Generator` package trait that built them. `sfgen symbols` and `sfgen domains` stay
+  ([Generate guide](docs/guides/generate.md)); write `Prove(it:over:)` walks over the generated domains instead.
+
+### Changed
+
+- The `swiftformal` binary no longer contains the LLVM IR reader. Only the maintainers' `sfverify --cross-check` used it,
+  and it still does.
+- `swiftformal check --gate --tests`: a walk whose subject names only the type (`Prove("Shop", …)`) no longer
+  covers the type's members. `swiftformal check` never took a proof from such a walk, but the gate counted it, so a
+  promise no walk checked passed `--strict`. Name the member in the subject (`"Shop.boxed"`, `$0.boxed`). A gate that
+  relied on a type-only walk now reports "no walk is linked to it".
+
+### Fixed
+
+- `swiftformal check --gate` passes or fails by each diagnostic's severity, not by searching its text for
+  `": error: "`. Before, a note that quoted a compiler error (a replay, an assumption) failed the build, and a
+  reworded error could have passed it.
+- Symbolic proofs: `==`, `<`, `<=` (and so `!=`, `>`, `>=`) and `then(_:else:)` on two `SymbolicInt`s of different
+  widths stop with "operands must have the same width", as arithmetic already did. Before, they compared only the
+  low bits, so `proveSigned` could prove a false claim such as `Int8(0) == Int16(256)`.
+- `@Finite` no longer calls a struct's domain complete when it leaves out a `var` with a default value. Before, such
+  a field was always left out, so a walk said `proved` without ever trying another value for it. Now a defaulted
+  `var` with `@Values(...)` is walked like any other field; without `@Values` the domain is a sample (walks over it
+  say `bounded`) and the macro warns. A `let` with a value is still left out.
+
+## [0.1.1] - 2026-11-12
+
+### Added
+
+- `swiftformal check --gate --tests <dir>`: the gate links walks to the functions logic cannot prove. With
+  `--strict`, a promise that is neither proved nor linked to a walk is an error.
+- `swiftformal check --gate --build-log` takes Xcode's build plan (`Build/Intermediates.noindex/XCBuildData`), which
+  a Run Script phase after Compile Sources can read for its own build: an app target can be gated from the build.
+
 ### Changed
 
 - Docs use one set of words everywhere ([glossary](docs/GLOSSARY.md)): Scan ("the logic") first, then Walk. The
@@ -12,6 +60,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Fixed
 
+- A CoreGraphics PDF warning printed into the compile command no longer ends up in the saved command (the gate
+  failed with "could not build … COMPILER FAILED" until `.build/swiftformal/args` was deleted).
 - `Scripts/check-api.sh` works against the `0.1.0` tag. It compares `SwiftFormal` and `SwiftFormalTesting` only;
   `SFProve` (a preview) is not compared.
 
@@ -69,7 +119,7 @@ The first public release. License: [Apache-2.0](LICENSE). Three products: `Swift
 - Scan's model of Swift is tested against real runs, not proved correct. Open issues:
   [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md).
 
-Development history before this release: [archive/CHANGELOG-pre-0.1.md](archive/CHANGELOG-pre-0.1.md).
+Development history before this release: [archive/CHANGELOG-pre-0.1.md](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/CHANGELOG-pre-0.1.md).
 
 ## Versioning
 
@@ -77,5 +127,6 @@ SemVer. The public API is the products `SwiftFormal` and `SwiftFormalTesting`, p
 
 Before 1.0, a minor version (0.1 to 0.2) may break the API. Every break is listed here under **Changed** or **Removed**, with the old name and the new one. A patch version (0.1.0 to 0.1.1) does not break. A fix that makes a tool say less (more `unsupported`) to remove a wrong verdict is a fix, not a break ([ADR 0006](docs/decisions/0006-soundness-policy.md)). Deprecated names stay for one minor version.
 
-[Unreleased]: https://github.com/sorunokoe/SwiftFormal/compare/0.1.0...HEAD
+[Unreleased]: https://github.com/sorunokoe/SwiftFormal/compare/0.1.1...HEAD
+[0.1.1]: https://github.com/sorunokoe/SwiftFormal/compare/0.1.0...0.1.1
 [0.1.0]: https://github.com/sorunokoe/SwiftFormal/releases/tag/0.1.0

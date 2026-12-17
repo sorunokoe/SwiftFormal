@@ -6,7 +6,7 @@ extension Check {
     /// `Type.member` for a scanned function name: drops `static`, argument labels, generic parameters,
     /// accessor suffixes and the `, scope N` of closures. An operator keeps its symbol: `static Rank.< infix(_:_:)` →
     /// `Rank.<`.
-    public static func functionKey(_ name: String) -> String {
+    package static func functionKey(_ name: String) -> String {
         var s = Substring(name)
         if s.hasPrefix("static ") { s = s.dropFirst(7) }
         if let comma = s.firstIndex(of: ",") { s = s[..<comma] }
@@ -26,7 +26,7 @@ extension Check {
     /// The leading `Type.member` (or `Type`) of a walk subject: `"SupportedLocale.matching(identifier:)"` →
     /// `SupportedLocale.matching`, `"ConditionsCustomStore without overlay"` → `ConditionsCustomStore`. An operator after
     /// the type is the member: `"LoadingState.=="` → `LoadingState.==`, not the whole type.
-    public static func subjectKey(_ subject: String) -> String {
+    package static func subjectKey(_ subject: String) -> String {
         var rest = Substring(subject).drop { $0 == "." }
         var names: [Substring] = []
         while true {
@@ -60,11 +60,10 @@ extension Check {
 
     /// Whether a walk with `subjectKey` covers the function with `functionKey`: the same `Type.member`, or a
     /// subject that names only the type (a walk over a whole reducer or model) and the function is one of its members.
-    public static func covers(subjectKey: String, functionKey: String) -> Bool {
+    package static func covers(subjectKey: String, functionKey: String) -> Bool {
         guard let first = subjectKey.first, !subjectKey.isEmpty else { return false }
         if subjectKey == functionKey { return true }
         guard !subjectKey.contains("."), first.isUppercase else { return false }
         return functionKey.hasPrefix(subjectKey + ".")
     }
-
 }

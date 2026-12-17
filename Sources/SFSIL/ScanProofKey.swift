@@ -37,7 +37,9 @@ package final class ScanKeyContext: Sendable {
     /// Hashes the functions `roots` and the encoder's witnesses reach, a level of callees at a time on several threads.
     ///
     /// - Parameters:
+    ///   - module: the parsed SIL of the module.
     ///   - compileIdentity: how the module was compiled (`CompiledModule.identity`); nil means unknown, and gives no keys.
+    ///   - roots: the functions to key.
     ///   - versions: the tool's versions (`versions(tool:)`); tests change it to simulate a new version. Nil gives no keys.
     package init(module: SILModule, compileIdentity: String?, roots: [String], versions: String?) {
         let started = Date()

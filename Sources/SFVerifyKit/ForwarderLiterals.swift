@@ -9,7 +9,7 @@ struct LiteralFreeSource {
     private var out: [Character] = []
 
     static func text(_ source: String) -> String? {
-        var reader = LiteralFreeSource(characters: Array(source))
+        var reader = Self(characters: Array(source))
         guard reader.code(closing: false) else { return nil }
         var depth = 0
         for character in reader.out {

@@ -34,7 +34,7 @@ enum CollectionOperation: String, Sendable {
     case allSatisfy
     case count = "count(where:)"
 
-    static let symbols: [String: CollectionOperation] = [
+    static let symbols: [String: Self] = [
         "$sSlsE3mapySayqd__Gqd__7ElementQzqd_0_YKXEqd_0_YKs5ErrorRd_0_r0_lF": .map,
         "$ss14_ArrayProtocolPsE6filterySay7ElementQzGSbAEqd__YKXEqd__YKs5ErrorRd__lF": .filter,
         "$sSTsE10compactMapySayqd__Gqd__Sg7ElementQzKXEKlF": .compactMap,

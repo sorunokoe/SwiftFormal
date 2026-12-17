@@ -125,9 +125,9 @@ package struct S0Instance: Equatable, Sendable {
         default: guard target == width else { return nil }
         }
         // Signed operations on a single bit are never emitted by Swift and are not modelled.
-        if width == 1 && op.isSigned { return nil }
+        if width == 1, op.isSigned { return nil }
         // A byte swap needs whole bytes, and at least two of them.
-        if op == .bswap && (width < 16 || width % 8 != 0) { return nil }
+        if op == .bswap, width < 16 || width % 8 != 0 { return nil }
         self.op = op
         self.width = width
         self.resultWidth = target
@@ -142,12 +142,12 @@ package struct S0Instance: Equatable, Sendable {
             let parts = suffix.split(separator: "_", omittingEmptySubsequences: false)
             let widths = parts.map { $0.hasPrefix("Int") ? Int($0.dropFirst(3)) : nil }
             guard widths.allSatisfy({ $0 != nil }) else { continue }
-            let w = widths.compactMap { $0 }
+            let w = widths.compactMap(\.self)
             if op.isCast {
-                guard w.count == 2, let i = S0Instance(op: op, width: w[0], resultWidth: w[1]) else { return nil }
+                guard w.count == 2, let i = Self(op: op, width: w[0], resultWidth: w[1]) else { return nil }
                 self = i
             } else {
-                guard w.count == 1, let i = S0Instance(op: op, width: w[0]) else { return nil }
+                guard w.count == 1, let i = Self(op: op, width: w[0]) else { return nil }
                 self = i
             }
             return
@@ -245,7 +245,7 @@ package struct S0Instance: Equatable, Sendable {
 
     /// Result bits plus a literal that is true exactly when the operation is undefined.
     package func encode(_ c: CNFBuilder, _ args: [BV]) -> (values: [BV], undefined: Int32) {
-        precondition(args.count == arity)
+        precondition(args.map(\.width) == operandWidths, "\(builtinName): operands of \(args.map(\.width)) bits")
         let a = args[0]
         let b = arity > 1 ? args[1] : a
         func flag(_ lit: Int32) -> BV { BV(bits: [lit]) }
@@ -332,7 +332,7 @@ package struct S0Instance: Equatable, Sendable {
             return ([count], none)
         case .bswap:
             let bytes = stride(from: 0, to: width, by: 8).map { Array(a.bits[$0..<($0 + 8)]) }
-            return ([BV(bits: bytes.reversed().flatMap { $0 })], none)
+            return ([BV(bits: bytes.reversed().flatMap(\.self))], none)
         case .assumeNonNegative: return ([a], a.bits[width - 1])
         default: preconditionFailure("not a bit operation")
         }

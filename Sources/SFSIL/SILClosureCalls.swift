@@ -69,7 +69,7 @@ extension FunctionRun {
             default: nil
             }
         }
-        let known = values.allSatisfy { $0 != nil } ? values.compactMap { $0 } : nil
+        let known = values.allSatisfy { $0 != nil } ? values.compactMap(\.self) : nil
         return encoder.closureIdentity(KnownClosure(symbol: module.closureBody(symbol), captures: known))
     }
 
@@ -92,7 +92,7 @@ extension FunctionRun {
         guard captureConventions.count == captures.count, captureConventions.allSatisfy({ $0 == .value }),
             !body.returnsObject, body.errorType == nil
         else { throw SILError.unsupported("a closure that captures a variable or an object (\(closure.symbol))") }
-        return try call(closure.symbol, arguments + captures.flatMap { $0 }, at: id, when: condition)
+        return try call(closure.symbol, arguments + captures.flatMap(\.self), at: id, when: condition)
     }
 
     /// `apply %f(…)` through the closure value `callee`: run when it is a literal (see the top of this file).

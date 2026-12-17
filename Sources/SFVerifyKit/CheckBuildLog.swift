@@ -4,15 +4,15 @@ extension Check {
     /// A target compiled by a build that already ran (an Xcode or Tuist app target): `swiftformal check --build-log
     /// <file> --target <name>`. Its compile command comes from the log (or the folder of Xcode's activity logs), the
     /// modules it imports from that build or the other logs of the folder; nothing is built.
-    public struct BuildLogScan: Sendable {
-        public var log: String
-        public var target: String
+    package struct BuildLogScan: Sendable {
+        package var log: String
+        package var target: String
         /// The build folder of that build (default: the log's folder, or the folder given as the log).
-        public var scratchPath: String?
+        package var scratchPath: String?
         /// Where the command is saved for a later build that compiled nothing (default: the scratch path).
-        public var cacheDirectory: String?
+        package var cacheDirectory: String?
 
-        public init(log: String, target: String, scratchPath: String? = nil, cacheDirectory: String? = nil) {
+        package init(log: String, target: String, scratchPath: String? = nil, cacheDirectory: String? = nil) {
             self.log = log
             self.target = target
             self.scratchPath = scratchPath
@@ -20,7 +20,7 @@ extension Check {
         }
 
         /// The scratch path: given, or a folder given as the log, or the log's own folder.
-        public var scratch: String {
+        package var scratch: String {
             if let scratchPath { return scratchPath }
             var isDirectory: ObjCBool = false
             return FileManager.default.fileExists(atPath: log, isDirectory: &isDirectory) && isDirectory.boolValue
@@ -30,7 +30,7 @@ extension Check {
 
     /// Verifies the target of `scan` from its build log, as `scan(_:settings:jobs:builtPackage:note:)` verifies a
     /// SwiftPM target. The proof cache is `settings.proofCacheDirectory` only: a log has no package of its own.
-    public static func scan(_ scan: BuildLogScan, settings: ScanSettings, note: @escaping @Sendable (String) -> Void) throws
+    package static func scan(_ scan: BuildLogScan, settings: ScanSettings, note: @Sendable (String) -> Void) throws
         -> ScanReport
     {
         let started = Date()

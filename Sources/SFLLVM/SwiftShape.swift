@@ -19,23 +19,23 @@ indirect enum SwiftShape {
     /// an array's buffer are never null), which an `Optional` uses for `nil`; the encoding keeps them nonzero too.
     case handle(words: Int, nonzero: Bool)
     /// `Optional` of a `nonzero` handle: `nil` is all zero bytes, as Swift stores it in the payload's extra inhabitant.
-    case nullableHandle(payload: SwiftShape, someCase: Int)
-    case record(fields: [(offset: Int, shape: SwiftShape)], size: Int, align: Int)
+    case nullableHandle(payload: Self, someCase: Int)
+    case record(fields: [(offset: Int, shape: Self)], size: Int, align: Int)
     /// An enum without payloads: the case index (declaration order) in `size` bytes; no bytes for a single case.
     case plainEnum(cases: Int, size: Int)
     /// An enum with exactly one payload case whose payload has no unused bit patterns (only full-width integers), so
     /// Swift adds a tag byte after it: 0 for the payload case, 1 for the others, whose index (among the cases without
     /// payload, in declaration order) fills the payload bytes. No tag byte when it is the only case.
-    case singlePayloadEnum(payload: SwiftShape, payloadCase: Int, cases: Int)
+    case singlePayloadEnum(payload: Self, payloadCase: Int, cases: Int)
     /// An enum with one payload case whose payload is one byte with values to spare (a `Bool`, an enum without
     /// payloads, or such an enum again): the other cases take the spare values in order, after the payload's own
     /// (`Bool?` is 2 for `nil`).
-    case byteEnum(payload: SwiftShape, payloadCase: Int, cases: Int)
+    case byteEnum(payload: Self, payloadCase: Int, cases: Int)
     /// An enum with several payload cases, one of which fills the whole payload area with no bit pattern to spare, so
     /// Swift adds a tag byte after the area: the payload cases' order among themselves, then their count for every
     /// other case, whose index (among the cases without payload) fills the area. Bytes beyond a payload's own size mean
     /// nothing in that case.
-    case taggedEnum(payloads: [Int: SwiftShape], cases: Int, area: Int)
+    case taggedEnum(payloads: [Int: Self], cases: Int, area: Int)
 
     var size: Int {
         switch self {
@@ -77,7 +77,7 @@ indirect enum SwiftShape {
     var usesEveryBitPattern: Bool {
         switch self {
         case .integer(let w): w >= 8
-        case .record(let fields, _, _): fields.allSatisfy { $0.shape.usesEveryBitPattern }
+        case .record(let fields, _, _): fields.allSatisfy(\.shape.usesEveryBitPattern)
         case .handle, .nullableHandle, .plainEnum, .singlePayloadEnum, .byteEnum, .taggedEnum: false
         }
     }
@@ -104,13 +104,13 @@ indirect enum SwiftShape {
         case .array, .hashed:
             self = .handle(words: 1, nonzero: true)
         case .aggregate(_, let fields):
-            self = try Self.record(try fields.map { try SwiftShape($0.type, depth: depth + 1) })
+            self = try Self.record(try fields.map { try Self($0.type, depth: depth + 1) })
         case .enumeration(let name, let cases):
-            self = try Self.enumeration(name, try cases.map { try $0.payload.map { try SwiftShape($0, depth: depth + 1) } })
+            self = try Self.enumeration(name, try cases.map { try $0.payload.map { try Self($0, depth: depth + 1) } })
         }
     }
 
-    private static func opaque(_ name: String) throws -> SwiftShape {
+    private static func opaque(_ name: String) throws -> Self {
         switch name {
         case "String", "Character", "closure": return .handle(words: 2, nonzero: true)
         case "KeyPath", "Builtin.RawPointer": return .handle(words: 1, nonzero: false)
@@ -119,9 +119,10 @@ indirect enum SwiftShape {
     }
 
     /// Fields in declaration order, each at the next offset its alignment allows; the size has no tail padding.
-    private static func record(_ shapes: [SwiftShape]) throws -> SwiftShape {
-        var placed: [(offset: Int, shape: SwiftShape)] = []
-        var offset = 0, align = 1
+    private static func record(_ shapes: [Self]) throws -> Self {
+        var placed: [(offset: Int, shape: Self)] = []
+        var offset = 0
+        var align = 1
         for shape in shapes {
             offset = (offset + shape.align - 1) / shape.align * shape.align
             placed.append((offset, shape))
@@ -132,7 +133,7 @@ indirect enum SwiftShape {
     }
 
     /// `payloads[k]` is the shape of case `k`'s payload, nil for a case without one.
-    private static func enumeration(_ name: String, _ payloads: [SwiftShape?]) throws -> SwiftShape {
+    private static func enumeration(_ name: String, _ payloads: [Self?]) throws -> Self {
         let carrying = payloads.indices.filter { payloads[$0] != nil }
         if carrying.isEmpty {
             let n = payloads.count
@@ -145,7 +146,7 @@ indirect enum SwiftShape {
         return try onePayload(name, payload, payloadCase: payloadCase, cases: payloads.count)
     }
 
-    private static func onePayload(_ name: String, _ payload: SwiftShape, payloadCase: Int, cases: Int) throws -> SwiftShape {
+    private static func onePayload(_ name: String, _ payload: Self, payloadCase: Int, cases: Int) throws -> Self {
         if cases == 2, case .handle(_, true) = payload { return .nullableHandle(payload: payload, someCase: payloadCase) }
         if cases > 1, let used = payload.byteValues, used + cases - 1 <= 256 {
             return .byteEnum(payload: payload, payloadCase: payloadCase, cases: cases)
@@ -162,8 +163,8 @@ indirect enum SwiftShape {
         return .singlePayloadEnum(payload: payload, payloadCase: payloadCase, cases: cases)
     }
 
-    private static func multiPayload(_ name: String, _ payloads: [SwiftShape?]) throws -> SwiftShape {
-        var shapes: [Int: SwiftShape] = [:]
+    private static func multiPayload(_ name: String, _ payloads: [Self?]) throws -> Self {
+        var shapes: [Int: Self] = [:]
         for (k, payload) in payloads.enumerated() { if let payload { shapes[k] = payload } }
         let area = shapes.values.map(\.size).max() ?? 0
         guard shapes.values.contains(where: { $0.usesEveryBitPattern && $0.size == area && area > 0 }) else {

@@ -40,8 +40,7 @@ This takes about 25 seconds in a debug build. Adders, comparisons and branches a
 
 ### Proving claims about circuits
 
-- ``prove(inputWidths:inputSignedBits:conflictBudget:strategy:proofFormat:claim:)``
+- ``prove(inputWidths:inputSignedBits:conflictBudget:strategy:claim:)``
 - ``ProofVerdict``
 - ``ProofStrategy``
-- ``ProofFormat``
 - ``ProveError``

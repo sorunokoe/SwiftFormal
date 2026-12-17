@@ -39,12 +39,14 @@ python3 Scripts/check-sandboxes.py
 python3 Scripts/check-links.py
 # Each README `swift build` line names one --product (SwiftPM builds only the last). check-examples.sh runs the lines.
 python3 Scripts/check-readme-install.py
-# Community files exist; no private path, token or personal email outside archive/ (Phase 10, docs/RELEASING.md).
+# Community files exist; no private path, token or personal email (Phase 10, docs/RELEASING.md).
 python3 Scripts/check-release-hygiene.py
 # Style and quality ratchets (Phase 7B). swift-format ships with the toolchain; SwiftLint is optional locally and required in CI.
 swift format lint --strict --recursive Sources Tests Examples Benchmarks/Sources Benchmarks/Scaling Benchmarks/Package.swift Package.swift
 if command -v swiftlint >/dev/null; then
   swiftlint lint --quiet --baseline Scripts/baseline/swiftlint-baseline.json --strict
+  # Each custom rule still trips on its fixture (a broken regex would silently pass everything).
+  python3 Scripts/check-lint-fixtures.py
 else
   echo "swiftlint not installed: skipped (CI runs it; brew install swiftlint)"
 fi

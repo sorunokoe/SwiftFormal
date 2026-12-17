@@ -21,9 +21,7 @@ case "${1:-}" in
   # The slow lane in a debug build with the engine modules optimized: seconds, not the release lane's long first
   # build, and the tests keep assertions. Its own build folder, because the flags differ. Not a replacement for the
   # release slow lane before a release.
-  # It needs no sfgen, so it leaves out swift-syntax (`--disable-default-traits`; its own scratch path, so the
-  # other builds keep their traits).
-  slow-dev) SWIFTFORMAL_DEV_OPTIMIZE=1 exec swift test --disable-xctest --disable-default-traits --scratch-path .build/dev-optimize "${@:2}" --filter "$slow_suites|$slow_targets" ;;
+  slow-dev) SWIFTFORMAL_DEV_OPTIMIZE=1 exec swift test --disable-xctest --scratch-path .build/dev-optimize "${@:2}" --filter "$slow_suites|$slow_targets" ;;
   oracle) exec swift test --disable-xctest -c release -Xswiftc -enable-testing "${@:2}" --filter 'SFOracleTests' ;;
   *) echo "usage: Scripts/test-lane.sh fast|slow|slow-dev|oracle [extra swift test flags, e.g. --enable-code-coverage]" >&2; exit 2 ;;
 esac

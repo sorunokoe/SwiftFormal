@@ -13,7 +13,13 @@ import Testing
     @Values(.int(0...3)) var quantity: Int
     var express: Bool
     var payment: Payment
-    var note = "default"
+    let note = "default"
+}
+
+/// A defaulted var with `@Values` is walked like any other field.
+@Finite struct Lamp {
+    var on: Bool
+    @Values(.bool) var dimmed: Bool = false
 }
 
 @Finite struct Empty {}
@@ -41,6 +47,14 @@ import Testing
         #expect(Order.domain[0].note == "default")
         let quantities = Set((0..<Order.domain.count).map { Order.domain[$0].quantity })
         #expect(quantities == [0, 1, 2, 3])
+    }
+
+    /// Soundness: before, a defaulted var was always left out, but the domain still claimed to be complete, so a walk
+    /// "proved" a claim it had never checked with `dimmed == true`.
+    @Test func defaultedVarWithValuesIsWalked() {
+        #expect(Lamp.domain.count == 4)
+        #expect(Lamp.domain.complete)
+        #expect((0..<Lamp.domain.count).contains { Lamp.domain[$0].dimmed })
     }
 
     @Test func emptyStructHasOneValue() {

@@ -20,7 +20,18 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SLOW_TARGETS = {"SFBVTests", "SFProveTests", "SFSATTests", "SFSILTests"}
+
+
+def slow_lane_targets() -> frozenset[str]:
+    """The test targets of the slow lane, read from `slow_targets` in Scripts/test-lane.sh: the one list of them."""
+    text = (pathlib.Path(__file__).resolve().parent / "test-lane.sh").read_text()
+    match = re.search(r"^slow_targets='([^']+)'", text, re.M)
+    if match is None:
+        raise SystemExit("Scripts/test-lane.sh has no slow_targets line")
+    return frozenset(match.group(1).split("|"))
+
+
+SLOW_TARGETS = slow_lane_targets()
 ORACLE_TARGETS = {"SFOracleTests"}
 SLOW_SUITES = "SlowTests"
 RUN_LINE = re.compile(r"Test run with (\d+) tests?")

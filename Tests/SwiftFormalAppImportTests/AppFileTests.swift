@@ -54,7 +54,7 @@
 
     @Suite struct AppFileTests {
         @Test func swiftUINamesAndVerifyLiveInOneFile() {
-            let image: Image = Image(systemName: "flag")
+            let image = Image(systemName: "flag")
             _ = image
             #expect(Rule.verify_badge().isProved)
             #expect(Rule.badge_ensures(true, "!"))

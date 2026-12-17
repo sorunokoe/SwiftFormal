@@ -1,57 +1,12 @@
-# Generate: a check for every Rule, with no hand-written test
+# Generate: walk domains for a binary framework
 
 **Maintainer-only.** `sfgen` is an internal tool, not a product: `swiftformal` has no command for it. It is built
-from a checkout with `swift build --product sfgen`. In your own tests, write `Prove(it:over:)` walks instead
-([Walk guide](walk.md)).
+from a checkout with `swift build --product sfgen`. It is a build-time tool for macOS with two commands: `symbols`
+asks the compiler for a framework's symbol graph, and `domains` turns that graph into walk domains. It never runs
+your code; the walks you write over its domains do ([Walk guide](walk.md)).
 
-`sfgen` writes a walk for every `Rule` (the mapper protocol of the app it was built for). It reads the symbol
-graph of the Kotlin framework and the app's Swift sources, so nobody lists inputs by hand. It is a build-time tool for
-macOS. It never runs your Rules; it writes a Swift Testing file that does.
-
-## The three commands
-
-```
-# 1. Ask the compiler what the framework's types look like (about 4 s for a 1,972-type framework).
-sfgen symbols --module SharedKt --framework-dir <dir that holds SharedKt.framework> --out /tmp/sg
-
-# 2. Write the test file (about 5 s for 468 Rules in 1,366 files).
-sfgen generate --sources <dirs...> --symbols /tmp/sg --app-module MyApp \
-  --import SharedKt AppMapping AppCore ... --testable-import MyApp \
-  --out Tests/MyAppTests/Rules/SwiftFormalGenerated.swift --manifest manifest.tsv \
-  [--exclude exclude.tsv] [--only A,B] [--max-inputs 500]
-
-# 3. If the compiler rejects some generated Rules, drop exactly those and generate again.
-sfgen prune --generated <file> --log <xcodebuild.log> --exclude exclude.tsv
-```
-
-`--max-inputs` (default 500) is the most inputs one Rule is run on: the walk's budget.
-
-## What each generated check asserts
-
-For one Rule, over a domain built from its input type, one `Prove(name, it: …, over: domain) { Deterministic() }`:
-
-1. **Total.** The Rule returns for every input. A crash ends the test process.
-2. **Deterministic.** Two runs on the same input give the same output (UUIDs and addresses are masked).
-
-It does not know the right answer. A complete domain gives `proved` (every input checked). Any other domain gives
-`bounded`: a sample, never a proof. The file uses only the public API, so it compiles in the app's test target
-(`GeneratedTestsSlowTests` builds one in a package that depends on SwiftFormal as an app does).
-
-Pre-release builds also wrote a behaviour lock (`__SFLocks__`); `sfgen` no longer writes or reads one, so delete old
-`__SFLocks__` folders. The measurements below were taken with the lock.
-
-## Pitfalls
-
-- **A Kotlin exception ends the process.** `LocalDate(year:month:day:)` throws on `month = -1`, and Kotlin/Native
-  turns that into an abort, not a Swift error. The domain builder gives dates only valid values. Any Kotlin type with
-  a validating initializer needs the same care.
-- **A crash looks like a hang.** When a Rule or a domain crashes the test host, Swift Testing restarts it and the run
-  looks hung.
-- **Large domains.** `Domain.combinations` stops at 4,096 rows. When the pair table would be too large (eight fields
-  of a few hundred values each took minutes), it uses a deterministic spread in which every value of every field still
-  appears.
-- **Too many inputs.** Each Kotlin call crosses a bridge: at 20,000 inputs, one Rule took 30 s. The default is 500.
-- **UUIDs in the output** failed the determinism check. The generated file masks them (and object addresses).
+Pre-release builds also had `sfgen generate` and `sfgen prune`, which wrote a walk for every `Rule` of one app.
+0.2 removed them; write `Prove(it:over:)` walks over the generated domains instead.
 
 ## Domains for a binary framework
 
@@ -93,35 +48,8 @@ sfgen domains --symbols <dir>/sg --import <Module> --out Tests/AppTests/Generate
 
 ## Limits
 
-- `bounded` is not a proof. Most Rules in a large app have inputs too big to enumerate.
-- The check finds crashes and non-determinism, not a wrong answer: write a `Prove` with `Matches(table:)` or
-  `Satisfies` for that.
-- Debug builds of the Kotlin bridge are slow: about 10 minutes for 392 Rules. Run the file as its own suite, not in
-  every test run.
+- `bounded` is not a proof. Most types of a large framework have fields too big to enumerate.
 - Types that need a hand-built value (generics, closures, tuples, dictionaries, private types) are skipped with a
   reason, not guessed.
-
-## Measured: a real iOS app (one app, one machine, debug build)
-
-| Step | Result |
-|---|---|
-| Rules found | 468 |
-| Rules generated / skipped | 392 / 74 |
-| Test build | 0 compile errors after pruning 5 Rules; first build 5 min 11 s, rebuild after a regeneration about 40 s |
-| Test run (iOS simulator, debug, 500 inputs at most per Rule) | 392 passed in 575 s |
-| Verdicts | 67 `proved` (complete domain), 325 `bounded`, 0 counterexamples |
-
-Why the 74 were skipped (from the manifest, which names each reason):
-
-| Reason | Rules |
-|---|---|
-| private Rule | 15 |
-| Kotlin protocol with no constructible conformer (mostly `ExpandedRecord`) | 19 |
-| closure input | 9 |
-| nesting deeper than 8 | 7 |
-| unknown type (`Color`, `Tag.Style`, `Icon`) | 7 |
-| excluded after the compiler rejected them | 5 |
-| tuple input | 4 |
-| generic input | 4 |
-| dictionary input | 2 |
-| internal type of another module | 2 |
+- **A Kotlin exception ends the process.** `LocalDate(year:month:day:)` throws on `month = -1`, and Kotlin/Native
+  turns that into an abort, not a Swift error. Any Kotlin type with a validating initializer needs values it accepts.

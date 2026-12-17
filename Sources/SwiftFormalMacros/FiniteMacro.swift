@@ -8,8 +8,10 @@ import SwiftSyntaxMacros
 /// Derives `Finite` for a struct (the product of its stored properties' domains) or an enum (the union of
 /// its cases, each case being the product of its payload domains).
 ///
-/// A stored property with a default value is left out: the memberwise initialiser's default is used.
-/// `@Values(domain)` on a stored property replaces the domain taken from its type.
+/// A `let` with a value is a constant and is left out. A `var` with a default value is walked only with
+/// `@Values(domain)`; without it the memberwise initialiser's default is used, so the domain is a sample (walks over
+/// it say `bounded`) and the macro warns. `@Values(domain)` on any stored property replaces the domain taken from its
+/// type.
 package struct FiniteMacro: ExtensionMacro {
     package static func expansion(
         of node: AttributeSyntax,
@@ -22,7 +24,7 @@ package struct FiniteMacro: ExtensionMacro {
         let body: String
         if let structure = declaration.as(StructDeclSyntax.self) {
             try rejectGenerics(structure.genericParameterClause)
-            body = try structDomain(structure)
+            body = try structDomain(structure, in: context)
         } else if let enumeration = declaration.as(EnumDeclSyntax.self) {
             try rejectGenerics(enumeration.genericParameterClause)
             body = try enumDomain(enumeration)
@@ -43,16 +45,29 @@ package struct FiniteMacro: ExtensionMacro {
 
     // MARK: Struct
 
-    private static func structDomain(_ structure: StructDeclSyntax) throws -> String {
+    private static func structDomain(
+        _ structure: StructDeclSyntax,
+        in context: some MacroExpansionContext
+    ) throws -> String {
         var fields: [(name: String, domain: String)] = []
+        var defaulted: [String] = []
         for member in structure.memberBlock.members {
             guard let variable = member.decl.as(VariableDeclSyntax.self), !isStatic(variable) else { continue }
             let override = valuesOverride(of: variable)
+            let isConstant = variable.bindingSpecifier.tokenKind == .keyword(.let)
             for binding in variable.bindings {
-                guard binding.accessorBlock == nil, binding.initializer == nil,
+                guard binding.accessorBlock == nil,
                     let name = binding.pattern.as(IdentifierPatternSyntax.self)?.identifier.text
                 else { continue }
-                if let override {
+                if binding.initializer != nil {
+                    // A constant cannot vary. A defaulted var is walked only when @Values lists its values.
+                    if isConstant { continue }
+                    guard let override else {
+                        defaulted.append(name)
+                        continue
+                    }
+                    fields.append((name, override))
+                } else if let override {
                     fields.append((name, override))
                 } else if let type = binding.typeAnnotation?.type {
                     fields.append((name, "\(type.trimmedDescription).domain"))
@@ -61,13 +76,29 @@ package struct FiniteMacro: ExtensionMacro {
                 }
             }
         }
-        if fields.isEmpty { return "SwiftFormal.Domain<\(structure.name.text)>.just(\(structure.name.text)())" }
+        let sample = sampleSuffix(leavingOut: defaulted, of: structure, in: context)
+        let name = structure.name.text
+        if fields.isEmpty { return "SwiftFormal.Domain<\(name)>.just(\(name)())\(sample)" }
         let call =
-            "\(structure.name.text)("
+            "\(name)("
             + fields.enumerated().map { index, field in
                 "\(field.name): \(nestedAccess(index, of: fields.count))"
             }.joined(separator: ", ") + ")"
-        return "\(nestedProduct(fields.map(\.domain))).map { \(call) }"
+        return "\(nestedProduct(fields.map(\.domain)))\(sample).map { \(call) }"
+    }
+
+    /// A domain that never varies a defaulted var does not hold every value, so it must not claim to: `.asSample`,
+    /// with a warning naming the vars. Empty when nothing was left out.
+    private static func sampleSuffix(
+        leavingOut defaulted: [String], of structure: StructDeclSyntax, in context: some MacroExpansionContext
+    ) -> String {
+        guard !defaulted.isEmpty else { return "" }
+        let names = defaulted.map { "'\($0)'" }.joined(separator: ", ")
+        let message =
+            "@Finite leaves out \(names): a var with a default value is walked only with @Values(...), "
+            + "so this domain is a sample and walks over it say bounded. Add @Values(...) or make it a let."
+        context.diagnose(Diagnostic(node: structure.name, message: VerifyDiagnostic(message: message, severity: .warning)))
+        return ".asSample"
     }
 
     // MARK: Enum
@@ -119,7 +150,7 @@ package struct FiniteMacro: ExtensionMacro {
         for element in variable.attributes {
             guard let attribute = element.as(AttributeSyntax.self),
                 attribute.attributeName.trimmedDescription == "Values",
-                case let .argumentList(arguments)? = attribute.arguments,
+                case .argumentList(let arguments)? = attribute.arguments,
                 let first = arguments.first
             else { continue }
             return first.expression.trimmedDescription

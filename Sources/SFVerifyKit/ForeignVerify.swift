@@ -66,7 +66,7 @@ extension Verifier {
             return supplied
         }
         var remaining: Set<String> = []
-        let readBack = try proveReporting(inputWidths: foreignWidths.flatMap { $0 }, conflictBudget: budget) { c, inputs in
+        let readBack = try proveReporting(inputWidths: foreignWidths.flatMap(\.self), conflictBudget: budget) { c, inputs in
             try ForeignResults.$current.withValue(ForeignResults(supplying: supply(inputs))) {
                 let made = try claim(c, zip(widths, values).map { c.constant($1, width: $0) })
                 remaining.formUnion(made.approximations)
@@ -77,7 +77,7 @@ extension Verifier {
             return (nil, "can fail only for some values Objective-C calls return, and no such values were found")
         }
         let constants = CNFBuilder()
-        let fixed = supply(zip(foreignWidths.flatMap { $0 }, returned).map { constants.constant($1, width: $0) })
+        let fixed = supply(zip(foreignWidths.flatMap(\.self), returned).map { constants.constant($1, width: $0) })
         if !remaining.isEmpty {
             let check = try proveReporting(inputWidths: [], conflictBudget: budget) { c, _ in
                 try ForeignResults.$current.withValue(ForeignResults(supplying: fixed)) {

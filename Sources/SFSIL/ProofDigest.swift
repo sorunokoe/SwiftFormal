@@ -3,6 +3,7 @@ import SFBV
 import SFCNF
 import SFProve
 import SFSemantics
+
 #if canImport(CryptoKit)
     import CryptoKit
 #endif
@@ -36,7 +37,8 @@ package enum ProofDigest {
     /// FNV-1a with a 128-bit state. **Weaker than SHA-256**: not collision resistant against an adversary, only against
     /// accidents. Used only where CryptoKit is missing; public so tests can check it against published vectors.
     package static func fnv1a128(_ bytes: [UInt8]) -> String {
-        var hi: UInt64 = 0x6c62_272e_07bb_0142, lo: UInt64 = 0x62b8_2175_6295_c58d  // offset basis
+        var hi: UInt64 = 0x6c62_272e_07bb_0142
+        var lo: UInt64 = 0x62b8_2175_6295_c58d  // offset basis
         for byte in bytes {
             lo ^= UInt64(byte)
             // multiply by the prime 2^88 + 0x13B, modulo 2^128
@@ -75,12 +77,12 @@ package struct CompilerToolchain: Codable, Sendable, Equatable {
     }
 
     private static let detected = Result {
-        try CompilerToolchain(
+        try Self(
             swiftcVersion: runTool(["swiftc", "-version"]), sdkVersion: runTool(["--show-sdk-version"]))
     }
 
     /// The installed toolchain. Detected once per process.
-    package static func installed() throws -> CompilerToolchain { try detected.get() }
+    package static func installed() throws -> Self { try detected.get() }
 
     private static func runTool(_ arguments: [String]) throws -> String {
         let process = Process()
@@ -132,8 +134,8 @@ package struct CompilerFingerprint: Codable, Sendable, Equatable {
     }
 
     /// The fingerprint for the installed compiler. Spawns `xcrun` on first use only.
-    package static func current(optimization: Optimization) throws -> CompilerFingerprint {
-        CompilerFingerprint(toolchain: try .installed(), optimization: optimization)
+    package static func current(optimization: Optimization) throws -> Self {
+        Self(toolchain: try .installed(), optimization: optimization)
     }
 
     /// Unambiguous text form, used inside keys.
@@ -179,7 +181,8 @@ package enum SemanticsDigest {
     private static func mask(_ width: Int) -> UInt64 { width == 64 ? ~0 : (1 << UInt64(width)) - 1 }
 
     private static func battery(width: Int) -> [UInt64] {
-        let m = mask(width), top: UInt64 = 1 << UInt64(width - 1)
+        let m = mask(width)
+        let top: UInt64 = 1 << UInt64(width - 1)
         let raw: [UInt64] = [
             0, 1, 2, 3, UInt64(width - 1), UInt64(width), UInt64(width + 1), m, m &- 1, top, top &- 1, top &+ 1,
             0x5555_5555_5555_5555, 0xAAAA_AAAA_AAAA_AAAA, 7, 0x1234_5678_9ABC_DEF0,
@@ -201,7 +204,10 @@ package enum SemanticsDigest {
         }
         names += ["fptosi", "fptoui"].flatMap { kind in [8, 16, 32, 64].map { "\(kind)_FPIEEE64_Int\($0)" } }
         for name in names {
-            guard let instance = S0FloatInstance(builtinName: name) else { text += "\(name) missing\n"; continue }
+            guard let instance = S0FloatInstance(builtinName: name) else {
+                text += "\(name) missing\n"
+                continue
+            }
             for a in patterns {
                 for b in instance.operandWidths.count == 2 ? patterns : [0] {
                     text += "\(name) \(a) \(b) \(instance.evaluate(Array([a, b].prefix(instance.operandWidths.count))))\n"
@@ -324,9 +330,8 @@ package enum SemanticsDigest {
             let values: [UInt64] = [0, 1, 5, 0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF, 0xFFFF_FFFE, 0x4000_0000]
             for symbol in module.symbols {
                 let function = try module.function(symbol)
-                var cases: [[UInt64]] = [values.map { [$0] + Array(repeating: 3, count: function.parameterWidths.count - 1) }].flatMap {
-                    $0
-                }
+                var cases: [[UInt64]] = [values.map { [$0] + Array(repeating: 3, count: function.parameterWidths.count - 1) }].flatMap(
+                    \.self)
                 if function.parameterWidths.count > 1 {
                     cases = values.flatMap { a in
                         values.map { b in [a, b] + Array(repeating: 9, count: function.parameterWidths.count - 2) }

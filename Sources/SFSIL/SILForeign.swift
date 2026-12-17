@@ -44,7 +44,7 @@ struct ForeignTypes: Sendable {
     /// The confirmed types that no foreign supertype of a read class converts to (a compile probe); nil before.
     var unrelated: Set<String>?
 
-    mutating func link(_ other: ForeignTypes) {
+    mutating func link(_ other: Self) {
         symbols.formUnion(other.symbols)
         confirmed.merge(other.confirmed) { first, _ in first }
         inherited.formUnion(other.inherited)
@@ -54,8 +54,8 @@ struct ForeignTypes: Sendable {
     }
 
     /// Reads the mangled names, inheritance clauses, `@objc` thunks and run-time method replacements of SIL `lines`.
-    static func scan(_ lines: [String]) -> ForeignTypes {
-        var found = ForeignTypes()
+    static func scan(_ lines: [String]) -> Self {
+        var found = Self()
         // The demangled name SIL prints above a function (`// @objc GKTDomainX.count.getter`), before other comments.
         var objcComment = ""
         for line in lines {
@@ -86,7 +86,8 @@ struct ForeignTypes: Sendable {
     /// `So` followed by a digit: the start of an identifier in the clang module `__C` (also with word substitutions,
     /// `So09KmpDomaind6ReportE5StatsC`, which only a demangler reads). Other symbols name no foreign type.
     static func mayNameClangTypes(_ symbol: String) -> Bool {
-        var previous: UInt8 = 0, beforePrevious: UInt8 = 0
+        var previous: UInt8 = 0
+        var beforePrevious: UInt8 = 0
         for byte in symbol.utf8 {
             if beforePrevious == UInt8(ascii: "S"), previous == UInt8(ascii: "o"), byte >= UInt8(ascii: "0"), byte <= UInt8(ascii: "9") {
                 return true

@@ -31,7 +31,7 @@ package struct ServerConfig: Equatable, Sendable {
 
     /// Reads `{"checkOn": "save", "scan": ["Dir:Target", …], "tests": "Dir:Target", "walks": true, "budget": 300000}`.
     /// Package directories are relative to `base`. Members that are absent keep the values of `defaults`.
-    package static func parse(_ value: JSONValue, base: String, defaults: ServerConfig = ServerConfig()) throws -> ServerConfig {
+    package static func parse(_ value: JSONValue, base: String, defaults: Self = Self()) throws -> Self {
         var config = defaults
         if let text = value["checkOn"].string {
             guard let checkOn = CheckOn(rawValue: text) else { throw ConfigError("checkOn must be \"save\" or \"never\", not \"\(text)\"") }

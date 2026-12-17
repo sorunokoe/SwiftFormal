@@ -1,13 +1,14 @@
 import Foundation
+import SFTestSupport
 import SFVerifyKit
 import Testing
-import SFTestSupport
 
 /// Functions that trap natively for a known input, each a false `safe` that Scan once reported (docs/TRUST.md,
 /// ADR 0006). Scan may refute them, refuse them or give up, but must never prove them. The native run is part of the
 /// case: if the call stops trapping, the case is wrong, not Scan.
 ///
-/// The fixtures come from archive/research/2026-11-07-swift-internals/fixtures.
+/// The fixtures come from the swift-internals research notes (`archive/research/2026-11-07-swift-internals/fixtures` at
+/// the 0.1.1 tag).
 private enum KnownTraps {
     struct Entry: Sendable {
         /// The reported function's name up to `(`, for example `describeWrap` or `Outer.hash`.

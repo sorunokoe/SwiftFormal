@@ -3,25 +3,25 @@ import Foundation
 /// A Swift type spelling, parsed far enough to choose a domain for it.
 indirect enum TypeSpelling: Equatable {
     case named(String)
-    case optional(TypeSpelling)
-    case array(TypeSpelling)
+    case optional(Self)
+    case array(Self)
     case existential(String)
     case unsupported(String)
 
     /// Parses the spelling the symbol graph gives a parameter or property, such as `[Surface]?` or `any Shape`.
-    static func parse(_ raw: String) -> TypeSpelling {
+    static func parse(_ raw: String) -> Self {
         var text = raw.trimmingCharacters(in: .whitespaces)
         for noise in ["@escaping ", "@Sendable ", "inout ", "borrowing ", "consuming ", "__owned "] where text.hasPrefix(noise) {
             text = String(text.dropFirst(noise.count))
         }
         if text.contains("->") { return .unsupported("closure type \(text)") }
-        if text.hasSuffix("?") || text.hasSuffix("!") { return wrap(parse(String(text.dropLast())), in: TypeSpelling.optional) }
-        if text.hasPrefix("[") && text.hasSuffix("]") {
+        if text.hasSuffix("?") || text.hasSuffix("!") { return wrap(parse(String(text.dropLast())), in: Self.optional) }
+        if text.hasPrefix("["), text.hasSuffix("]") {
             let inner = String(text.dropFirst().dropLast())
             if topLevelColon(inner) { return .unsupported("dictionary type \(text)") }
-            return wrap(parse(inner), in: TypeSpelling.array)
+            return wrap(parse(inner), in: Self.array)
         }
-        if text.hasPrefix("(") && text.hasSuffix(")") && !topLevelComma(String(text.dropFirst().dropLast())) {
+        if text.hasPrefix("("), text.hasSuffix(")"), !topLevelComma(String(text.dropFirst().dropLast())) {
             return parse(String(text.dropFirst().dropLast()))
         }
         if text.hasPrefix("(") { return .unsupported("tuple type \(text)") }
@@ -34,7 +34,7 @@ indirect enum TypeSpelling: Equatable {
         return isPlainName(text) ? .named(text.hasPrefix("Swift.") ? String(text.dropFirst(6)) : text) : .unsupported(text)
     }
 
-    private static func wrap(_ inner: TypeSpelling, in make: (TypeSpelling) -> TypeSpelling) -> TypeSpelling {
+    private static func wrap(_ inner: Self, in make: (Self) -> Self) -> Self {
         if case .unsupported = inner { return inner }
         return make(inner)
     }
@@ -62,9 +62,14 @@ indirect enum TypeSpelling: Equatable {
 }
 
 /// What `sfgen domains` did with one type of the module.
-public struct BinaryDomainEntry: Equatable, Sendable {
-    public enum Category: String, Sendable { case enumeration = "enum", sealed, object, initializer = "init", other }
-    public enum Status: String, Sendable {
+package struct BinaryDomainEntry: Equatable, Sendable {
+    package enum Category: String, Sendable {
+        case enumeration = "enum"
+        case sealed, object
+        case initializer = "init"
+        case other
+    }
+    package enum Status: String, Sendable {
         /// Every value the type can have: walks over it can prove.
         case exhaustive
         /// Representative values: walks over it are bounded, never proved.
@@ -72,19 +77,19 @@ public struct BinaryDomainEntry: Equatable, Sendable {
         case skipped
     }
 
-    public var type: String
-    public var category: Category
-    public var status: Status
+    package var type: String
+    package var category: Category
+    package var status: Status
     /// Why the domain is bounded or skipped; empty when exhaustive.
-    public var reason: String
+    package var reason: String
     /// The `Domain` member generated for the type (`Domain<T>.member`), if any.
-    public var member: String?
+    package var member: String?
 }
 
 /// The generated Swift file and one entry per type, sorted by type name.
-public struct BinaryDomainResult: Sendable {
-    public var source: String
-    public var entries: [BinaryDomainEntry]
+package struct BinaryDomainResult: Sendable {
+    package var source: String
+    package var entries: [BinaryDomainEntry]
 }
 
 /// Writes walk domains for the types of a compiled module, as Swift source to add to a test target.
@@ -104,9 +109,9 @@ public struct BinaryDomainResult: Sendable {
 /// `open`, and every public property is an initializer parameter of the same name, so the initializer reaches all the
 /// state a mapper can read. Numbers and strings use a few boundary values, arrays a few short ones, and the domain is
 /// then a sample: walks over it are `bounded`, never `proved`.
-public enum BinaryDomainWriter {
+package enum BinaryDomainWriter {
     /// The domains for every type of `module`, except the `excluded` ones, in a file that also imports `imports`.
-    public static func generate(_ module: BinaryModule, imports: [String] = [], excluded: Set<String> = []) -> BinaryDomainResult {
+    package static func generate(_ module: BinaryModule, imports: [String] = [], excluded: Set<String> = []) -> BinaryDomainResult {
         let builder = BinaryDomainBuilder(module: module, excluded: excluded)
         for name in module.types.keys.sorted() { builder.root(name) }
         return builder.result(imports: imports)

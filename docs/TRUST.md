@@ -429,15 +429,15 @@ that answer (`FormulaMemo`, only for answers that took 2,000 conflicts or more).
   only `Foundation`, `Swift` and `SFCNF`, never `SFSAT`, `SFBV` or `SFProve`. In `SFProve` every `case .unsat` needs a
   call to `LRATChecker.check` or `RUPChecker.check` in the same file. This is a source rule, not a proof;
   `SelfVerificationTests` and the checker fuzzing in `SoundnessZooTests` exercise it.
-- **Size** (`Scripts/measure-trust.py`, `Scripts/check-ratchet.py`): code lines (non-blank, non-comment) of the trusted
+- **Size** (`Scripts/check-ratchet.py --trust-table`): code lines (non-blank, non-comment) of the trusted
   pieces are in `Scripts/baseline/quality.json`. CI fails if one grows by more than 10% without a new baseline and a
   note here saying why.
 
 | Trusted piece | Code lines | Growth notes (each approved by the owner) |
 |---|---|---|
-| `SFCheck` | 289 | 282 → 289 (2026-11-09): reads an original clause only when a proof first names it, so cost follows the proof. Same results and errors as before (`LRATLazyLoadTests` compares both on random proofs and mutations), except an invalid literal in a clause the proof never names is no longer an error. |
+| `SFCheck` | 291 | 282 → 289 (2026-11-09): reads an original clause only when a proof first names it, so cost follows the proof. Same results and errors as before (`LRATLazyLoadTests` compares both on random proofs and mutations), except an invalid literal in a clause the proof never names is no longer an error. → 291 (2026-12-17): the format sweep put two statements of one `case` on their own lines; no change in behaviour. |
 | Compiler pin | 45 | — |
-| SIL semantic model | 548 | 223 → 272 (2026-11-07): `int_ctlz`, `int_cttz`, `int_ctpop`, `int_bswap`, `assumeNonNegative`, plain `trunc`/`zext`/`sext`, tested against Swift's integer APIs and `Builtin.*`. → 546 (same day; about 80 were estimated): floating point in `S0Float.swift` (16 `fcmp` predicates, sign operations, bit casts, the `fptosi`/`fptoui` range check, classifications), each written as an integer interpreter and a circuit, compared with each other and with `Double`/`Float` in `S0FloatTests`. → 548 (2026-11-08): `S0FloatInstance` keeps its builtin name. |
+| SIL semantic model | 550 | 223 → 272 (2026-11-07): `int_ctlz`, `int_cttz`, `int_ctpop`, `int_bswap`, `assumeNonNegative`, plain `trunc`/`zext`/`sext`, tested against Swift's integer APIs and `Builtin.*`. → 546 (same day; about 80 were estimated): floating point in `S0Float.swift` (16 `fcmp` predicates, sign operations, bit casts, the `fptosi`/`fptoui` range check, classifications), each written as an integer interpreter and a circuit, compared with each other and with `Double`/`Float` in `S0FloatTests`. → 548 (2026-11-08): `S0FloatInstance` keeps its builtin name. → 550 (2026-12-17): the format sweep, no change in behaviour. |
 
 Floating-point arithmetic is trusted but not counted: the circuits for `fadd`, `fsub`, `fmul`, `fdiv`,
 `int_trunc`/`floor`/`ceil`/`round`/`rint`, `sitofp`/`uitofp`, `fpext`/`fptrunc` and the value of `fptosi`/`fptoui`
@@ -488,8 +488,8 @@ on:
 ## Where the numbers above come from
 
 Experiment logs and the design notes:
-[pure-Swift verifier design](../archive/design/specs/2026-11-05-pure-swift-verifier-design.md) and
-[product design](../archive/design/specs/2026-11-05-swiftformal-product-design.md). The coverage figure:
-[TRIZ and Swift semantics research note](../archive/research/2026-11-05-triz-and-swift-semantics.md). How-to pages with
+[pure-Swift verifier design](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/design/specs/2026-11-05-pure-swift-verifier-design.md) and
+[product design](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/design/specs/2026-11-05-swiftformal-product-design.md). The coverage figure:
+[TRIZ and Swift semantics research note](https://github.com/sorunokoe/SwiftFormal/blob/0.1.1/archive/research/2026-11-05-triz-and-swift-semantics.md). How-to pages with
 the same limits: [Scan](guides/scan.md), [Walk](guides/walk.md), [symbolic proofs](guides/prove.md),
 [gate](guides/gate.md).

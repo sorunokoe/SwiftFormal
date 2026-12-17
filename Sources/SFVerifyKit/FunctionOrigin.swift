@@ -6,7 +6,7 @@ extension FunctionInfo {
     /// a build-tool plugin's output). Nil for code written by hand. Decided from the file the compiler names, never from
     /// the function's name. Code under any `.build` folder is not enough: a package can live there (a dependency
     /// checkout, a clone), and code marked `build` is not counted, so its broken contract would not fail the run.
-    public var origin: String? {
+    package var origin: String? {
         guard let file = location?.file else { return nil }
         if (file as NSString).lastPathComponent.hasPrefix("@__swiftmacro_") { return "macro" }
         if file.contains("/DerivedSources/") || file.contains("/plugins/outputs/") { return "build" }

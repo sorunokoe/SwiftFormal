@@ -1,9 +1,9 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
 import SFSIL
 import SFTestSupport
+import Testing
 
 // C7: the compiler as a free oracle, and an exhaustive native check at 8 bits.
 //
@@ -47,7 +47,8 @@ private enum Result: Equatable, CustomStringConvertible {
 
 /// Outcome of the circuit. `undefined` means an S0 precondition fails on a live path: no native meaning, never compared.
 private enum CircuitOutcome: Equatable {
-    case trap, undefined, value(UInt64)
+    case trap, undefined
+    case value(UInt64)
 }
 
 private enum Folded: Equatable {
@@ -155,7 +156,10 @@ private final class CircuitEvaluator {
                 positive[top].append(others)
             }
         }
-        var gates: [Int] = [], gateStart = [0], clauseStart = [0], flat: [Int32] = []
+        var gates: [Int] = []
+        var gateStart = [0]
+        var clauseStart = [0]
+        var flat: [Int32] = []
         for v in 2...max(2, c.numVars) where v <= c.numVars && !isInput.contains(v) {
             guard !positive[v].isEmpty else { throw Malformed(reason: "variable \(v) has no defining clause") }
             gates.append(v)
@@ -204,7 +208,8 @@ private final class CircuitEvaluator {
                 for l in clause { any |= lane(l, vals) }
                 guard any == ~0 else { throw Malformed(reason: "evaluated assignment violates a circuit clause") }
             }
-            let trapWord = lane(trap, vals), undefinedWord = lane(undefined, vals)
+            let trapWord = lane(trap, vals)
+            let undefinedWord = lane(undefined, vals)
             let resultWords = result.map { lane($0, vals) }
             for l in 0..<n {
                 if (trapWord >> UInt64(l)) & 1 == 1 {
@@ -333,7 +338,8 @@ private enum FoldOracle {
                 let operand = String(line.dropFirst(10).prefix { $0 != "," })
                 if let v = known[operand] { if v != 0 { outcome = .trap } } else { outcome = .unfolded }
             } else if let eq = line.range(of: " = ") {
-                let id = String(line[..<eq.lowerBound]), rhs = line[eq.upperBound...]
+                let id = String(line[..<eq.lowerBound])
+                let rhs = line[eq.upperBound...]
                 if rhs.hasPrefix("integer_literal $Builtin.Int") {
                     let value = rhs.split(separator: ",").last!.trimmingCharacters(in: .whitespaces)
                     if let s = Int64(value) {
@@ -362,7 +368,7 @@ private enum FoldOracle {
         let prefix = "$s7Fixture"
         guard symbol.hasPrefix(prefix) else { return nil }
         let rest = symbol.dropFirst(prefix.count)
-        let digits = rest.prefix { $0.isNumber }
+        let digits = rest.prefix(while: \.isNumber)
         guard let length = Int(digits) else { return nil }
         let name = rest.dropFirst(digits.count).prefix(length)
         guard name.hasPrefix("probe") else { return nil }
@@ -418,7 +424,7 @@ private struct NativeHarness {
             """
     }
 
-    static func build(fixture: String, specs: [Spec], optimization: Optimization) throws -> (NativeHarness, seconds: Double) {
+    static func build(fixture: String, specs: [Spec], optimization: Optimization) throws -> (Self, seconds: Double) {
         let started = Date()
         let directory = NSTemporaryDirectory() + "sf-oracle-\(UUID().uuidString)"
         try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
@@ -430,7 +436,7 @@ private struct NativeHarness {
             try? FileManager.default.removeItem(atPath: directory)
             throw SILError.compilerFailed(build.error)
         }
-        return (NativeHarness(directory: directory, binary: binary), Date().timeIntervalSince(started))
+        return (Self(directory: directory, binary: binary), Date().timeIntervalSince(started))
     }
 
     func cleanup() { try? FileManager.default.removeItem(atPath: directory) }
@@ -443,7 +449,8 @@ private struct NativeHarness {
             .write(toFile: path, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(atPath: path) }
         var results: [Result] = []
-        var processes = 0, crashes = 0
+        var processes = 0
+        var crashes = 0
         results.reserveCapacity(cases.count)
         while results.count < cases.count {
             let process = Process()
@@ -471,14 +478,25 @@ private struct NativeHarness {
 
     /// Lines `index value`; only complete lines count.
     private static func parse(_ data: Data, into results: inout [Result]) {
-        var number: UInt64 = 0, first: UInt64 = 0, haveFirst = false, digits = false
+        var number: UInt64 = 0
+        var first: UInt64 = 0
+        var haveFirst = false
+        var digits = false
         for byte in data {
             switch byte {
-            case 0x30...0x39: number = number &* 10 &+ UInt64(byte - 0x30); digits = true
-            case 0x20: first = number; number = 0; haveFirst = true; digits = false
+            case 0x30...0x39:
+                number = number &* 10 &+ UInt64(byte - 0x30)
+                digits = true
+            case 0x20:
+                first = number
+                number = 0
+                haveFirst = true
+                digits = false
             case 0x0A:
                 if haveFirst, digits, Int(first) == results.count { results.append(.value(number)) }
-                number = 0; haveFirst = false; digits = false
+                number = 0
+                haveFirst = false
+                digits = false
             default: break
             }
         }
@@ -685,7 +703,8 @@ private enum Int8Fixture {
         let buildTime = Date().timeIntervalSince(buildStarted)
         let runStarted = Date()
         var nativeResults = [Result](repeating: .trap, count: cases.count)
-        var processes = 0, crashes = 0
+        var processes = 0
+        var crashes = 0
         for (k, spec) in specs.enumerated() {
             let indices = cases.indices.filter { cases[$0].spec == k }
             let out = try native.run(spec.name, cases: indices.map { cases[$0].arguments })
@@ -695,8 +714,13 @@ private enum Int8Fixture {
         }
         let runTime = Date().timeIntervalSince(runStarted)
 
-        var circuitMismatches: [String] = [], nativeMismatches: [String] = [], foldVsNative: [String] = []
-        var comparedCircuit = 0, comparedNative = 0, undefinedSkipped = 0, noCircuit = 0
+        var circuitMismatches: [String] = []
+        var nativeMismatches: [String] = []
+        var foldVsNative: [String] = []
+        var comparedCircuit = 0
+        var comparedNative = 0
+        var undefinedSkipped = 0
+        var noCircuit = 0
         for module in [Fixture.onone, Fixture.speed] {
             var outcomes = [CircuitOutcome?](repeating: nil, count: cases.count)
             for (k, spec) in specs.enumerated() {
@@ -710,8 +734,14 @@ private enum Int8Fixture {
             for (i, c) in cases.enumerated() {
                 let width = bitWidth(specs[c.spec].result)
                 let label = "\(specs[c.spec].name)\(c.arguments)"
-                guard let circuit = outcomes[i] else { noCircuit += 1; continue }
-                if circuit == .undefined { undefinedSkipped += 1; continue }
+                guard let circuit = outcomes[i] else {
+                    noCircuit += 1
+                    continue
+                }
+                if circuit == .undefined {
+                    undefinedSkipped += 1
+                    continue
+                }
                 let circuitResult = circuit.result(width: width)!
                 if let foldResult = folded[i].result(width: width) {
                     comparedCircuit += 1
@@ -782,24 +812,29 @@ private enum Int8Fixture {
         DispatchQueue.concurrentPerform(iterations: specs.count) { k in
             slots.set(k, Int8Report.check(spec: specs[k], index: k, module: module, native: native))
         }
-        let reports = slots.items.compactMap { $0 }
+        let reports = slots.items.compactMap(\.self)
         #expect(reports.count == specs.count)
         let failures = reports.compactMap(\.error)
         #expect(failures.isEmpty, "\(failures)")
 
         let skipped = reports.filter(\.skipped).map(\.name)
         var mismatches = reports.flatMap(\.mismatches)
-        let foldCases = reports.flatMap(\.foldCases), foldExpected = reports.flatMap(\.foldExpected)
-        let checkedNative = reports.map(\.nativeChecked).reduce(0, +), trapPairs = reports.map(\.trapPairs).reduce(0, +)
-        let undefinedPairs = reports.map(\.undefinedPairs).reduce(0, +), trapSampled = reports.map(\.trapSampled).reduce(0, +)
+        let foldCases = reports.flatMap(\.foldCases)
+        let foldExpected = reports.flatMap(\.foldExpected)
+        let checkedNative = reports.map(\.nativeChecked).reduce(0, +)
+        let trapPairs = reports.map(\.trapPairs).reduce(0, +)
+        let undefinedPairs = reports.map(\.undefinedPairs).reduce(0, +)
+        let trapSampled = reports.map(\.trapSampled).reduce(0, +)
         let trapsConfirmed = reports.map(\.trapsConfirmed).reduce(0, +)
-        let processes = reports.map(\.processes).reduce(0, +), crashes = reports.map(\.crashes).reduce(0, +)
+        let processes = reports.map(\.processes).reduce(0, +)
+        let crashes = reports.map(\.crashes).reduce(0, +)
         let evalTime = reports.map(\.evalTime).reduce(0, +)
 
         let foldStarted = Date()
         let (folded, recompiles) = try FoldOracle.fold(fixture: Int8Fixture.source, specs: specs, cases: foldCases)
         let foldTime = Date().timeIntervalSince(foldStarted)
-        var foldChecked = 0, foldTraps = 0
+        var foldChecked = 0
+        var foldTraps = 0
         for (i, c) in foldCases.enumerated() {
             guard let got = folded[i].result(width: bitWidth(specs[c.spec].result)) else { continue }
             foldChecked += 1
@@ -871,8 +906,16 @@ private final class Slots<T: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
     private var storage: [T?]
     init(count: Int) { storage = Array(repeating: nil, count: count) }
-    func set(_ index: Int, _ value: T) { lock.lock(); storage[index] = value; lock.unlock() }
-    var items: [T?] { lock.lock(); defer { lock.unlock() }; return storage }
+    func set(_ index: Int, _ value: T) {
+        lock.lock()
+        storage[index] = value
+        lock.unlock()
+    }
+    var items: [T?] {
+        lock.lock()
+        defer { lock.unlock() }
+        return storage
+    }
 }
 
 /// Everything one function contributes to the exhaustive Int8 check.
@@ -889,12 +932,15 @@ private struct Int8Report: Sendable {
     static let trapSample = 200
     static let foldSample = 500
 
-    static func check(spec: Spec, index k: Int, module: SILModule, native: NativeHarness) -> Int8Report {
-        var report = Int8Report()
+    static func check(spec: Spec, index k: Int, module: SILModule, native: NativeHarness) -> Self {
+        var report = Self()
         report.name = spec.name
         do {
             let symbol = try module.symbol(module: "Fixture", name: spec.name)
-            guard let evaluator = try? CircuitEvaluator(module: module, symbol: symbol) else { report.skipped = true; return report }
+            guard let evaluator = try? CircuitEvaluator(module: module, symbol: symbol) else {
+                report.skipped = true
+                return report
+            }
             let pairs = Int8Fixture.allPairs
             let width = bitWidth(spec.result)
 
@@ -902,7 +948,8 @@ private struct Int8Report: Sendable {
             let outcomes = try evaluator.evaluate(pairs)
             report.evalTime = Date().timeIntervalSince(evalStarted)
 
-            var valuePairs: [Int] = [], trapList: [Int] = []
+            var valuePairs: [Int] = []
+            var trapList: [Int] = []
             for (p, o) in outcomes.enumerated() {
                 switch o {
                 case .value: valuePairs.append(p)
@@ -929,7 +976,7 @@ private struct Int8Report: Sendable {
 
             // Sampled: edge pairs first (trap boundaries), then a fixed pseudo-random fill. Each must crash.
             let edge: Set<UInt64> = [0, 1, 2, 127, 128, 255]
-            var chosen = trapList.filter { edge.contains(pairs[$0][0]) && edge.contains(pairs[$0][1]) }.prefix(trapSample / 4).map { $0 }
+            var chosen = trapList.filter { edge.contains(pairs[$0][0]) && edge.contains(pairs[$0][1]) }.prefix(trapSample / 4).map(\.self)
             var state = UInt64(k + 1) &* 0x9E37_79B9_7F4A_7C15
             var attempts = 0
             while chosen.count < min(trapSample, trapList.count), attempts < 100_000 {
@@ -968,8 +1015,8 @@ private struct Int8Report: Sendable {
     }
 }
 
-private extension Array {
-    func shuffledDeterministically(seed: UInt64) -> [Element] {
+extension Array {
+    fileprivate func shuffledDeterministically(seed: UInt64) -> [Element] {
         var state = seed &* 0x9E37_79B9_7F4A_7C15
         var items = self
         guard items.count > 1 else { return items }

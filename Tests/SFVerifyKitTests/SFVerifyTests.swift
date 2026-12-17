@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 import SFVerifyKit
+import Testing
 
 /// The `sfverify` pipeline end to end on real `swiftc` output: compile, locate, prove or refute, report.
 private enum VerifyFixture {

@@ -9,7 +9,7 @@ extension CheckReport {
     /// red marks match the exit code. A counterexample says it is concrete (an input that fails); `undecided` says no
     /// proof and no counterexample was found. Functions that are only unchecked are listed with `showUnchecked`, proved
     /// ones with `showProved`; walks whose subject names no scanned function are warnings at the walk.
-    public func diagnostics(strict: Bool = false, showUnchecked: Bool = false, showProved: Bool = false) -> String {
+    package func diagnostics(strict: Bool = false, showUnchecked: Bool = false, showProved: Bool = false) -> String {
         var lines: [String] = []
         var shownTypeWalks: Set<String> = []
         for entry in entries {
@@ -96,7 +96,7 @@ extension CheckReport {
     /// A walk found a failing input that no test marks as known: an error at the function, notes at the walk.
     private static func walkCounterexample(_ entry: CheckEntry) -> [String] {
         let f = entry.function
-        let failing = entry.walks.filter { !$0.knownIssue && $0.records.contains { $0.verdict == "failed" } }
+        let failing = entry.walks.filter { !$0.knownIssue && $0.records.contains { $0.verdict == .failed } }
         let first = failing.first.map { place($0.walk) }
         let subjects = failing.map { "\"\($0.walk.subject)\" (\($0.walk.place))" }.joined(separator: ", ")
         var out = [
@@ -111,8 +111,8 @@ extension CheckReport {
     private static func failedProperties(_ result: CheckEntry.WalkResult) -> [String] {
         let at = place(result.walk)
         var out: [String] = []
-        for record in result.records where record.verdict == "failed" {
-            let properties = record.properties.filter { $0.verdict == "failed" }
+        for record in result.records where record.verdict == .failed {
+            let properties = record.properties.filter { $0.verdict == .failed }
             if properties.isEmpty { out += note(at, "walk \"\(record.subject)\" failed") }
             for property in properties {
                 let input = property.input.map { " for \($0)" } ?? ""
@@ -147,7 +147,7 @@ extension CheckReport {
         }
         var out = [line(f.location ?? entry.walks.first.map { place($0.walk) }, .note, "\(f.name) is not proved: walks sampled its inputs")]
         for result in entry.walks {
-            for record in result.records where record.verdict != "proved" {
+            for record in result.records where record.verdict != .proved {
                 let domain = record.domainSize == Int.max ? "more than 2^63" : "\(record.domainSize)"
                 out += note(place(result.walk), "walk \"\(record.subject)\" found no failing input in \(record.evaluated) of \(domain)")
             }
@@ -174,7 +174,7 @@ extension CheckReport {
     private static func typeWalkFailed(_ entry: CheckEntry, shown: inout Set<String>) -> [String] {
         let f = entry.function
         var out: [String] = []
-        for result in entry.walks where result.wholeType == true && result.records.contains(where: { $0.verdict == "failed" }) {
+        for result in entry.walks where result.wholeType == true && result.records.contains(where: { $0.verdict == .failed }) {
             guard shown.insert(result.walk.place).inserted else { continue }
             let known = result.knownIssue ? " (a known issue)" : ""
             out.append(

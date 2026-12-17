@@ -1,6 +1,7 @@
 import SwiftFormal
-@testable import SwiftFormalTesting
 import Testing
+
+@testable import SwiftFormalTesting
 
 /// Ordinals as the app wrote them: only 1, 2 and 3 get their own suffix.
 private func placement(_ number: Int) -> String {

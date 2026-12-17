@@ -28,10 +28,10 @@ extension Check {
     /// name the test sources declare with one type (`reducer.reduce(into:action:)`) gives that type's member. When
     /// nothing can be read, the closure itself, which links to nothing and is listed as unlinked.
     static func proveSubject(arguments: Substring, sources: WalkSources = WalkSources(texts: [])) -> String {
-        let rest = arguments.drop { $0.isWhitespace }
+        let rest = arguments.drop(while: \.isWhitespace)
         if rest.first == "\"" { return String(rest.dropFirst().prefix { $0 != "\"" }) }
         if rest.hasPrefix("neverTraps:") {
-            let type = rest.dropFirst("neverTraps:".count).drop { $0.isWhitespace }
+            let type = rest.dropFirst("neverTraps:".count).drop(while: \.isWhitespace)
                 .prefix { isIdentifierCharacter($0) || $0 == "." }
             let name = type.hasSuffix(".self") ? type.dropLast(5) : type
             let simple = String(name.split(separator: ".").last ?? "")
@@ -39,14 +39,14 @@ extension Check {
             return proveSubject(arguments: Substring("it: " + call), sources: sources)
         }
         guard rest.hasPrefix("it:") else { return "" }
-        var body = rest.dropFirst(3).drop { $0.isWhitespace }
+        var body = rest.dropFirst(3).drop(while: \.isWhitespace)
         if body.first == "\\" { return keyPathSubject(body.dropFirst()) ?? "" }
         let closure = body.first == "{"
         var parameters = ClosureParameters()
         if closure { (body, parameters) = closureBody(body.dropFirst()) }
         body = droppingKeywords(body)
         if let called = calledFunction(body, parameters: parameters, sources: sources) { return called }
-        let shown = closure ? "{" + rest.dropFirst(3).drop { $0.isWhitespace }.dropFirst().prefix { $0 != "}" } + "}" : ""
+        let shown = closure ? "{" + rest.dropFirst(3).drop(while: \.isWhitespace).dropFirst().prefix { $0 != "}" } + "}" : ""
         return shown.trimmingCharacters(in: .whitespaces)
     }
 
@@ -64,9 +64,9 @@ extension Check {
             dropped = false
             // `_ = reducer.reduce(…)`: the result is discarded, the call is the same.
             if body.hasPrefix("_") {
-                let after = body.dropFirst().drop { $0.isWhitespace }
+                let after = body.dropFirst().drop(while: \.isWhitespace)
                 if after.first == "=", after.dropFirst().first != "=" {
-                    body = after.dropFirst().drop { $0.isWhitespace }
+                    body = after.dropFirst().drop(while: \.isWhitespace)
                     dropped = true
                     continue
                 }
@@ -74,7 +74,7 @@ extension Check {
             for keyword in ["try", "await", "return"] where body.hasPrefix(keyword) {
                 let after = body.dropFirst(keyword.count).drop { $0 == "?" || $0 == "!" }
                 guard after.first?.isWhitespace == true else { continue }
-                body = after.drop { $0.isWhitespace }
+                body = after.drop(while: \.isWhitespace)
                 dropped = true
             }
         }
@@ -84,7 +84,7 @@ extension Check {
     /// The body of a closure after its parameter list (`input in`, `(a, b) in`, `(type: UnitSystemType) in`), and its
     /// parameters with the type written for each, if any.
     private static func closureBody(_ text: Substring) -> (body: Substring, parameters: ClosureParameters) {
-        let text = text.drop { $0.isWhitespace }
+        let text = text.drop(while: \.isWhitespace)
         guard let range = text.range(of: " in ") else { return (text, ClosureParameters()) }
         let header = text[..<range.lowerBound]
         let allowed = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_ ,():[]<>-?")
@@ -97,7 +97,7 @@ extension Check {
             parameters.types[parts[0]] = type?.first?.isUppercase == true ? type : nil
             if parameters.first == nil { parameters.first = parts[0] }
         }
-        return (text[range.upperBound...].drop { $0.isWhitespace }, parameters)
+        return (text[range.upperBound...].drop(while: \.isWhitespace), parameters)
     }
 
     /// `\Surface.label` → `Surface.label`, `\.label` → `$0.label`.
@@ -124,7 +124,7 @@ extension Check {
             guard links.count > 1 else { return nil }
             // A parameter with a written type names it; otherwise only the first parameter is the input (`$0`): in a
             // session step `{ state, action in … }` the second is the action, whose type the walk does not report.
-            if let written = parameters.types[first].flatMap({ $0 }) { return written + "." + links[1].written }
+            if let written = parameters.types[first].flatMap(\.self) { return written + "." + links[1].written }
             guard first == "$0" || first == parameters.first else { return nil }
             return "$0." + links[1].written
         }

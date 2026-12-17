@@ -4,158 +4,144 @@ import SFCNF
 import SFProve
 package import SFSIL
 
-public enum ScanStatus: String, Codable, Sendable {
-    /// No input makes the function trap or hit undefined behaviour (proved for all inputs).
-    case safe
-    /// Some input makes the function trap; a concrete input is given.
-    case mayTrap
-    /// `requires ⇒ cannot trap ∧ ensures` holds for all inputs.
-    case contractHolds
-    /// The contract is false for a concrete input (the function, the spec, or both are wrong).
-    case contractFails
-    case undecided
-    case unsupported
-    /// The prover itself failed (proof or model rejected by the independent checker).
-    case internalError
-}
-
-public struct ScanCounterexample: Codable, Sendable {
+package struct ScanCounterexample: Codable, Sendable {
     /// `x = -128` for each parameter, in order.
-    public var inputs: [String]
+    package var inputs: [String]
     /// What the function returned on that input, when it returns.
-    public var result: String?
+    package var result: String?
     /// What goes wrong, in words.
-    public var failure: String
+    package var failure: String
     /// Where it goes wrong, when the compiler's debug info says.
-    public var at: SourceLocation?
+    package var at: SourceLocation?
     /// A call that reproduces it: for a free function over scalars, or a trap in a method, getter or initializer
     /// whose `self` and arguments can be written in Swift (`State(index: -1).tab`).
-    public var replay: String?
+    package var replay: String?
     /// For a method without a `replay`: why there is none (a value with no Swift literal, a private type, ...).
-    public var noReplay: String?
+    package var noReplay: String?
     /// For a broken postcondition with a `replay`: the `_ensures` call on the inputs and that call, which returns
     /// false (`clamp_ensures(1, 2, 0, clamp(1, 2, 0))`).
-    public var ensuresCall: String?
+    package var ensuresCall: String?
     /// Set by `sfverify --confirm`: true when a native build reproduced the counterexample, false when it did not
     /// (the function is then an `internalError`). Absent when it was not run.
-    public var confirmed: Bool?  // swiftlint:disable:this discouraged_optional_boolean
+    package var confirmed: Bool?  // swiftlint:disable:this discouraged_optional_boolean
     /// What Objective-C calls returned in this run (`input.count returned 300`), in call order; also listed in `inputs`.
     /// The values come from code Scan does not read: the trap needs a foreign object that returns them. Absent when the
     /// counterexample rests on no foreign call.
-    public var foreignResults: [String]?
+    package var foreignResults: [String]?
 }
 
-public struct FunctionReport: Codable, Sendable {
-    public var name: String
-    public var symbol: String
-    public var location: SourceLocation?
-    public var status: ScanStatus
+package struct FunctionReport: Codable, Sendable {
+    package var name: String
+    package var symbol: String
+    package var location: SourceLocation?
+    package var status: ScanStatus
     /// For `unsupported`: a short category (loops, class, string, ...). For `undecided`: `budget` (no answer within
     /// the conflict budget) or `unmodelled results` (the answer depends on call results logic does not model).
-    public var category: String?
-    public var detail: String?
-    public var counterexample: ScanCounterexample?
+    package var category: String?
+    package var detail: String?
+    package var counterexample: ScanCounterexample?
     /// Other places the function can trap, each with its own input (plan item H3); absent when there are none or the
     /// search was off. `counterexample` is the first one found.
-    public var moreTraps: [ScanCounterexample]?
-    public var hasContract: Bool
+    package var moreTraps: [ScanCounterexample]?
+    package var hasContract: Bool
     /// `macro` or `build` for code nobody wrote by hand (`FunctionInfo.origin`); absent otherwise. Such functions are
     /// reported but not counted in `summary` (they are in `summary.generatedCode`).
-    public var origin: String?
+    package var origin: String?
     /// With `--cross-check llvm`: for a proved function, whether the LLVM IR encoding agrees (`agrees`, `disagrees`,
     /// `unread`); absent otherwise (plan item V4).
-    public var crossCheck: String?
+    package var crossCheck: CrossCheckOutcome?
     /// With `crossCheck` = `unread`: why the IR reader (or the equivalence's own checks) refused the function, as the
     /// reader's error text (`UNSUPPORTED: ...`); absent otherwise.
-    public var crossCheckReason: String?
-    public var seconds: Double
+    package var crossCheckReason: String?
+    package var seconds: Double
     /// Solver conflicts spent on this function (summed over refinement rounds). Present only when the run asked for statistics.
-    public var solverConflicts: Int?
+    package var solverConflicts: Int?
     /// Variables of the formula the solver received. Present only when the run asked for statistics.
-    public var cnfVariables: Int?
+    package var cnfVariables: Int?
     /// Original clauses of the formula the solver received. Present only when the run asked for statistics.
-    public var cnfClauses: Int?
+    package var cnfClauses: Int?
     /// For `unsupported`: where the construct Scan does not read is, when the debug info says. It may be in a callee
     /// (then `calledFrom` leads there).
-    public var at: SourceLocation?
+    package var at: SourceLocation?
     /// For `unsupported` with `at` in a callee: the calls that lead there from this function, innermost first.
-    public var calledFrom: [SourceLocation]?
+    package var calledFrom: [SourceLocation]?
     /// For `unsupported`, `undecided` and a spec-shape error: what to change so that Scan can decide the function.
-    public var hint: String?
+    package var hint: String?
     /// With `--modular`: the callees whose proved contracts stood in for their code in this proof (plan item H4).
-    public var usesContracts: [String]?
+    package var usesContracts: [String]?
     /// True when the answer came from the proof cache (`ScanProofCache`); absent otherwise. A cached counterexample was
     /// replayed, and everything after the answer (contracts held by a caller, the second build, cross-checks) ran.
-    public var fromCache: Bool?  // swiftlint:disable:this discouraged_optional_boolean
+    package var fromCache: Bool?  // swiftlint:disable:this discouraged_optional_boolean
     /// What a proof covers when it is less than every run: `partialCorrectness` for a function with loops, proved
     /// for every run that ends (termination is not proved). Absent for a proof over every run and for other statuses.
-    public var proofScope: String?
+    package var proofScope: String?
     /// With `--mutate`: the edits of the function its proved contract does not notice; nil when there are none.
-    public var weakContract: WeakContract?
+    package var weakContract: WeakContract?
     /// For `unsupported` at a type Scan cannot read (`type Color`) with no `at`: where the type sits in what the function
     /// reads, through stored properties and enum payloads (`self.tabs.style: Color`). Absent when unknown.
-    public var typePath: String?
+    package var typePath: String?
     /// What the verdict takes on trust about code Scan has no body of (`--no-opaque-calls` refuses it all): each
     /// call into a binary module, Objective-C method or `==` of Objective-C objects whose result was any value of its
     /// type and that was assumed not to trap (`` `Surface.ordinal` may return any Int32 and is assumed not to trap ``).
     /// A proof holds for every value those calls may return. Absent when there are none, and for a function not decided.
-    public var assumptions: [String]?
+    package var assumptions: [String]?
     /// For `undecided` with category `bounded`: the closure-taking calls over an array of unknown length the proof
     /// holds for only up to `CollectionBounds.iterations` elements (`map over Array<Int> (n ≤ 8)`); absent otherwise.
-    public var bounded: [String]?
+    package var bounded: [String]?
     /// Hand-written functions next to this one that look like its contract (`f_requires`, `f_ensures`). Scan reads only
     /// the contract `@Verify` writes, so these were not checked and `status` says nothing about them: write the contract
     /// in place with `@Verify`, `#requires` and `#ensures`. Absent when there are none.
-    public var ignoredContracts: [String]?
+    package var ignoredContracts: [String]?
 
     /// The `proofScope` of a loop proof.
-    public static let partialCorrectness = "partialCorrectness"
+    package static let partialCorrectness = "partialCorrectness"
 }
 
-public struct VerifyOptions: Sendable {
-    public var conflictBudget: Int
+package struct VerifyOptions: Sendable {
+    package var conflictBudget: Int
     /// Only functions whose name contains one of these (empty: all).
-    public var only: [String]
+    package var only: [String]
     /// Record the solver's deterministic counts per function (`solverConflicts`, `cnfVariables`, `cnfClauses`).
-    public var collectStats = false
+    package var collectStats = false
     /// The `assert` configurations a `-Onone` verdict must hold in. `safe` and `contractHolds` need every one; a
     /// failure in any one is reported. The default is both: a debug build traps on a failed `assert`, a release build
     /// removes it (and the side effects of its condition).
-    public var configurations: [BuildConfiguration] = [.debug, .release]
+    package var configurations: [BuildConfiguration] = [.debug, .release]
     /// The compilers the reader was validated against (tests replace it to simulate an unpinned compiler).
     package var pin: CompilerPin = .verified
     /// After a `mayTrap`, how many other trap sites to look for (each one extra solve, only for exact encodings);
     /// 0 turns the search off.
-    public var moreTraps = 4
-    /// Whether proved verdicts are compared with the LLVM IR's meaning (plan item V4); off by default.
-    public var crossCheck: CrossCheck = .off
+    package var moreTraps = 4
+    /// A second encoder that checks each proved verdict (plan item V4); nil (the default) checks none.
+    package var crossCheck: CrossCheck?
     /// Retry what the inlined run left undecided or too deep with the proved contracts of callees (plan item H4).
-    public var modular = false
+    package var modular = false
     /// When a loop proof does not go through: how many iterations to unroll in search of an input that traps
     /// (plan item L3; 0: no search). A trap found is real; none found within the bound proves nothing.
-    public var unwind = 8
+    package var unwind = 8
     /// `--mutate`: check each proved contract against small edits of its function (`WeakContract`).
-    public var mutate = false
+    package var mutate = false
     /// Verify and report only the one function this picks (`SFVerify.run`); the others stay in the inventory.
-    public var selector: FunctionSelector?
+    package var selector: FunctionSelector?
     /// Where checked answers are kept between runs (plan item D4); nil (the default) solves every claim.
     /// `SFVerify.run` reports what it did in `ScanReport.proofCache`.
-    public var proofCache: ScanProofCache?
+    package var proofCache: ScanProofCache?
     /// Whether a call with no body (into a binary module such as a Kotlin framework, an Objective-C method, `==` of
     /// Objective-C objects) may return any value and is assumed not to trap, each one listed in the report's
     /// `assumptions`. False (`--no-opaque-calls`) refuses every such call: a function that makes one is unsupported.
-    public var opaqueCalls = true
+    package var opaqueCalls = true
     /// Walk claims to decide for every input (`swiftformal check`); each result is in `ScanReport.relational`.
-    public var relational: [RelationalRequest] = []
-    public init(conflictBudget: Int = 300_000, only: [String] = []) {
+    package var relational: [RelationalRequest] = []
+    package init(conflictBudget: Int = 300_000, only: [String] = []) {
         self.conflictBudget = conflictBudget
         self.only = only
     }
 }
 
-public enum Verifier {
+/// Runs the proof engine over the functions of a compiled module.
+package enum Verifier {
     /// Verifies every function of `compiled` that the proof engine supports, and reports why it skipped the others.
-    public static func run(_ compiled: CompiledModule, options: VerifyOptions = VerifyOptions()) -> [FunctionReport] {
+    package static func run(_ compiled: CompiledModule, options: VerifyOptions = VerifyOptions()) -> [FunctionReport] {
         run(compiled, options: options, symbols: nil)
     }
 
@@ -308,7 +294,7 @@ public enum Verifier {
             good = c.and(good, c.or(f.throwing ?? c.falseLit, c.and(c.and(-e.trap, -e.undefined), e.result.bits[0])))
         }
         let literal = c.and(specSafe, c.or(-assumption, good))
-        let summarized = assumed.compactMap { $0 }
+        let summarized = assumed.compactMap(\.self)
         guard !summarized.isEmpty else { return MadeClaim(literal: literal, approximations: approximations, contracts: contracts) }
         let all = summarized.reduce(c.trueLit) { c.and($0, $1) }
         return MadeClaim(literal: c.or(-all, literal), approximations: approximations, contracts: contracts)
@@ -343,7 +329,7 @@ public enum Verifier {
         ),
         ({ $0.hasPrefix("Optional<") || $0.hasSuffix("?") }, "optionals"),
         ({ $0 == "String" || $0 == "Substring" || $0 == "Character" }, "strings"),
-        ({ $0.hasPrefix("Dictionary<") || $0.hasPrefix("Set<") || Verifier.isDictionaryLiteralType($0) }, "dictionaries and sets"),
+        ({ $0.hasPrefix("Dictionary<") || $0.hasPrefix("Set<") || Self.isDictionaryLiteralType($0) }, "dictionaries and sets"),
         ({ $0.hasPrefix("Array<") || $0.hasPrefix("[") || $0.hasPrefix("ContiguousArray<") }, "arrays"),
         ({ $0.contains("Iterator") }, "for-in loops"),
         (

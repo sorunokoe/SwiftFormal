@@ -1,10 +1,10 @@
 import Foundation
-import Testing
 import SFBV
 import SFCNF
 import SFProve
 import SFSIL
 import SFTestSupport
+import Testing
 
 /// Tests of the proof cache and of the compiler pin.
 private enum CacheFixture {
@@ -52,7 +52,7 @@ private enum CacheFixture {
     ) throws -> String {
         let fingerprint = try fingerprint ?? CompilerFingerprint.current(optimization: optimization)
         return try ProofCache.key(
-            symbol: try symbol ?? CacheFixture.symbol("clamp", module), in: module, claimID: claimID,
+            symbol: try symbol ?? Self.symbol("clamp", module), in: module, claimID: claimID,
             fingerprint: fingerprint, inputSignedBits: inputSignedBits, conflictBudget: conflictBudget,
             requires: requires, ensures: ensures)
     }
@@ -99,11 +99,14 @@ private enum CacheFixture {
         var other = fingerprint
         other.swiftcVersion += " (other)"
         #expect(try CacheFixture.clampKey(fingerprint: other) != base, "compiler")
-        other = fingerprint; other.sdkVersion += ".1"
+        other = fingerprint
+        other.sdkVersion += ".1"
         #expect(try CacheFixture.clampKey(fingerprint: other) != base, "sdk")
-        other = fingerprint; other.encoderVersion += 1
+        other = fingerprint
+        other.encoderVersion += 1
         #expect(try CacheFixture.clampKey(fingerprint: other) != base, "encoder semantics version")
-        other = fingerprint; other.semanticsDigest += "0"
+        other = fingerprint
+        other.semanticsDigest += "0"
         #expect(try CacheFixture.clampKey(fingerprint: other) != base, "semantics digest")
     }
 
@@ -234,7 +237,10 @@ private enum CacheFixture {
         let verifier = CachedVerifier(cache: cache)
         let symbol = try CacheFixture.symbol("div")
         let cold = try verifier.prove(symbol: symbol, in: CacheFixture.speed, claimID: "div-total", optimization: .speed)
-        guard case .counterexample(let values) = cold.verdict else { Issue.record("div must be able to trap"); return }
+        guard case .counterexample(let values) = cold.verdict else {
+            Issue.record("div must be able to trap")
+            return
+        }
         #expect(cold.source == .computed)
         let warm = try verifier.prove(symbol: symbol, in: CacheFixture.speed, claimID: "div-total", optimization: .speed)
         #expect(warm.source == .cacheHit && warm.verdict == .counterexample(values))
@@ -272,7 +278,10 @@ private enum CacheFixture {
         let withoutPrecondition = try verifier.prove(
             symbol: symbol, in: CacheFixture.speed, claimID: "no-requires", optimization: .speed,
             ensures: CacheFixture.clampEnsures)
-        guard case .counterexample(let real) = withoutPrecondition.verdict else { Issue.record("expected a counterexample"); return }
+        guard case .counterexample(let real) = withoutPrecondition.verdict else {
+            Issue.record("expected a counterexample")
+            return
+        }
         let again = try verifier.prove(
             symbol: symbol, in: CacheFixture.speed, claimID: "no-requires", optimization: .speed,
             ensures: CacheFixture.clampEnsures)
@@ -283,7 +292,8 @@ private enum CacheFixture {
         let cache = CacheFixture.freshCache()
         defer { cache.clear() }
         let verifier = CachedVerifier(cache: cache)
-        let a = try CacheFixture.symbol("clamp", CacheFixture.onone), b = try CacheFixture.symbol("clamp", CacheFixture.speed)
+        let a = try CacheFixture.symbol("clamp", CacheFixture.onone)
+        let b = try CacheFixture.symbol("clamp", CacheFixture.speed)
         let cold = try verifier.proveEquivalent(
             a, in: CacheFixture.onone, optimization: .none, b, in: CacheFixture.speed, optimization: .speed)
         #expect(cold.verdict == .proved && cold.source == .computed)
@@ -313,7 +323,8 @@ private enum CacheFixture {
         let fingerprint = try CompilerFingerprint.current(optimization: .speed)
         try cache.store(verdict: .proved, key: "sha256:aaaa", fingerprint: fingerprint, symbol: "s", claimID: "c")
         #expect(cache.lookup(key: "sha256:aaaa", fingerprint: fingerprint)?.verdict == .proved)
-        var other = fingerprint; other.sdkVersion = "0.0"
+        var other = fingerprint
+        other.sdkVersion = "0.0"
         #expect(cache.lookup(key: "sha256:aaaa", fingerprint: other) == nil)
         // A proof copied to another key's file name is not accepted.
         try FileManager.default.copyItem(at: cache.fileURL(forKey: "sha256:aaaa"), to: cache.fileURL(forKey: "sha256:bbbb"))
@@ -453,8 +464,16 @@ private enum CacheFixture {
 private final class Atomic: @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0
-    func increment() { lock.lock(); count += 1; lock.unlock() }
-    var value: Int { lock.lock(); defer { lock.unlock() }; return count }
+    func increment() {
+        lock.lock()
+        count += 1
+        lock.unlock()
+    }
+    var value: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return count
+    }
 }
 
 // MARK: - SIL grammar fixtures
@@ -624,10 +643,15 @@ private final class Atomic: @unchecked Sendable {
     /// Drops comments (outside string literals), blank lines, and the leading indentation.
     static func normalize(_ text: String) -> [String] {
         text.split(separator: "\n", omittingEmptySubsequences: false).compactMap { raw in
-            var out = "", quoted = false, previous: Character? = nil
+            var out = ""
+            var quoted = false
+            var previous: Character? = nil
             for ch in raw {
                 if ch == "\"" { quoted.toggle() }
-                if !quoted && ch == "/" && previous == "/" { out.removeLast(); break }
+                if !quoted, ch == "/", previous == "/" {
+                    out.removeLast()
+                    break
+                }
                 out.append(ch)
                 previous = ch
             }
@@ -637,9 +661,10 @@ private final class Atomic: @unchecked Sendable {
     }
 
     static func body(of symbol: String, in sil: String) -> [String] {
-        var collected: [String] = [], inside = false
+        var collected: [String] = []
+        var inside = false
         for line in normalize(sil) {
-            if line.hasPrefix("sil ") && line.contains(" @\(symbol) ") { inside = true }
+            if line.hasPrefix("sil "), line.contains(" @\(symbol) ") { inside = true }
             if inside {
                 collected.append(line)
                 if line == "}" { break }

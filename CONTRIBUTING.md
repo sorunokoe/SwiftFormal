@@ -10,9 +10,6 @@ agree to the [Code of Conduct](CODE_OF_CONDUCT.md). Contributions are licensed u
   Another compiler builds the package and runs the fast lane; oracle tests skip with a printed reason.
 - `git clone https://github.com/sorunokoe/SwiftFormal.git`, then `swift build`. Nothing else is needed to build and run
   the fast lane.
-- Not touching `sfgen` (the internal generator)? `swift build --disable-default-traits --scratch-path .build/notraits` leaves out sfgen's
-  swift-syntax reader (the `Generator` trait). The `@Verify` macro still needs swift-syntax, so the saving is small.
-  Its own scratch path keeps your main `.build` from rebuilding.
 - Optional: `brew install swiftlint` (CI always runs it), and `Scripts/install-hooks.sh` (blame-ignore setting and a
   pre-commit hook).
 - Where things live: [architecture](docs/ARCHITECTURE.md), [sandbox cards](docs/sandboxes/README.md). Words:
@@ -36,8 +33,29 @@ Every check, its command and where it runs: [docs/TESTING.md](docs/TESTING.md#wh
 - **Format:** `swift format --in-place <files>` (Apple swift-format from the toolchain, `.swift-format`). CI runs
   `swift format lint --strict`. The one-time reformat commit is in `.git-blame-ignore-revs`: run
   `git config blame.ignoreRevsFile .git-blame-ignore-revs` (or `Scripts/install-hooks.sh`).
+  Every rule is listed in `.swift-format`, so none drops out silently. The ones that are off, and why:
+  `AlwaysUseLowerCamelCase` (contracts are named `f_requires`, `f_ensures`, `verify_f` by design),
+  `OnlyOneTrailingClosureArgument` (it fights `Prove(it: { … }, over: …) { properties }`),
+  `BeginDocumentationCommentWithOneLineSummary` (noise), `AllPublicDeclarationsHaveDocumentation`,
+  `NeverForceUnwrap`, `NeverUseForceTry` and `NeverUseImplicitlyUnwrappedOptionals` (SwiftLint owns them, with a
+  baseline), `NoLeadingUnderscores` (SKIE fixtures, `_requires`), `UseEarlyExits` and `UseWhereClausesInForLoops`
+  (SwiftLint's `for_where`). `OmitExplicitReturns` is on: a closure passed to a result builder that must skip the
+  builder keeps its `return` with `// swift-format-ignore: OmitExplicitReturns`.
 - **Lint:** `swiftlint lint --baseline Scripts/baseline/swiftlint-baseline.json --strict` (`.swiftlint.yml`). Old
   findings are in the baseline and never block you; a new one fails. SwiftLint checks meaning, never whitespace.
+  Besides the built-in rules, `.swiftlint.yml` has custom rules that keep the code type-driven:
+  - `no_string_verdicts`: compare a verdict with an enum case, never with a string.
+  - `no_logic_on_rendered_text`: decide from `Diagnostic.severity`, not from `"error:"` in text. Reading the
+    compiler's own output is allowed with a `// compiler output:` comment on the line.
+  - `no_assert_in_sources`: `assert` vanishes under `-O`; use `precondition` or a type.
+  - `justified_default_in_engines`: in the engines, switch exhaustively; a `default:` over an open set (a `String`,
+    an `Int`) says so with `// open set: <why>`.
+  - `justified_try_optional`: in the engines, a `try?` says what the nil means with `// miss: <why>` (a warning).
+  - `no_unsupported_prefix_parsing`: read an error's case, not its `"UNSUPPORTED: "` text.
+
+  Every custom rule has a line under `Scripts/lint-fixtures` that must trip it, and lines that must pass.
+  `python3 Scripts/check-lint-fixtures.py` (in the safety net and CI) checks both, so a broken regex cannot go quiet.
+  A new custom rule gets fixture lines in the same change.
 - **Ratchets:** `python3 Scripts/check-ratchet.py` fails if a quality number got worse (lint findings, `try!`,
   `Unsafe`, TODOs, trusted code size). If you improved one, record it with `--update` in the same change.
 - **Examples:** README snippets are copied from `Examples/`. If you change a public name they use, run
@@ -76,7 +94,8 @@ Three lanes, one script. Why: [ADR 0004](docs/decisions/0004-test-lanes.md). Tim
 - **A green safety net.** If you touched an engine module, the slow and oracle lanes too. Say in the pull request what
   you ran.
 - **Reviewed API changes.** `Scripts/check-api.sh` compares the public API with the latest release tag. A public break
-  goes into `Scripts/baseline/api-allowlist.txt` with a reason, and into the [CHANGELOG](CHANGELOG.md). Only front doors
+  goes into `Scripts/baseline/api-allowlist.txt` as `Module: regex`, with a reason, and into the
+  [CHANGELOG](CHANGELOG.md). Only front doors
   are `public`; engine modules use `package` access ([ADR 0003](docs/decisions/0003-package-access-for-engines.md)).
 - **A CHANGELOG entry** under `[Unreleased]` for anything a user can see (new API, rename, changed verdict, fix).
 - **Docs updated:** README, guides, and DocC comments on every public declaration (`Scripts/check-doc-coverage.py`).

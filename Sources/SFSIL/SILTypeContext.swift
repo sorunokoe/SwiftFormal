@@ -42,7 +42,7 @@ struct TypeContext: Sendable {
     }
 
     /// Records the declaration of `name` with `store`, or makes the name ambiguous if it is already declared.
-    mutating func declare(_ name: String, _ store: (inout TypeContext) -> Void) {
+    mutating func declare(_ name: String, _ store: (inout Self) -> Void) {
         guard !ambiguous.contains(name) else { return }
         guard structs[name] == nil, enums[name] == nil, generics[name] == nil, rejected[name] == nil else {
             markAmbiguous(name)
@@ -52,7 +52,7 @@ struct TypeContext: Sendable {
     }
 
     /// Adds the declarations of another module; a name declared in both becomes ambiguous.
-    mutating func link(_ other: TypeContext) {
+    mutating func link(_ other: Self) {
         foreign.link(other.foreign)
         binary.link(other.binary)
         for name in other.ambiguous { markAmbiguous(name) }
@@ -127,15 +127,15 @@ struct TypeContext: Sendable {
             // hide here: `struct_extract` of it, or `struct` with its operand, is rejected as not matching the type.
             return .aggregate(
                 name: t,
-                fields: try fields.map { (f) throws(SILError) in ValueType.Field(name: f.name, type: try resolve(f.type, depth: depth + 1))
+                fields: try fields.map { f throws(SILError) in ValueType.Field(name: f.name, type: try resolve(f.type, depth: depth + 1))
                 })
         }
         if let cases = enums[t] {
             guard !cases.isEmpty else { throw SILError.unsupported("enum \(t) has no cases (it has no values)") }
             return .enumeration(
                 name: t,
-                cases: try cases.map { (k) throws(SILError) in
-                    ValueType.Case(name: k.name, payload: try k.payload.map { (p) throws(SILError) in try resolve(p, depth: depth + 1) })
+                cases: try cases.map { k throws(SILError) in
+                    ValueType.Case(name: k.name, payload: try k.payload.map { p throws(SILError) in try resolve(p, depth: depth + 1) })
                 })
         }
         if let instance = try binaryEnumOrInstance(t, depth: depth) { return instance }
@@ -149,7 +149,7 @@ struct TypeContext: Sendable {
 
     /// The tuple type whose elements are written in `inner` (`a: Int8, Bool`); element labels are dropped.
     private func tupleType(_ inner: String, depth: Int) throws(SILError) -> ValueType {
-        let elements = try splitTopLevel(inner).map { (element) throws(SILError) -> ValueType in
+        let elements = try splitTopLevel(inner).map { element throws(SILError) -> ValueType in
             var e = element
             if let colon = e.firstIndex(of: ":"), e[..<colon].allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }) {
                 e = String(e[e.index(after: colon)...]).trimmingCharacters(in: .whitespaces)
@@ -194,15 +194,15 @@ struct TypeContext: Sendable {
             guard !declaration.cases.isEmpty else { throw SILError.unsupported("enum \(t) has no cases (it has no values)") }
             return .enumeration(
                 name: t,
-                cases: try declaration.cases.map { (c) throws(SILError) in
+                cases: try declaration.cases.map { c throws(SILError) in
                     ValueType.Case(
                         name: c.name,
-                        payload: try c.payload.map { (p) throws(SILError) in try resolve(substituting(map, in: p), depth: depth + 1) })
+                        payload: try c.payload.map { p throws(SILError) in try resolve(substituting(map, in: p), depth: depth + 1) })
                 })
         }
         return .aggregate(
             name: t,
-            fields: try declaration.fields.map { (f) throws(SILError) in
+            fields: try declaration.fields.map { f throws(SILError) in
                 ValueType.Field(name: f.name, type: try resolve(substituting(map, in: f.type), depth: depth + 1))
             }
         )
@@ -256,7 +256,7 @@ struct TypeContext: Sendable {
         for ch in inner {
             if "<([".contains(ch) { depth += 1 }
             if ">)]".contains(ch) { depth -= 1 }
-            if ch == ":" && depth == 0 { return nil }
+            if ch == ":", depth == 0 { return nil }
         }
         return inner.trimmingCharacters(in: .whitespaces)
     }
@@ -334,7 +334,7 @@ extension TypeContext {
             if splitTopLevel(inner).count == 1 { return inner }
         }
         // `() -> Int?` is a function; `(() -> Int)?` is an optional.
-        if (t.hasSuffix("?") || t.hasSuffix("!")) && !Self.isFunctionType(t) { return String(t.dropLast()) }
+        if t.hasSuffix("?") || t.hasSuffix("!"), !Self.isFunctionType(t) { return String(t.dropLast()) }
         return nil
     }
 }

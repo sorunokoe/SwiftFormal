@@ -32,7 +32,7 @@ package enum ModuleCacheLocation {
     /// The candidate roots in order: the option, the environment variable, the user's cache directory, the temporary
     /// directory.
     package static func roots(option: String?, environment: [String: String]) -> [String] {
-        var roots = [option, environment[variable]].compactMap { $0 }.filter { !$0.isEmpty }
+        var roots = [option, environment[variable]].compactMap(\.self).filter { !$0.isEmpty }
         if let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
             roots.append(caches.appendingPathComponent("sfverify").path)
         }

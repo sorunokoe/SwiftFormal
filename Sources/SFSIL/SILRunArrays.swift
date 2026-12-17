@@ -188,17 +188,19 @@ extension FunctionRun {
             let n = try arrayArgument(call, 1)
             let index = operation == .first ? zero : c.sub(n, c.constant(1, width: 64)).difference
             var exact = true
-            try setOutResult(call) {
-                if case .enumeration(_, let cases) = $0, cases.count == 2, let wrapped = cases[1].payload,
+            try setOutResult(call) { type in
+                if case .enumeration(_, let cases) = type, cases.count == 2, let wrapped = cases[1].payload,
                     let element = encoder.literalElement(n, at: index, widths: wrapped.leafWidths)
                 {
-                    return try optionalLeaves(call, $0, isNone: c.eq(n, zero), payload: element)
+                    return try optionalLeaves(call, type, isNone: c.eq(n, zero), payload: element)
                 }
                 exact = false
-                return try optionalLeaves(call, $0, isNone: c.eq(n, zero))
+                return try optionalLeaves(call, type, isNone: c.eq(n, zero))
             }
             if exact { return (nil, false) }
-        case .indices: try setOutResult(call) { _ in [zero, encoder.plainCount(try arrayArgument(call, 1))] }; return (nil, false)
+        case .indices:
+            try setOutResult(call) { _ in [zero, encoder.plainCount(try arrayArgument(call, 1))] }
+            return (nil, false)
         }
         return (nil, true)
     }
@@ -244,7 +246,8 @@ extension FunctionRun {
 
     /// Returns whether the call's `@out` result is approximate.
     func mutateArray(_ operation: StdlibSummary.ArrayMutation, _ call: ArrayCall) throws -> Bool {
-        let one = c.constant(1, width: 64), zero = c.constant(0, width: 64)
+        let one = c.constant(1, width: 64)
+        let zero = c.constant(0, width: 64)
         switch operation {
         case .append: try setArrayCount(call, 1, newCount(c.add(try arrayArgument(call, 1), one).sum, call))
         case .appendArray:

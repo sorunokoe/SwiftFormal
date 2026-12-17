@@ -77,7 +77,7 @@ package indirect enum ValueType: Equatable, Sendable, CustomStringConvertible {
         switch self {
         case .scalar(let w): [w]
         case .opaque, .array, .hashed: [64]
-        case .aggregate(_, let fields): fields.flatMap { $0.type.leafWidths }
+        case .aggregate(_, let fields): fields.flatMap(\.type.leafWidths)
         case .enumeration(_, let cases): [Self.tagWidth(cases.count)] + cases.flatMap { $0.payload?.leafWidths ?? [] }
         }
     }
@@ -102,7 +102,7 @@ package indirect enum ValueType: Equatable, Sendable, CustomStringConvertible {
         switch self {
         case .scalar(let w): "i\(w)"
         case .aggregate(let name, let fields):
-            name.isEmpty ? "(" + fields.map { $0.type.description }.joined(separator: ", ") + ")" : name
+            name.isEmpty ? "(" + fields.map(\.type.description).joined(separator: ", ") + ")" : name
         case .enumeration(let name, _): name
         case .opaque(let name): name
         // The same for every element type, like `==`: the layout does not depend on it.
@@ -111,7 +111,7 @@ package indirect enum ValueType: Equatable, Sendable, CustomStringConvertible {
         }
     }
 
-    static func tuple(_ widths: [Int]) -> ValueType {
+    static func tuple(_ widths: [Int]) -> Self {
         .aggregate(name: "", fields: widths.enumerated().map { Field(name: "\($0)", type: .scalar($1)) })
     }
 }

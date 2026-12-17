@@ -1,7 +1,7 @@
 # SFSIL: reading the compiler's own output
 
 **Job (Inspector view):** the translator. It reads the compiler's lowered code (SIL) for a function, turns it into the puzzle the solver understands, and asks "can this trap?". It also keeps the proof cache and the compiler pin.
-**Raw input → typed → result:** SIL text from `swiftc` → `SILParser` → `SILModule` → `SILEncoder` + `SFSemantics` → `SILVerifier` (using `SFProve`) → a verdict. `ProofCache` and `CachedVerifier` store and reuse verdicts; `PinnedCompiler` refuses compilers that were not checked.
+**Raw input → typed → result:** SIL text from `swiftc` → `SILParser` → `SILModule` → `SILEncoder` + `SFSemantics` → `SILVerifier` (using `SFProve`) → a verdict. `ProofCache` stores and reuses verdicts; `PinnedCompiler` refuses compilers that were not checked.
 **Depends on:** SFCNF, SFBV, SFSemantics, SFProve. **Must not depend on:** SFLLVM, SFVerifyKit.
 **Fast loop:** `Scripts/sandbox.py SFSIL` (runs `SFSILTests`, slow in debug, unmeasured). **Connected loop:** `Scripts/sandbox.py SFSIL --connect`
 **Real consumers:** `SFVerifyKit` and `sfverify`: `swift test --filter SFVerifyKitTests`, `Scripts/check-golden.sh`, and the gate on `Examples/GatedPackage`.

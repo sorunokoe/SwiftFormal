@@ -38,8 +38,6 @@ jobs:
       # The tests build with the same flag, so the lane reuses this build instead of rebuilding without it.
       - run: swift build --build-tests -Xswiftc -warnings-as-errors
       - run: Scripts/test-lane.sh fast -Xswiftc -warnings-as-errors
-      # The package without the `Generator` trait (no swift-syntax), as `Scripts/test-lane.sh slow-dev` builds it.
-      - run: swift build --disable-default-traits --scratch-path .build/notraits -Xswiftc -warnings-as-errors
       - run: Scripts/check-test-inventory.sh
       - run: python3 Scripts/check-layering.py
       - run: python3 Scripts/check-sandboxes.py
@@ -67,7 +65,7 @@ jobs:
       - run: python3 Scripts/check-links.py
       - run: python3 Scripts/check-readme-install.py
 
-  # The community files exist, and no private path, token or personal email is checked in outside archive/ (Task 10.3).
+  # The community files exist, and no private path, token or personal email is checked in (Task 10.3).
   hygiene:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
@@ -90,6 +88,8 @@ jobs:
         run: command -v swiftlint || brew install swiftlint
       - name: SwiftLint (old findings are in the baseline; any new finding fails)
         run: swiftlint lint --quiet --baseline Scripts/baseline/swiftlint-baseline.json --strict
+      - name: SwiftLint custom rules still trip on their fixtures
+        run: python3 Scripts/check-lint-fixtures.py
 
   # Every example is its own package. The README snippets are copied from them, so a broken example fails CI (Task 9.2).
   # Scripts/check-examples.sh runs Walk (swift test), Prove (swift run) and the gated package (swift build), then the

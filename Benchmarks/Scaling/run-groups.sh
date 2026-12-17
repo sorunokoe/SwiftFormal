@@ -9,7 +9,7 @@ MAXP=${SCALING_MAX_POW:-20}
 p2() { local s="" top=$(( $2 < MAXP ? $2 : MAXP )); for ((k=$1;k<=top;k++)); do s="$s $((1<<k))"; done; echo $s; }
 COMMON="--cycles 3 --iterations 3 --min-duration 0.002 --max-duration 3 --disable-cutoff true --mode append"
 run() { local filter=$1; shift; echo "== $filter"; "$B" run "$OUT" $COMMON --filter "$filter" --sizes "$@" 2>&1 | tail -1; }
-run '^(Domain\.|verify|partition|BehaviorLock|CNFBuilder\.and|ProofDigest|LRATChecker (dense-ID variant )?unit chain|sample )' $(p2 4 20)
+run '^(Domain\.|verify|OutputMask|CNFBuilder\.and|ProofDigest|LRATChecker (dense-ID variant )?unit chain|sample )' $(p2 4 20)
 run '^Pairwise\.rows' $(p2 2 7)
 run '^Domain\.combinations pairwise' $(p2 2 9)
 run '^CNFBuilder\.add' $(p2 4 16)
