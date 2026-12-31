@@ -72,7 +72,8 @@ enum Iterated {
 extension TypeContext {
     /// The layout of a standard-library type of `for-in` iteration, nil for any other type. Only integer bounds and
     /// arrays: an iterator over anything else is refused where it is used.
-    func iterationType(_ t: String, depth: Int) throws(SILError) -> ValueType? {
+    func iterationType(_ text: String, depth: Int) throws(SILError) -> ValueType? {
+        let t = Self.desugared(text)
         if let member = try iterationMemberType(t, depth: depth) { return member }
         guard t.hasSuffix(">"), let open = t.firstIndex(of: "<") else { return nil }
         let argument = String(t[t.index(after: open)..<t.index(before: t.endIndex)])

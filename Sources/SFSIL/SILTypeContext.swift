@@ -170,9 +170,10 @@ struct TypeContext: Sendable {
         return (fields.map(\.name), .type(type))
     }
 
-    /// `t` as an enum of a binary module when nothing scanned declares it (`SILBinaryTypes.swift`), else as an
-    /// instance of a declared generic type.
-    private func binaryEnumOrInstance(_ t: String, depth: Int) throws(SILError) -> ValueType? {
+    /// `text` as an enum of a binary module when nothing scanned declares it (`SILBinaryTypes.swift`), else as an
+    /// instance of a declared generic type, named without sugar (`SILTypeSpelling.swift`).
+    private func binaryEnumOrInstance(_ text: String, depth: Int) throws(SILError) -> ValueType? {
+        let t = Self.desugared(text)
         if !declaresName(t), let binary = try binaryEnum(t, depth: depth) { return binary }
         return try instantiate(t, depth: depth)
     }
