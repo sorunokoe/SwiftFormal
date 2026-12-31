@@ -30,3 +30,9 @@ enum DeliveryDays: ExitTestWalk {
 @Test func deliveryDaysNeverTraps() async {
     await Prove(neverTraps: DeliveryDays.self)
 }
+
+/// The compiler checks that `DeliveryDate` has `==`, `<` and `Codable`; this checks that they keep their laws.
+@Test func deliveryDateKeepsTheLaws() {
+    let dates = Domain.product(Domain.int(1...3), Domain.int(1...3)).map { DeliveryDate(month: $0.0, day: $0.1) }
+    Prove(laws: .hashable, .comparable, .codable, over: dates)
+}

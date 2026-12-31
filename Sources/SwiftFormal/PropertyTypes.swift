@@ -74,6 +74,15 @@ extension Matches where Input: Hashable {
     public init(table rows: KeyValuePairs<Input, Output>) { property = .table(rows) }
 }
 
+/// Applying the function twice gives what applying it once gives. See `Property.idempotent()`.
+public struct Idempotent<Value: Equatable>: PropertyConvertible {
+    /// The property this value stands for.
+    public let property: Property<Value, Value>
+
+    /// Checks that `f(f(x)) == f(x)` for every input.
+    public init() { property = .idempotent() }
+}
+
 /// Different inputs never give the same output. See `Property.injective()`.
 public struct Injective<Input, Output: Hashable>: PropertyConvertible {
     /// The property this value stands for.

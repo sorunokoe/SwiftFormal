@@ -94,8 +94,8 @@ edge in `Package.swift`.
 - **Walks.** `Check.findWalks` reads every `Prove(` in the test sources and names the function each one calls
   (`WalkSubjects.swift`): the subject written first, or the first call of the `it:` closure, or the `call` of an
   `ExitTestWalk` type for `Prove(neverTraps:)`, with the one type a name is declared with in the test sources
-  (`WalkSources.swift`). What cannot be read stays unlinked. `Check.plan` runs only the walks whose function logic did
-  not prove.
+  (`WalkSources.swift`). What cannot be read stays unlinked. A law walk (`Prove(laws:)`) calls no function, so it is
+  not listed. `Check.plan` runs only the walks whose function logic did not prove.
 
 ### The Scan proof cache
 

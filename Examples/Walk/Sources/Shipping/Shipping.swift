@@ -39,3 +39,18 @@ public struct BasketReducer {
 public func deliveryDays(_ index: Int) -> Int {
     [5, 2, 1][index]
 }
+
+/// A day to deliver on, as the server sends it: earlier days sort first.
+public struct DeliveryDate: Hashable, Comparable, Codable, Sendable {
+    public var month: Int
+    public var day: Int
+
+    public init(month: Int, day: Int) {
+        self.month = month
+        self.day = day
+    }
+
+    public static func < (a: Self, b: Self) -> Bool {
+        (a.month, a.day) < (b.month, b.day)
+    }
+}

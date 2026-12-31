@@ -7,6 +7,12 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 ### Added
 
 - Apple Swift 6.4.4 (Xcode 27.3) is a pinned compiler ([compilers](docs/guides/compilers.md)).
+- Law walks in `SwiftFormalTesting`: `Prove(laws: .hashable, .comparable, .codable, over: domain)` checks that a type
+  keeps the laws of `Equatable` (`.equatable`, and `.equatable(notEqual: !=)` for a type's own `!=`), `Hashable`,
+  `Comparable` and `Codable` (`.codable`, or `.codable(encoder:decoder:)`). A broken law names itself and the values
+  that break it. Pairs and triples too many for the budget are sampled, so the law is `bounded`, never `proved`
+  ([Walk guide](docs/guides/walk.md#the-laws-of-your-types-provelaws)).
+- The property `Idempotent()` (`Property.idempotent()`): `f(f(x)) == f(x)`.
 - Scan reads `#available` and `#unavailable`. The answer depends on the machine, so both branches are checked. Code with
   them was `unsupported` before.
 

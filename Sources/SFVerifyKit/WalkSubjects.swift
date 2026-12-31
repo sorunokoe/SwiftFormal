@@ -2,9 +2,9 @@ import Foundation
 
 /// Reading which function a walk checks from its source text, for `findWalks`.
 extension Check {
-    /// The subjects of the walks that start on `lines[index]`: every `Prove(`, the one way to walk. The subject is the
-    /// string written first, or read from the `it:` closure or the walk type's `call` (`proveSubject`); the call may
-    /// continue on the next lines, where `swift format` puts the arguments of a long call.
+    /// The subjects of the walks that start on `lines[index]`: every `Prove(` of a function (not `Prove(laws:)`, which
+    /// calls none). The subject is the string written first, or read from the `it:` closure or the walk type's `call`
+    /// (`proveSubject`); the call may continue on the next lines, where `swift format` puts the arguments of a long call.
     static func walkSubjects(in lines: [String], at index: Int, sources: WalkSources = WalkSources(texts: [])) -> [String] {
         let line = lines[index]
         guard !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") else { return [] }
@@ -15,6 +15,8 @@ extension Check {
             if range.lowerBound > line.startIndex, isIdentifierCharacter(line[line.index(before: range.lowerBound)]) { continue }
             let following = lines[(index + 1)..<min(index + 6, lines.count)]
             let call = ([String(line[range.upperBound...])] + following).joined(separator: " ")
+            // A law walk (`Prove(laws: …)`, maybe after a subject) checks a type's own operators, not a function.
+            if call.range(of: #"^\s*(("(\\.|[^"\\])*"|[\w.]+)\s*,\s*)?laws\s*:"#, options: .regularExpression) != nil { continue }
             subjects.append(proveSubject(arguments: Substring(call), sources: sources))
         }
         return subjects

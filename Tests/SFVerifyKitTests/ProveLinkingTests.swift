@@ -160,6 +160,23 @@ import Testing
         #expect(Check.findWalks(in: [dir + "/T.swift"]).map(\.subject) == Array(repeating: "TabsReducer.reduce(into:action:)", count: 3))
     }
 
+    /// A law walk checks a type's own `==`, `<`, … for no function of the app: it is not listed as a walk of one.
+    @Test func aLawWalkIsNotAWalkOfAFunction() throws {
+        let dir = NSTemporaryDirectory() + "sfc-\(UUID().uuidString)"
+        try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: dir) }
+        try #"""
+        @Test func t() {
+            Prove(laws: .comparable, over: versions)
+            Prove("Version, (old) laws:", laws: .hashable, .codable, over: versions)
+            Prove(
+                laws: .equatable, over: versions)
+            Prove("laws: of the app", it: { $0.label }, over: .allCases) {}
+        }
+        """#.write(toFile: dir + "/T.swift", atomically: true, encoding: .utf8)
+        #expect(Check.findWalks(in: [dir + "/T.swift"]).map(\.subject) == ["laws: of the app"])
+    }
+
     /// `neverTraps: B.Halve.self` must not take the `call` of another `Halve`: a walk type is read only when its name is
     /// declared once in the test sources, whatever the other declaration conforms to.
     @Test func aWalkTypeWhoseNameIsDeclaredTwiceLinksNothing() throws {

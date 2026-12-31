@@ -270,6 +270,17 @@ private func surface(_ terrain: Terrain) -> Surface {
         #expect(missingRow.counterexamples.first?.counterexample.input == "true")
     }
 
+    @Test func idempotentChecksTheOutputAgain() {
+        let trimmed = runWalk("trim", { (text: String) in String(text.drop { $0 == " " }) }, over: .of(["", " a", "a "])) {
+            Idempotent()
+        }
+        #expect(trimmed.isProved, "\(trimmed)")
+        let next = runWalk("next", { (value: Int) in min(value + 1, 3) }, over: .int(0...3)) { Property.idempotent() }
+        #expect(next.counterexamples.first?.property == "idempotent")
+        #expect(next.counterexamples.first?.counterexample.input == "0")
+        #expect(next.counterexamples.first?.counterexample.detail == "gave 1, and that gives 2")
+    }
+
     @Test func customPropertyKeepsStatePerRun() {
         let atMostThree = Property<Int, Int>.custom("at most 3 inputs") {
             var seen = 0
