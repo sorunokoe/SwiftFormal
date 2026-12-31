@@ -135,7 +135,7 @@ replaced by its promise; `swiftformal check` does not.
 | `Double`, `Float`, `Float16`, `CGFloat` | [Exact IEEE 754](#floating-point). |
 | Generic functions of your modules | At the types they are called with. |
 | `#available`, `#unavailable` | Either answer: the code must be safe both ways. A trap on one side only is `undecided`. |
-| `for-in` | Over integer ranges, arrays, slices, reversed arrays, `enumerated()`, `indices`, `Int` strides ([Loops](#loops)). |
+| `for-in` | Over integer ranges, arrays, slices, reversed arrays, `enumerated()`, `indices`, sets, dictionaries, `zip` of arrays or slices, `Int` strides ([Loops](#loops)). |
 | Classes | [Simple ones](#classes); [Objective-C and Kotlin](#objective-c-and-kotlin-objects) as opaque references. |
 | `static let`, global `let` | The value its one-time initializer stores. `static var` is not read. |
 | Closures | A closure literal that cannot throw, passed to `Optional.map`/`flatMap` or to a helper of your module that calls it. |

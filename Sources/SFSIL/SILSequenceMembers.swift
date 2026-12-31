@@ -86,6 +86,7 @@ extension StdlibSummary {
         addSequenceMembers(to: &table)
         addSequenceViews(to: &table)
         addSlices(to: &table)
+        addCollectionIterators(to: &table)
     }
 
     private static func addSequenceMembers(to table: inout [String: Entry]) {

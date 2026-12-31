@@ -22,6 +22,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 - Scan reads `dropFirst`, `dropLast`, `prefix` and `suffix` of arrays and slices, and `ArraySlice`'s `count`,
   `startIndex`, `endIndex`, subscript and `for-in`: exact counts and indices (a slice keeps the base's indices),
   unknown elements.
+- Scan reads `for-in` over a `Set`, a `Dictionary`, and `zip` of two arrays or slices: exact counts, unknown
+  elements. Such loops were `unsupported` before.
 
 ### Fixed
 

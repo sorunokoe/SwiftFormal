@@ -38,7 +38,7 @@ TABLES = [
     for name in (
         "SILSummaries.swift", "SILDictionaryTable.swift", "SILRanges.swift", "SILStrings.swift", "SILFloatSummaries.swift",
         "SILForeign.swift", "SILIterators.swift", "SILRandom.swift", "SILSequenceMembers.swift", "SILSequenceViews.swift",
-        "SILSlices.swift",
+        "SILSlices.swift", "SILCollectionIterators.swift",
     )
 ]
 PIN = ROOT / "Sources/SFSIL/ProofCacheVersions.swift"

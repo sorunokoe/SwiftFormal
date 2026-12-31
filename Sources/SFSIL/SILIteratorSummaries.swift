@@ -17,6 +17,7 @@ extension IteratorOperation {
     func encode(_ call: ComputedCall, in c: CNFBuilder, module: SILModule, fresh: @escaping (ValueType) -> [BV]) throws
         -> ComputedEffect
     {
+        if case .collection(let iteration) = self { return try iteration.encode(call, in: c, module: module, fresh: fresh) }
         guard call.substitutions.count == 1, let iterated = Iterated(call.substitutions[0]) else {
             throw SILError.unsupported("\(call.name) on <\(call.substitutions.joined(separator: ", "))>")
         }
@@ -38,8 +39,8 @@ extension IteratorOperation {
 
 /// The meaning of each `IteratorOperation`, written after the standard library's code. Stated per function: which
 /// checks are `_precondition` (kept in the shipped release library, so traps here) and which are `_debugPrecondition`
-/// (compiled out of it, so not traps).
-private struct IteratorModel {
+/// (compiled out of it, so not traps). `CollectionIteration` (`SILCollectionIterators.swift`) uses it too.
+struct IteratorModel {
     let call: ComputedCall
     let c: CNFBuilder
     let fresh: (ValueType) -> [BV]

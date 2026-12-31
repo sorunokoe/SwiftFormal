@@ -32,6 +32,8 @@ package enum IteratorOperation: Sendable, Hashable {
     case enumeratedNext
     /// `RandomAccessCollection<>.indices` of `Array<X>`: `startIndex..<endIndex`.
     case indices
+    /// `for-in` over `Set`, `Dictionary` and `zip` (`SILCollectionIterators.swift`).
+    case collection(CollectionIteration)
 }
 
 /// What a `for-in` call iterates: the substitution of the call.
@@ -77,6 +79,7 @@ extension TypeContext {
     /// arrays: an iterator over anything else is refused where it is used.
     func iterationType(_ t: String, depth: Int) throws(SILError) -> ValueType? {
         if let member = try iterationMemberType(t, depth: depth) { return member }
+        if let type = try collectionIterationType(t, depth: depth) { return type }
         guard t.hasSuffix(">"), let open = t.firstIndex(of: "<") else { return nil }
         let argument = String(t[t.index(after: open)..<t.index(before: t.endIndex)])
         guard splitTopLevel(argument).count == 1, let list = try iterationFields(String(t[..<open]), argument, depth: depth + 1)

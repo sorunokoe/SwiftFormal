@@ -216,3 +216,10 @@ public func slices(_ a: [Int], _ k: Int) {
     use(Array(s))
     for x in s { use(x) }
 }
+
+/// `for-in` over `Set`, `Dictionary` and `zip` (`SILCollectionIterators.swift`).
+public func collectionLoops(_ s: Set<Int>, _ d: [String: Int], _ a: [Int]) {
+    for x in s { use(x) }
+    for p in d { use(p) }
+    for p in zip(a, a.dropFirst()) { use(p) }
+}

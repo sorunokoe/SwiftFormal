@@ -180,6 +180,11 @@ literal's handle is a hash of its bytes; a collision between two texts in one ru
   negative argument; a subscript outside `startIndex ..< endIndex`, the library's `_checkSubscript`). Elements are any
   value, also under an array literal. `==`, hashing, mutation and range subscripts of slices are not read. Trusted:
   a slice parameter ends below 2^48, as an array's count does.
+- **`for-in` over `Set`, `Dictionary` and `zip`** (`SILCollectionIterators.swift`): a set's or dictionary's iterator
+  yields exactly `count` unknown elements. `zip` of two arrays or slices follows `Zip2Sequence` in the 6.4 source: it
+  asks the first iterator, then the second only if the first gave an element, and stops at the shorter one. Trusted:
+  iteration traps nowhere else. A set or dictionary bridged from Objective-C with elements of the wrong type is not
+  covered.
 - **`for-in` iterators** (`SILIterators.swift`) of `Range` and `ClosedRange` over standard integers, of `Array` (also
   `enumerated()` and `indices`), and `stride(from:to:by:)`/`stride(from:through:by:)` over `Int` are written from the
   6.4 source (stored properties in declaration order, `next()`). Trusted: this is what the library runs.
@@ -351,17 +356,18 @@ Foundation values are read only in part: see [KNOWN-ISSUES](KNOWN-ISSUES.md) 6 t
   not read.
 - **`unsupported`, with the reason:** other classes; a `~Copyable` type with a `deinit`, or a type containing one;
   calling a closure that is not a literal of the function; opening, casting or boxing an existential; `async`; `for-in`
-  over strings, dictionaries, sets, your own `Sequence` types, or `stride` over a type other than `Int`; code from
-  unread modules; a generic function on its own (for all T), calls with non-concrete types, conditional conformances,
-  and library generics without a summary; with `--no-opaque-calls`, any call with no body.
+  over strings, `Dictionary.keys` or `values`, `zip` of other sequences, your own `Sequence` types, or `stride` over a
+  type other than `Int`; code from unread modules; a generic function on its own (for all T), calls with non-concrete
+  types, conditional conformances, and library generics without a summary; with `--no-opaque-calls`, any call with no
+  body.
 - **Foreign objects:** creating, casting (`as?`), passing a block to, or printing one, `@objc` members of your
   classes, and types your classes subclass or conform to stay `unsupported`.
 - **Classes:** `begin_access [dynamic]` is read only where it cannot fail inside the function. A function with a class
   parameter is never `safe` (its caller may hold an access).
 - **Loops** in the scanned function use the invariant `true` at each header. `safe` or `contractHolds` holds for runs
   that end; termination is not proved. Loops in called functions are `unsupported`.
-  - `for-in` over a range, closed range, array, `enumerated()`, `indices` or `Int` stride uses the same proof. Array
-    elements are unknown, so safety that depends on them, or on the loop variable versus a count
+  - `for-in` over a range, closed range, array, slice, set, dictionary, `zip`, `enumerated()`, `indices` or `Int`
+    stride uses the same proof. Elements are unknown, so safety that depends on them, or on the loop variable versus a count
     (`for i in a.indices { a[i] }`), is `undecided`.
   - If that fails, a function with one loop and no `ensures` is tried by 2-induction (`SILUnwind.swift`): two header
     visits unrolled without a trap, and a safe returning iteration implies a safe next one. Also partial correctness.
