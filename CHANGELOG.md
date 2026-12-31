@@ -6,6 +6,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- `swiftformal check --gate --workspace <dir>` gates every SwiftPM package under a folder and sums up. Exit code 3
+  means no error, but a package could not be built or read ([gate](docs/guides/gate.md#several-packages---workspace)).
 - `swiftformal check --gate --no-new-traps` checks every function without a promise, too, and fails on a function
   that may trap more than the committed baseline says. `--update-trap-baseline` writes the baseline,
   `--trap-baseline <file>` names it ([gate](docs/guides/gate.md#no-new-traps---no-new-traps)).

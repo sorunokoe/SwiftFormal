@@ -101,7 +101,7 @@ swiftformal check --gate --build-log build.log --target App
   calls instead: the function is unsupported, and the gate fails.
 - **Exit codes:** 0 no error; 1 an error, a target that could not be built, or a trap baseline that cannot be read
   or written; 2 a usage error. A `check` option that does not apply to the gate (`--scan`, `--at`, `--json`, …) is a
-  usage error, not ignored.
+  usage error, not ignored. [`--workspace`](#several-packages---workspace) has its own codes.
 
 ### No new traps: `--no-new-traps`
 
@@ -134,6 +134,31 @@ swiftformal: gate: Shop: 9 functions without a promise may trap, 1 new, 0 fixed,
 - A function with a promise is not in the baseline: the gate checks it itself.
 - Changing the baseline file checks the target again, even when nothing else changed.
 - It reads and searches every function, so it takes longer than the plain gate. The first run takes longest.
+
+### Several packages: `--workspace`
+
+A repository with more than one package needs one command, not one per package:
+
+```sh
+swiftformal check --gate --workspace .
+```
+
+```
+swiftformal: gate: --workspace: App: no errors
+swiftformal: gate: --workspace: Tools: could not be built or read
+swiftformal: gate: --workspace: 2 packages: 1 with no errors, 0 failed, 1 not checked, 0 with nothing to check
+```
+
+- Every folder with a `Package.swift` under `<dir>` is checked, `<dir>` too. `.build`, `checkouts` and hidden folders
+  are not searched. It is not an Xcode workspace (`.xcworkspace`).
+- Each package is checked like `--package <dir>`, with its own `.build`, proof cache and
+  [trap baseline](#no-new-traps---no-new-traps). Targets are read from its `Package.swift`, so a target with a custom
+  `path:` is checked too.
+- The other gate options apply to every package. `--package`, `--target`, `--build-log` and `--trap-baseline` do not.
+- With `--tests`, a walk counts only for the package whose folder it is in.
+- **Exit codes:** 0 no error; 1 an error in some package; 3 no error, but a package could not be built or read; 2 a
+  usage error, also when there is no `Package.swift` under `<dir>`. A package with nothing to check is listed as such,
+  not as passed.
 
 ### Speed: the same `.build`, a stamp and the proof cache
 

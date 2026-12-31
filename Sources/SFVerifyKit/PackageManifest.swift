@@ -26,15 +26,33 @@ package struct PackageManifest: Decodable, Sendable {
         try JSONDecoder().decode(Self.self, from: data)
     }
 
-    /// The targets that hold code of the package (libraries and executables; no tests, macros or plugins) with at least
-    /// one Swift file, sorted by name.
-    package func sourceTargets(root: String) -> [BuildCheck.Target] {
-        let code = targets.filter { ["regular", "executable"].contains($0.type) }
+    /// The targets of these `types` (by default the package's code: libraries and executables; no tests, macros or
+    /// plugins) with at least one Swift file, sorted by name.
+    package func sourceTargets(root: String, types: Set<String> = ["regular", "executable"]) -> [BuildCheck.Target] {
+        let code = targets.filter { types.contains($0.type) }
         return code.compactMap { target in
             guard let directory = directory(of: target, root: root, alone: code.count == 1) else { return nil }
             let files = Self.swiftFiles(of: target, in: directory)
             return files.isEmpty ? nil : BuildCheck.Target(name: target.name, directory: directory, files: files)
         }.sorted { $0.name < $1.name }
+    }
+
+    /// The targets the gate checks in a package of a --workspace run: those with a promise, at the manifest's paths, and
+    /// with `everyTarget` (--no-new-traps) every library and executable with code. Throws when a target's sources are
+    /// not found, so that none is left out silently.
+    package func gateTargets(root: String, everyTarget: Bool) throws -> [BuildCheck.Target] {
+        let withSources: Set = ["regular", "executable", "macro"]
+        let all = targets.filter { withSources.contains($0.type) }
+        for target in all {
+            let directory = directory(of: target, root: root, alone: all.count == 1)
+            guard directory.map(FileManager.default.fileExists(atPath:)) == true else {
+                throw ScanUsageError("could not find the sources of target \(target.name) of \(root)")
+            }
+        }
+        let promised = sourceTargets(root: root, types: withSources).filter { BuildCheck.hasPromise($0.files) }
+        guard everyTarget else { return promised }
+        let code = sourceTargets(root: root)
+        return (code + promised.filter { target in !code.contains { $0.name == target.name } }).sorted { $0.name < $1.name }
     }
 
     /// The manifest's `path`, else SwiftPM's default layout (`Sources/<name>`, or `Sources` for a package's only target).

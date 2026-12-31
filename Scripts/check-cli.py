@@ -79,6 +79,8 @@ CASES = [
     ("swiftformal", ["check", "--gate", "--package", "Examples/GatedPackage", "--target", "Kernels"],
      {"SWIFT_EXEC": "Scripts/fixtures/unpinned-swiftc"}),
     ("swiftformal", ["check", "--gate", "--trap-baseline", "traps.json", "--package", "Examples/does-not-exist"]),
+    ("swiftformal", ["check", "--gate", "--workspace", "Examples/does-not-exist"]),
+    ("swiftformal", ["check", "--gate", "--workspace", "Examples", "--target", "Kernels"]),
     ("swiftformal", ["check", "--format", "sarif", "--json", "--scan", "Examples/does-not-exist:X"]),
     ("swiftformal", ["check", "--emit-tests"]),
     ("swiftformal", ["check", "--build-log", "build.log"]),

@@ -21,6 +21,9 @@ struct GateRequest {
     var updateTraps = false
     /// The trap baseline of a --no-new-traps run (`openTraps`).
     var traps: TrapRun?
+    var workspace: String?
+    /// The packages of a --workspace run.
+    var workspacePackages: [String] = []
 
     init(_ arguments: [String]) {
         var args = arguments
@@ -58,6 +61,9 @@ struct GateRequest {
 
     /// Options that exclude or need each other.
     private func validate() {
+        if workspace != nil, packageGiven || !targets.isEmpty || buildLog != nil || trapBaseline != nil {
+            fail("--workspace does not apply with --package, --target, --build-log or --trap-baseline")
+        }
         if noProofCache, proofCache != nil { fail("--proof-cache and --no-proof-cache exclude each other") }
         if buildLog != nil, targets.count != 1 { fail("--build-log needs exactly one --target") }
         if buildLog == nil, scratchPath != nil || cacheDirectory != nil { fail("--scratch-path and --cache-dir need --build-log") }
@@ -68,7 +74,7 @@ struct GateRequest {
     private mutating func set(_ flag: String, _ value: @autoclosure () -> String) {
         let paths: [String: WritableKeyPath<Self, String?>] = [
             "--build-log": \.buildLog, "--scratch-path": \.scratchPath, "--cache-dir": \.cacheDirectory,
-            "--proof-cache": \.proofCache, "--trap-baseline": \.trapBaseline,
+            "--proof-cache": \.proofCache, "--trap-baseline": \.trapBaseline, "--workspace": \.workspace,
         ]
         if let path = paths[flag] {
             self[keyPath: path] = value()
@@ -105,12 +111,15 @@ struct GateRequest {
             + (tests.isEmpty ? "" : " tests=\(BuildCheck.fingerprint(of: testFiles, salt: tests.joined(separator: ",")))")
     }
 
-    /// The Swift files under the --tests folders.
+    /// The Swift files under the --tests folders; with --workspace, only those in this package's folder, so that a walk
+    /// never counts for a function of another package.
     var testFiles: [String] {
-        tests.flatMap { folder -> [String] in
+        let files = tests.flatMap { folder -> [String] in
             let names = FileManager.default.enumerator(atPath: folder)?.compactMap { $0 as? String } ?? []
             return names.filter { $0.hasSuffix(".swift") && !$0.contains(".build/") }.map { folder + "/" + $0 }
         }.sorted()
+        guard !workspacePackages.isEmpty else { return files }
+        return files.filter { Workspace.owner(of: $0, among: workspacePackages) == package }
     }
 
     /// The walks of the --tests sources, or `nil` without --tests.
@@ -119,6 +128,7 @@ struct GateRequest {
     /// The targets to check: the named ones, or every target under the package with a promise; with --no-new-traps,
     /// every target of the manifest with code too.
     func found() throws -> [BuildCheck.Target] {
+        if workspace != nil { return try PackageManifest.read(root: package).gateTargets(root: package, everyTarget: noNewTraps) }
         guard targets.isEmpty else {
             return targets.map { name in
                 BuildCheck.target(named: name, under: package) ?? BuildCheck.Target(name: name, directory: "", files: [])
@@ -130,11 +140,11 @@ struct GateRequest {
         return (code + promised.filter { target in !code.contains { $0.name == target.name } }).sorted { $0.name < $1.name }
     }
 
-    /// Reads the trap baseline of a --no-new-traps run; exits when the file is not one.
-    mutating func openTraps() {
-        guard noNewTraps else { return }
-        guard let opened = TrapRun(path: trapBaseline ?? package + "/swiftformal-traps.json", recording: updateTraps) else { exit(1) }
-        traps = opened
+    /// Reads the trap baseline of a --no-new-traps run; false (after saying why) when the file is not one.
+    mutating func openTraps() -> Bool {
+        guard noNewTraps else { return true }
+        traps = TrapRun(path: trapBaseline ?? package + "/swiftformal-traps.json", recording: updateTraps)
+        return traps != nil
     }
 
     /// Writes or checks the trap baseline after `targets` were checked; false fails the gate.

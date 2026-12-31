@@ -10,6 +10,7 @@ let gateUsage = """
       swiftformal check --gate --build-log <file> --target <name> [--package <dir>] [--scratch-path <dir>] [--strict]
                                [--no-opaque-calls]
       swiftformal check --gate --no-new-traps [--trap-baseline <file>] [--update-trap-baseline] [the options above]
+      swiftformal check --gate --workspace <dir> [--no-new-traps] [--strict] [--tests <dir> …] [the other options]
 
     WHAT IT CHECKS
       Functions and computed properties marked `@Verify` (a contract is `#requires` / `#ensures` in the body), in every
@@ -23,6 +24,9 @@ let gateUsage = """
       With --no-new-traps, every function without a promise is checked too, in every library and executable target of
       the manifest: one that may trap in more places than the trap baseline lists is an error. One that logic cannot
       check (unsupported, undecided) is counted and reported; a new trap in it is not seen.
+      With --workspace, every SwiftPM package under <dir> is checked like --package, with its own .build and trap
+      baseline (.build, checkouts and hidden folders are not searched). Targets are read from Package.swift. A walk
+      under --tests counts only for the package whose folder it is in. A summary ends the run.
 
     OUTPUT  file:line:col diagnostics, which Xcode shows in the editor:
       error    a promise is broken, or the function may trap, for a concrete input (shown).
@@ -60,6 +64,8 @@ let gateUsage = """
                             reported.
       --trap-baseline <file>  The trap baseline (default <package>/swiftformal-traps.json). Commit it.
       --update-trap-baseline  Write the trap baseline from this run instead of failing on new traps.
+      --workspace <dir>     Check every SwiftPM package under <dir>. Not with --package, --target, --build-log or
+                            --trap-baseline.
       The other options of `swiftformal check` (--scan, --at, --json, …) do not apply with --gate.
 
     XCODE  Add a Run Script build phase (with "User Script Sandboxing" off for it):
@@ -67,6 +73,7 @@ let gateUsage = """
     CI     Run the same command (for an app target: --build-log of the CI build), then `swiftformal check` for the walks.
 
     EXIT CODES  0 no errors · 1 an error above, or a target that could not be built · 2 usage error
+                With --workspace: 1 an error above · 3 no error, but something could not be built or read
     """
 
 /// Xcode gives a Run Script phase the build settings of an iOS build (`SDKROOT`, `ARCHS`, deployment targets …).
@@ -86,15 +93,16 @@ func dropXcodeBuildSettings() {
 func runGate(_ arguments: [String]) -> Never {
     var request = GateRequest(arguments)
     dropXcodeBuildSettings()
+    if let workspace = request.workspace { runWorkspaceGate(request, workspace: workspace) }
     if let buildLog = request.buildLog, let name = request.targets.first {
-        request.openTraps()
-        let passed = gateFromLog(name, log: buildLog, request: request)
-        exit(request.finishTraps([name]) && passed ? 0 : 1)
+        guard request.openTraps() else { exit(1) }
+        let outcome = gateFromLog(name, log: buildLog, request: request)
+        exit(request.finishTraps([name]) && Workspace.exitCode([outcome]) == 0 ? 0 : 1)
     }
     guard FileManager.default.fileExists(atPath: request.package + "/Package.swift") else {
         fail("swiftformal: error: no Package.swift in \(request.package); pass --package <dir>, or --build-log for an app target")
     }
-    request.openTraps()
+    guard request.openTraps() else { exit(1) }
     let found: [BuildCheck.Target]
     do { found = try request.found() } catch {
         print("swiftformal: error: [SwiftFormal] \(error)")
@@ -107,23 +115,25 @@ func runGate(_ arguments: [String]) -> Never {
     }
     // Before anything is built; each target's own compiler is checked again once its build names it.
     if refusesCompiler(nil) { exit(1) }
+    let outcomes = gateTargets(found, request: request)
+    exit(request.finishTraps(found.map(\.name)) && Workspace.exitCode(outcomes) == 0 ? 0 : 1)
+}
+
+/// Builds and checks each of `found` of the request's package.
+func gateTargets(_ found: [BuildCheck.Target], request: GateRequest) -> [GateOutcome] {
     // Two or more targets in a package built before: one `swift build` of the package, each target planned from its
     // log (one null build instead of one per target, and a build description that a plain `swift build` keeps).
     var packageLog: String?
     if found.count > 1, SwiftPMBuild.hasBuiltBefore(root: request.package) {
         packageLog = try? SwiftPMBuild.buildPackage(root: request.package)
     }
-    var failed = false
-    for target in found {
-        failed = !gate(target.name, request: request, packageLog: &packageLog) || failed
-    }
-    exit(request.finishTraps(found.map(\.name)) && !failed ? 0 : 1)
+    return found.map { gate($0.name, request: request, packageLog: &packageLog) }
 }
 
-/// Builds and checks one target of the package, prints its diagnostics, and returns whether it passed. A target
-/// unchanged since it last passed (`VerifyStampCheck`) is not checked again: its diagnostics are printed again.
-/// With `packageLog` (one build of the package), the target is planned from it instead of from a build of its own.
-private func gate(_ name: String, request: GateRequest, packageLog: inout String?) -> Bool {
+/// Builds and checks one target of the package and prints its diagnostics. A target unchanged since it last passed
+/// (`VerifyStampCheck`) is not checked again: its diagnostics are printed again. With `packageLog` (one build of the
+/// package), the target is planned from it instead of from a build of its own.
+private func gate(_ name: String, request: GateRequest, packageLog: inout String?) -> GateOutcome {
     let started = Date()
     do {
         var fromPackage: SwiftPMBuild.Plan?
@@ -132,7 +142,7 @@ private func gate(_ name: String, request: GateRequest, packageLog: inout String
         }
         let plan = try fromPackage ?? SwiftPMBuild.plan(root: request.package, target: name)
         // Before a stamp is read: an unpinned compiler passes nothing, not even a replay.
-        if refusesCompiler(plan.compiler) { return false }
+        if refusesCompiler(plan.compiler) { return .failed }
         var compile = CompileOptions(files: plan.files, moduleName: name, extraArguments: plan.arguments)
         compile.compiler = plan.compiler
         let resolve: (String) throws -> CompileOptions? = { try SwiftPMBuild.localDependency($0, root: request.package) }
@@ -146,7 +156,7 @@ private func gate(_ name: String, request: GateRequest, packageLog: inout String
         // Writing the trap baseline needs every target's functions: nothing is replayed then.
         if !request.force, !request.updateTraps, let saved = stamp?.unchanged(resolve: resolve) {
             replay(saved, name: name)
-            return true
+            return .passed
         }
         let read: (String) -> String? = { path in stamp.map { $0.source(path) } ?? (try? String(contentsOfFile: path, encoding: .utf8)) }
         let target = GateTarget(name: name, files: plan.files, read: read, started: started)
@@ -165,14 +175,14 @@ private func gate(_ name: String, request: GateRequest, packageLog: inout String
 
 /// Checks the target `name` compiled by the build that wrote `log` (an Xcode app target), without building it and
 /// without stamps.
-private func gateFromLog(_ name: String, log: String, request: GateRequest) -> Bool {
+private func gateFromLog(_ name: String, log: String, request: GateRequest) -> GateOutcome {
     let started = Date()
     do {
         let scratch = request.logScratch
         let logText = try SwiftPMBuild.readBuildLog(log, module: name)
         let plan = try SwiftPMBuild.plan(log: logText, target: name, scratch: scratch, cacheDirectory: request.cacheDirectory)
         // The compiler of the log's build, which is the one that reads the code.
-        if refusesCompiler(plan.compiler) { return false }
+        if refusesCompiler(plan.compiler) { return .failed }
         var compile = CompileOptions(files: plan.files, moduleName: name, extraArguments: plan.arguments)
         compile.compiler = plan.compiler
         let otherLogs = SwiftPMBuild.ActivityLogs(folder: log)
@@ -199,18 +209,18 @@ private struct GateTarget {
     var started: Date
 }
 
-/// The promises of the target's files, proved with `run`; prints the diagnostics and returns whether it passed.
+/// The promises of the target's files, proved with `run`; prints the diagnostics and returns the outcome.
 private func check(
     _ target: GateTarget, request: GateRequest, run: (VerifyOptions) throws -> ScanReport,
     passed: (BuildCheckResult, ScanReport, [String], String) -> Void
-) -> Bool {
+) -> GateOutcome {
     let (name, files, read, started) = (target.name, target.files, target.read, target.started)
     let promises = BuildCheck.promises(in: files, read: read)
     let names = BuildCheck.names(of: promises.promises, contractNames: Gate.contractNames(in: files, read: read))
     guard names != nil || request.traps != nil else {
         for problem in promises.problems { print(problem.text) }  // only `// sf:verify` comments: errors, no compiler run
         note("gate: \(name): no promises")
-        return !promises.problems.contains { $0.severity == .error }
+        return promises.problems.contains { $0.severity == .error } ? .failed : .nothingToCheck
     }
     // With --no-new-traps every function is read, and every place each may trap is listed.
     var options = VerifyOptions(conflictBudget: request.budget, only: request.traps == nil ? names ?? [] : [])
@@ -244,11 +254,11 @@ private func check(
         "gate: \(name): \(summary) (\(Int(Date().timeIntervalSince(started))) s"
             + "\(report.proofCache.map { "; " + $0.shortSummary } ?? ""))")
     if result.passed { passed(result, report, notes, summary) }
-    return result.passed
+    return result.passed ? .passed : .failed
 }
 
 /// Prints why the gate cannot run with `swiftc` (nil: the located compiler), when it cannot: it fails closed (K2).
-private func refusesCompiler(_ swiftc: String?) -> Bool {
+func refusesCompiler(_ swiftc: String?) -> Bool {
     guard let line = ScanToolchain.publicGateRefusal(swiftc: swiftc) else { return false }
     print(line)
     fflush(stdout)
@@ -256,11 +266,11 @@ private func refusesCompiler(_ swiftc: String?) -> Bool {
 }
 
 /// Prints why target `name` could not be built or read, as an error line; the gate then fails.
-private func couldNotBuild(_ name: String, _ error: any Error) -> Bool {
+private func couldNotBuild(_ name: String, _ error: any Error) -> GateOutcome {
     let reason = "\(error)"
     for line in reason.split(separator: "\n") where line.contains(": error:") { print(line) }  // compiler output: swiftc's
     print("swiftformal: error: [SwiftFormal] could not build \(name) to check it: \(reason.prefix(400))")
-    return false
+    return .notChecked
 }
 
 /// Prints again what the last passing check of target `name` printed.
