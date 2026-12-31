@@ -182,3 +182,10 @@ public func random(_ a: Int, _ b: Int, _ x: Double, _ y: Double) {
     use(Double.random(in: x...y))
     use(Bool.random())
 }
+
+/// `min()`, `max()` and `sorted()` (`SILSequenceMembers.swift`).
+public func sequences(_ a: [Int], _ s: [String]) {
+    use(a.min())
+    use(a.max())
+    use(s.sorted())
+}

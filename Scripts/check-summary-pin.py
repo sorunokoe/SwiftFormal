@@ -37,7 +37,7 @@ TABLES = [
     ROOT / "Sources/SFSIL" / name
     for name in (
         "SILSummaries.swift", "SILDictionaryTable.swift", "SILRanges.swift", "SILStrings.swift", "SILFloatSummaries.swift",
-        "SILForeign.swift", "SILIterators.swift", "SILRandom.swift",
+        "SILForeign.swift", "SILIterators.swift", "SILRandom.swift", "SILSequenceMembers.swift",
     )
 ]
 PIN = ROOT / "Sources/SFSIL/ProofCacheVersions.swift"

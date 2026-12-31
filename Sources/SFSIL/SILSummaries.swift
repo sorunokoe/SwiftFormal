@@ -180,7 +180,7 @@ package enum StdlibSummary: Sendable, Hashable {
         collection("$sSmsSKRzrlE7popLast7ElementSTQzSgyF", "popLast()", .mutate(.popLast), .array)
         collection("$sSTsSQ7ElementRpzrlE8containsySbABF", "Sequence.contains(_:)", .search(.contains), .unknown)
         collection("$sSlsSQ7ElementRpzrlE10firstIndex2of0C0QzSgAB_tF", "Collection.firstIndex(of:)", .search(.firstIndex), .unknown)
-        addHashedCollections(to: &t)
+        addCollections(to: &t)
         collection(
             "$sSksSx5IndexRpzSnyABG7IndicesRtzSiAA_6StrideRTzrlE7indicesACvg", "RandomAccessCollection.indices", .read(.indices), .array)
         addRanges(to: &t)

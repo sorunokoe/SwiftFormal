@@ -167,6 +167,10 @@ literal's handle is a hash of its bytes; a collision between two texts in one ru
   range is empty, or, for `Double`, `Float`, `Float16` and `CGFloat`, when `upperBound - lowerBound` is not finite.
   Trusted: the library's checks are these `_precondition`s. A claim that fails only for some draws is `undecided`.
   `random(in:using:)` with your own generator is not read.
+- **`min()`, `max()` and `sorted()`** (`SILSequenceMembers.swift`) of an `Array` or `Set` of standard integers,
+  floating point, strings or characters: trusted not to trap (also with `NaN`) and to run none of your code.
+  `min()`/`max()` are nil exactly when empty; their value is computed only for an integer array literal, and is any
+  value otherwise. `sorted()` keeps the count; its elements are unknown. Other element types are not read.
 - **`for-in` iterators** (`SILIterators.swift`) of `Range` and `ClosedRange` over standard integers, of `Array` (also
   `enumerated()` and `indices`), and `stride(from:to:by:)`/`stride(from:through:by:)` over `Int` are written from the
   6.4 source (stored properties in declaration order, `next()`). Trusted: this is what the library runs.

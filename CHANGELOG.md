@@ -15,6 +15,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 - Scan reads `try!`: it traps exactly when the callee throws.
 - Scan reads `random(in:)` on integers and floating point, and `Bool.random()`: any value of the range, a trap
   exactly when the range is empty or (floating point) too wide. `random(in:using:)` is not read.
+- Scan reads `min()`, `max()` and `sorted()` on arrays and sets of standard types: nil exactly when empty, the count
+  kept, a value only for an integer array literal.
 
 ### Fixed
 

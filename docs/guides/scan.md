@@ -126,6 +126,7 @@ replaced by its promise; `swiftformal check` does not.
 | Integer ranges | `Range`, `ClosedRange`, partial ranges; `contains`, `~=`, `case lo...hi:`, `isEmpty`. |
 | `random(in:)`, `Bool.random()` | Any value of the range. Traps when it is empty or, for floating point, its width is not finite. |
 | Arrays | Count exact, `indices` is `0 ..< count`. Elements unknown, except an array literal your code builds, while unchanged. |
+| `min()`, `max()`, `sorted()` | On arrays and sets of standard types (not `Bool`). Nil exactly when empty; `sorted()` keeps the count. The value is known only for `min`/`max` of an integer array literal. |
 | Dictionaries, sets | Count exact; keys and values unknown. |
 | Strings | [Text](#text). |
 | `UUID`, `URL`, `Locale`, `Date`, `Decimal`, `Color`, … | [Foundation values](#foundation-values). |

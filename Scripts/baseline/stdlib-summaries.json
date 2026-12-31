@@ -254,6 +254,27 @@
    "kind": "body",
    "name": "Sequence.enumerated()"
   },
+  "$sSTsSL7ElementRpzrlE3maxABSgyF": {
+   "body": "sha256:7fdf6706c07b960b2ffd8fc53cb0025c65f28ce8bcd5c1efea8369dac1351177",
+   "closure": "sha256:9268f1ef9211452286b5b164b5fc8ae71e58c27cadd2afa6076df5cff689d62a",
+   "closureSize": 3,
+   "kind": "body",
+   "name": "max()"
+  },
+  "$sSTsSL7ElementRpzrlE3minABSgyF": {
+   "body": "sha256:2ad4c44f2517ea5075d21bc493d2056f24460ad6a3f8dcbb01e13121ea65d170",
+   "closure": "sha256:529d3981ae20e1193d1bbe889a4b177bb5367cbd3b963af36760d49a2d5ad466",
+   "closureSize": 3,
+   "kind": "body",
+   "name": "min()"
+  },
+  "$sSTsSL7ElementRpzrlE6sortedSayABGyF": {
+   "body": "sha256:b73cc678e501218eb8ba19859b6c702975f1c79294951e1101328097bba3e146",
+   "closure": "sha256:2b6b4772a4918b994e6e961abdccf9d16ad39514400f5944864e9f094ba40e6e",
+   "closureSize": 78,
+   "kind": "body",
+   "name": "sorted()"
+  },
   "$sSTsSQ7ElementRpzrlE8containsySbABF": {
    "body": "sha256:0d0f1579526bbdde8465640f0c827d7945b2785f04bec8610767fb4fcbc15d98",
    "closure": "sha256:b82e67583b8b2055f95f2d98f4f1d2b70db67badbb10e0574f2e9cbd808ec1d7",
