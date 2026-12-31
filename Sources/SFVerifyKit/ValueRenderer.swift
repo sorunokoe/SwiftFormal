@@ -58,9 +58,11 @@ enum ValueRenderer {
         // A scalar leaf does not say whether it is an `Int` or a `Double`: the struct's declaration does, when the
         // module that printed it is known (`StandIns.module`).
         let declared = StandIns.current?.module?.storedProperties(of: name).map { Dictionary($0, uniquingKeysWith: { a, _ in a }) }
+        // An undeclared geometry struct's scalar fields are `Double`s (`SILCGGeometry.swift`).
+        let geometry = declared == nil && ["CGPoint", "CGSize", "CGVector"].contains(name)
         for field in fields {
             let n = field.type.leafWidths.count
-            let scalarName = declared?[field.name].map { $0.split(separator: ".").last.map(String.init) ?? $0 }
+            let scalarName = geometry ? "Double" : declared?[field.name].map { $0.split(separator: ".").last.map(String.init) ?? $0 }
             let text = render(field.type, values[offset..<(offset + n)], scalarName: scalarName)
             parts.append(name.isEmpty ? text : "\(field.name): \(text)")
             offset += n

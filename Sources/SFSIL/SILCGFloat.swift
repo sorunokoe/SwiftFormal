@@ -32,15 +32,21 @@ extension TypeContext {
 
 extension SILModule {
     /// What the package-type probe checks of `name` besides its module, as the body of a function that takes a value of
-    /// the bare name and returns it: for `CGFloat`, that its `native` is a `Double` (a 64-bit target). Nil for others.
+    /// the bare name and returns it: for `CGFloat`, that its `native` is a `Double` (a 64-bit target), and likewise for
+    /// the geometry structs' fields. Nil for others.
     package static func packageProbeBody(_ name: String) -> String? {
-        name == "CGFloat" ? "let _: Double = x.native; return x" : nil
+        name == "CGFloat" ? "let _: Double = x.native; return x" : coreGraphicsProbeBody(name)
     }
 
-    /// `CGFloat`, when some read module imports a module besides the standard library and mentions the name.
+    /// `CGFloat` and the geometry structs, those some read body mentions, when some read module imports a module besides
+    /// the standard library. `CGFloat` comes with any of them.
     var cgFloatCandidates: [(name: String, module: String)] {
         let standard: Set<String> = ["Builtin", "Swift", "SwiftShims"]
         guard imports.contains(where: { !standard.contains($0) && !$0.hasPrefix("_") }) else { return [] }
-        return mentionedNames(["CGFloat"]).isEmpty ? [] : [("CGFloat", "CoreFoundation")]
+        let mentioned = mentionedNames(Set(Self.coreGraphicsNames))
+        guard !mentioned.isEmpty else { return [] }
+        return mentioned.union(["CGFloat"]).flatMap { name in
+            (name == "CGFloat" ? [name] : [name, name + Self.doubleFieldsMark]).map { ($0, "CoreFoundation") }
+        }
     }
 }

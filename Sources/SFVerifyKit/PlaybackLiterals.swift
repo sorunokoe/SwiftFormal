@@ -195,8 +195,7 @@ struct LiteralWriter {
     }
 
     private mutating func structLiteral(_ name: String, _ type: ValueType, _ values: ArraySlice<UInt64>, omittable: Bool) -> String? {
-        if name == UnicodeScalarLayout.name { return "Unicode.Scalar(\(UnicodeScalarLayout.literal(values[values.startIndex])))" }
-        if module.declaration(of: name) == nil, let integer = WideOperation.decimal(type, values) { return integer }
+        if let text = undeclaredLiteral(name, type, values) { return text }
         if let why = Self.privacy(of: name, in: module) { return omittable ? nil : setProblem(why) }
         guard case .aggregate(_, let fields) = type, let declaration = module.declaration(of: name),
             let stored = module.storedProperties(of: name), stored.count == fields.count
@@ -230,6 +229,15 @@ struct LiteralWriter {
             leftOut.append("\(name).\(stored[i].name)")
         }
         return "\(name)(\(arguments.joined(separator: ", ")))"
+    }
+
+    /// A value of a type logic reads without a declaration: `Unicode.Scalar`, `Int128`, `CGFloat` and the geometry
+    /// structs, written with their initializers. Nil for any other type, or one a scanned module declares.
+    private func undeclaredLiteral(_ name: String, _ type: ValueType, _ values: ArraySlice<UInt64>) -> String? {
+        if name == UnicodeScalarLayout.name { return "Unicode.Scalar(\(UnicodeScalarLayout.literal(values[values.startIndex])))" }
+        guard module.declaration(of: name) == nil else { return nil }
+        if let integer = WideOperation.decimal(type, values) { return integer }
+        return SILModule.coreGraphicsNames.contains(name) ? ValueRenderer.render(type, values) : nil
     }
 
     private mutating func setProblem(_ why: String) -> String? {

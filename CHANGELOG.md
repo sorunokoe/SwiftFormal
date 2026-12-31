@@ -11,6 +11,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   integers. Counterexamples show them as decimal numbers. Code with them was `unsupported` before.
 - Scan reads `Unicode.Scalar`: an input is always a scalar value, and `.value`, `==`, `<`, `isASCII` and the integer
   initializers are exact. Code with it was `unsupported` before.
+- Scan reads `CGPoint`, `CGSize`, `CGRect` and `CGVector`: their stored fields and memberwise initializers, with the
+  fields `CGFloat` or `Double` as your imports make them. Code with them was `unsupported` before.
 - Scan reads `#available` and `#unavailable`. The answer depends on the machine, so both branches are checked. Code with
   them was `unsupported` before.
 
