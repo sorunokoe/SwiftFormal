@@ -14,6 +14,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 - `Date`'s `<=` and `>=` are read as the IEEE comparisons `Date` declares (SDK 27.3 back-deploys them). Through
   `T: Comparable`, a NaN date may now answer either way: the OS's own conformance says `true` before macOS 27.2.
+- A file or package that does not compile shows its errors. Many warnings could push the error past the part of the
+  compiler's output that was shown, and `--package` showed the end of the build log instead of the errors.
 
 ## [0.2.0] - 2026-12-17
 
