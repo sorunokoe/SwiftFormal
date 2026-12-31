@@ -242,14 +242,18 @@ enum OpaqueFixture {
                 d += t
                 d -= t
                 d.addTimeInterval(t)
-                _ = (d.timeIntervalSince(d), d > d, x == x, x == 1, Calendar.current, TimeZone.current)
+                _ = (d.timeIntervalSince(d), d > d, d <= d, d >= d, x == x, x == 1, Calendar.current, TimeZone.current)
                 _ = (k == k, z == z, p == p, q == q, e == e, k.hashValue, z.hashValue, p.hashValue, q.hashValue, e.hashValue)
                 k.hash(into: &h); z.hash(into: &h); p.hash(into: &h); q.hash(into: &h); e.hash(into: &h)
             }
             """
         let text = try SILCompiler.emit(source: probe, module: "Probe", optimization: .none)
         #expect(OpaqueValues.table.count >= 50)
-        for (symbol, entry) in OpaqueValues.table.sorted(by: { $0.key < $1.key }) where !OpaqueValues.witnessOnly.contains(symbol) {
+        // `Date` declares `<=` and `>=` only from SDK 27.3; older SDKs route them through `Comparable`'s witness.
+        let ordering: Set = ["$s10Foundation4DateV2leoiySbAC_ACtFZ", "$s10Foundation4DateV2geoiySbAC_ACtFZ"]
+        let declaresOrdering = text.contains("@$s10Foundation4DateV2leoiySbAC_ACtFZ")
+        for (symbol, entry) in OpaqueValues.table.sorted(by: { $0.key < $1.key })
+        where !OpaqueValues.witnessOnly.contains(symbol) && (declaresOrdering || !ordering.contains(symbol)) {
             #expect(text.contains("@\(symbol) : $@convention(method)"), "\(entry.name) (\(symbol)) is not what swiftc emits")
         }
     }

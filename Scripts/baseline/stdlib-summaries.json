@@ -1,5 +1,4 @@
 {
- "compiler": "Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)",
  "entries": {
   "$s12CoreGraphics7CGFloatVyACxcSzRzlufC": {
    "body": "sha256:ad425ae326e5d9103d0aea110f649d75922923ae2856235154b48283b594ba31",
@@ -847,7 +846,18 @@
   }
  },
  "probe": "tools/summary-probe/probe.swift",
- "sdk": "27.0 (26A425)",
- "tag": "swift-6.4.0-RELEASE",
- "target": "arm64-apple-macosx27.0.0"
+ "toolchains": [
+  {
+   "compiler": "Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)",
+   "sdk": "27.0 (26A425)",
+   "tag": "swift-6.4.0-RELEASE",
+   "target": "arm64-apple-macosx27.0.0"
+  },
+  {
+   "compiler": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)",
+   "sdk": "27.3 (26C57)",
+   "tag": "swift-6.4.4-RELEASE",
+   "target": "arm64-apple-macosx27.0.0"
+  }
+ ]
 }

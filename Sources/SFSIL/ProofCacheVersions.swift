@@ -13,11 +13,15 @@ package enum SILFrontendVersion {
     /// Two automatic digests (`SemanticsDigest`) catch most such changes, but only for behaviour they exercise; this
     /// constant is the explicit, reviewable part. A stale cache after a bump is harmless, a stale hit is not.
     /// 37: merge of 36 (mapper verification) and 26 (one-way rework); the merged frontend is new.
-    package static let semantics = 37
+    /// 38: `#available` checks are read (either answer); `Date`'s `<=`/`>=` are IEEE, either answer through `Comparable`.
+    package static let semantics = 38
 
     /// First lines of `swiftc --version` for compilers whose SIL text the parser was validated against
     /// (see the grammar fixture test). `CompilerPin.verified` accepts exactly these.
-    package static let verifiedCompilers: [String] = ["Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)"]
+    package static let verifiedCompilers: [String] = [
+        "Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)",
+        "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)",
+    ]
 }
 
 /// The version of Scan's claim, part of every Scan proof cache key.

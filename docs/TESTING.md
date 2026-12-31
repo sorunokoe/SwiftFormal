@@ -61,7 +61,7 @@ Notes:
     S0's, and the folder diagnoses a case (division by zero, overflow, oversized shift) exactly when S0 says undefined.
     Sampled: 17,124 cases, about 3 s. Full: 60,924 cases, about 13 s (debug).
 12. Hashes the standard-library code behind each Scan summary (`Sources/SFSIL/SILSummaries.swift`), linked at `-O`,
-    against `Scripts/baseline/stdlib-summaries.json` (keyed to compiler, SDK, target). Unpinned compiler: skipped with
+    against `Scripts/baseline/stdlib-summaries.json` (one entry per pinned compiler, with its SDK and target). Unpinned compiler: skipped with
     a warning. `--update` records and dumps the changed code for review.
 13. `sfverify --json` on the 730 `.swift` tests of the pinned compiler's `test/SIL` and `test/SILOptimizer`, fetched by
     commit SHA into `.build/corpus/` (nothing vendored). Baseline `Scripts/baseline/corpus.json`: counts and a per-file

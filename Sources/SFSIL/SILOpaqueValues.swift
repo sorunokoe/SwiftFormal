@@ -247,7 +247,8 @@ extension TypeContext {
 
     /// `witness_method $URL, #Equatable."==" : …`: the symbol of the member that implements the requirement, for a
     /// confirmed `OpaqueValues` type; nil for anything else. The conformance is Foundation's (or SwiftUI's), whose
-    /// witness for each of these requirements is the type's own member of that name.
+    /// witness for each of these requirements is the type's own member of that name, except `Date`'s `<=` and `>=`
+    /// (`witnessOnly`).
     func opaqueValueWitness(_ rest: String) -> String? {
         guard rest.hasPrefix("$"), let comma = rest.range(of: ", #"), let colon = rest[comma.upperBound...].range(of: " : ") else {
             return nil
@@ -255,7 +256,7 @@ extension TypeContext {
         let type = String(rest[rest.index(after: rest.startIndex)..<comma.lowerBound])
         guard confirmedOpaqueValue(type) != nil, let member = OpaqueValues.witnessMembers["#" + rest[comma.upperBound..<colon.lowerBound]]
         else { return nil }
-        return OpaqueValues.symbol(type: type, member: member)
+        return OpaqueValues.symbol(type: type, member: "Comparable.\(member)") ?? OpaqueValues.symbol(type: type, member: member)
     }
 }
 

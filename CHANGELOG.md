@@ -4,6 +4,17 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+### Added
+
+- Apple Swift 6.4.4 (Xcode 27.3) is a pinned compiler ([compilers](docs/guides/compilers.md)).
+- Scan reads `#available` and `#unavailable`. The answer depends on the machine, so both branches are checked. Code with
+  them was `unsupported` before.
+
+### Fixed
+
+- `Date`'s `<=` and `>=` are read as the IEEE comparisons `Date` declares (SDK 27.3 back-deploys them). Through
+  `T: Comparable`, a NaN date may now answer either way: the OS's own conformance says `true` before macOS 27.2.
+
 ## [0.2.0] - 2026-12-17
 
 ### Removed

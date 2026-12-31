@@ -25,7 +25,7 @@ Scan models Swift and library code itself, so its list is the longest.
 ### Trusted: compiler and build
 
 - The compiler, and that it prints SIL the way the reader expects.
-- One pinned compiler (today `Apple Swift version 6.4`). Scan uses one compiler for everything (the `swiftc`
+- A pinned compiler (today `Apple Swift version 6.4` or `6.4.4`). Scan uses one compiler for everything (the `swiftc`
   SwiftPM built with) and names it in its report.
 - Any other compiler: the gate fails closed. `swiftformal check` warns and stamps the report
   `"pinned": false`; this page does not cover those verdicts. A new compiler goes through the
@@ -101,6 +101,8 @@ such a result is `undecided`, never `mayTrap`.
   is a release build (`_debugPrecondition` off), and on the oldest supported OS (macOS 13, iOS 16) it is Swift 5.7's.
   Only transparent and `@_alwaysEmitIntoClient` code follows your build settings. On an OS with an older standard
   library than the SDK's, trap behaviour was not reviewed and verdicts do not cover it.
+- **OS checks** (`#available`, `#unavailable`, and the checks inside Foundation's back-deployed functions,
+  `SILAvailability.swift`) never trap and may answer either way, so both branches are checked.
 - **Printing** (`"\(x)"`, `String(describing:)`) runs `description` and `debugDescription`. A type with neither is
   printed field by field, active enum payload and tuple element (the `Mirror` fallback), so their printing code runs.
   A `customMirror`, a `TextOutputStreamable`, and a generic type of your module are refused. Trusted: the printer runs
@@ -248,8 +250,9 @@ literal's handle is a hash of its bytes; a collision between two texts in one ru
     it is refused in a build where a `deinit` of a read module runs code.
 
   Values these calls make are unknown. `Color.==` is unknown even on one value. A `Date` is the `Double` it wraps; its
-  arithmetic and comparisons are Foundation's IEEE operations, checked bit for bit (`SILFoundationValueTests`). Any
-  other call on these types is an assumption (below). A trap that depends on them is `undecided`, never `mayTrap`. These
+  arithmetic and comparisons are Foundation's IEEE operations, checked bit for bit (`SILFoundationValueTests`).
+  `<=` and `>=` through `T: Comparable` run the OS's conformance, which before macOS 27.2 is `!(b < a)`: a NaN date
+  may answer either way. Any other call on these types is an assumption (below). A trap that depends on them is `undecided`, never `mayTrap`. These
   calls are not in the summary pin; `SILOpaqueValueTests` checks each symbol against the pinned compiler.
 - **Objective-C and Kotlin objects** (`SILForeign.swift`). A type is foreign only when a mangled symbol of the read
   modules names it in the compiler's clang module (`__C.Name`, confirmed by the toolchain's demangler); never a name a

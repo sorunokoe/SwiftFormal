@@ -321,7 +321,8 @@ extension SILModule {
     func summary(calling symbol: String) throws -> StdlibSummary.Entry? {
         if let witness = StdlibSummary.Entry.integerWitness(symbol) { return witness }
         if let value = try opaqueValueSummary(calling: symbol) { return value }
-        guard let entry = StdlibSummary.table[symbol] else { return nil }
+        let check = AvailabilityCheck.symbols.contains(symbol) ? AvailabilityCheck.entry : nil
+        guard let entry = check ?? StdlibSummary.table[symbol] else { return nil }
         try entry.checkSemantics(semanticsTags(of: symbol), of: symbol)
         return entry
     }
