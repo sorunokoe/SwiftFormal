@@ -33,7 +33,13 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "Scripts/baseline/stdlib-summaries.json"
 PROBE = ROOT / "tools/summary-probe/probe.swift"
 # The files that add rows to `StdlibSummary.table`.
-TABLES = [ROOT / "Sources/SFSIL" / name for name in ("SILSummaries.swift", "SILDictionaryTable.swift", "SILRanges.swift", "SILStrings.swift", "SILFloatSummaries.swift", "SILForeign.swift")]
+TABLES = [
+    ROOT / "Sources/SFSIL" / name
+    for name in (
+        "SILSummaries.swift", "SILDictionaryTable.swift", "SILRanges.swift", "SILStrings.swift", "SILFloatSummaries.swift",
+        "SILForeign.swift", "SILIterators.swift", "SILRandom.swift",
+    )
+]
 PIN = ROOT / "Sources/SFSIL/ProofCacheVersions.swift"
 DUMP = ROOT / ".build/summary-pin"
 

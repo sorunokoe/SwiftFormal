@@ -13,6 +13,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   `filter` ([issue 20](docs/KNOWN-ISSUES.md#20-closures-over-arrays-unrolled-up-to-a-bound-by-design-for-now)). Their
   closures, and the closures of the other array calls, may capture and change a local `var`.
 - Scan reads `try!`: it traps exactly when the callee throws.
+- Scan reads `random(in:)` on integers and floating point, and `Bool.random()`: any value of the range, a trap
+  exactly when the range is empty or (floating point) too wide. `random(in:using:)` is not read.
 
 ### Fixed
 

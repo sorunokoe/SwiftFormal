@@ -16,6 +16,8 @@ package enum ComputedSummary: Sendable, Hashable {
     case objectIdentity
     /// A call on a Foundation or SwiftUI value held as an opaque handle (`SILOpaqueValues.swift`).
     case opaqueValue(OpaqueValues.Call)
+    /// `random(in:)` and `Bool.random()` (`SILRandom.swift`).
+    case random(RandomSummary)
 }
 
 /// The operands of a computed call, as the encoder reads them.
@@ -58,6 +60,8 @@ extension ComputedSummary {
             return try summary.encode(call, in: c)
         case .opaqueValue(let value):
             return try encodeOpaqueValue(value, call, in: c, fresh: fresh)
+        case .random(let summary):
+            return try summary.encode(call, in: c, fresh: fresh)
         case .integerWitness(let comparison):
             let (kind, signed, width) = (comparison.kind, comparison.signed, comparison.width)
             let operands = zip(call.inputs, call.conventions).filter { $1 != .out }.map(\.0).filter { !$0.isEmpty }

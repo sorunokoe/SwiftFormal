@@ -74,6 +74,7 @@ extension StdlibSummary {
         add("$ss16PartialRangeFromVyAByxGxcfC", "PartialRangeFrom.init(_:)", .make(.from))
         add("$ss19PartialRangeThroughVyAByxGxcfC", "PartialRangeThrough.init(_:)", .make(.through))
         add("$ss16PartialRangeUpToVyAByxGxcfC", "PartialRangeUpTo.init(_:)", .make(.upTo))
+        addRandom(to: &table)  // `random(in:)` draws from a range
     }
 
     /// The Boolean result of a range test, from the values of its address arguments in order. Throws unless the

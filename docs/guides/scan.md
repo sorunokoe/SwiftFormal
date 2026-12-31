@@ -124,6 +124,7 @@ replaced by its promise; `swiftformal check` does not.
 |---|---|
 | Integers, `Bool`, enums, `Optional`, structs, tuples | Also types nested in extensions. |
 | Integer ranges | `Range`, `ClosedRange`, partial ranges; `contains`, `~=`, `case lo...hi:`, `isEmpty`. |
+| `random(in:)`, `Bool.random()` | Any value of the range. Traps when it is empty or, for floating point, its width is not finite. |
 | Arrays | Count exact, `indices` is `0 ..< count`. Elements unknown, except an array literal your code builds, while unchanged. |
 | Dictionaries, sets | Count exact; keys and values unknown. |
 | Strings | [Text](#text). |

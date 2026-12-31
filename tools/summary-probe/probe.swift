@@ -77,7 +77,9 @@ public func arrays(_ a: [Int], _ i: Int) {
     for x in a { use(x) }
 }
 
-public func floats(_ d: Double, _ f: Float, _ rule: FloatingPointRoundingRule, _ i: Int, _ i32: Int32, _ u8: UInt8, _ u64: UInt64, _ u32: UInt32) {
+public func floats(
+    _ d: Double, _ f: Float, _ rule: FloatingPointRoundingRule, _ i: Int, _ i32: Int32, _ u8: UInt8, _ u64: UInt64, _ u32: UInt32
+) {
     use(d.isFinite)
     use(d.isNaN)
     use(d.isInfinite)
@@ -142,7 +144,10 @@ public func iteration(_ a: [Int], _ i: Int) {
     for x in 0...i { use(x) }
     for x in stride(from: 0, to: i, by: 2) { use(x) }
     for x in stride(from: 0, through: i, by: 2) { use(x) }
-    for (k, x) in a.enumerated() { use(k); use(x) }
+    for (k, x) in a.enumerated() {
+        use(k)
+        use(x)
+    }
     for k in a.indices { use(k) }
 }
 
@@ -168,3 +173,12 @@ public func rangesGeneric(_ a: Int, _ b: Int, _ x: Int) { use(rangeContains(a..<
 /// `===` (`SILForeign.swift`, plan item R6-1).
 public final class Ref {}
 public func identity(_ a: Ref, _ b: Ref?) { use(a === b) }
+
+/// `random(in:)` and `Bool.random()` (`SILRandom.swift`).
+public func random(_ a: Int, _ b: Int, _ x: Double, _ y: Double) {
+    use(Int.random(in: a..<b))
+    use(Int.random(in: a...b))
+    use(Double.random(in: x..<y))
+    use(Double.random(in: x...y))
+    use(Bool.random())
+}

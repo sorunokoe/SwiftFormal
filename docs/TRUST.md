@@ -162,6 +162,11 @@ literal's handle is a hash of its bytes; a collision between two texts in one ru
   `Range` or `ClosedRange` parameter has `lowerBound <= upperBound`. `Range(uncheckedBounds:)` only asserts it, so in a
   `-O` caller an inverted range can reach a proof that relies on it (for example that `upperBound - lowerBound` of a
   `ClosedRange<UInt8>` cannot wrap).
+- **`random(in:)` and `Bool.random()`** (`SILRandom.swift`) with the system generator: the result is any value of the
+  range (a floating-point draw may equal the upper bound of a closed range), or any `Bool`. It traps exactly when the
+  range is empty, or, for `Double`, `Float`, `Float16` and `CGFloat`, when `upperBound - lowerBound` is not finite.
+  Trusted: the library's checks are these `_precondition`s. A claim that fails only for some draws is `undecided`.
+  `random(in:using:)` with your own generator is not read.
 - **`for-in` iterators** (`SILIterators.swift`) of `Range` and `ClosedRange` over standard integers, of `Array` (also
   `enumerated()` and `indices`), and `stride(from:to:by:)`/`stride(from:through:by:)` over `Int` are written from the
   6.4 source (stored properties in declaration order, `next()`). Trusted: this is what the library runs.

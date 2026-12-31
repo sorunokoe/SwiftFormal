@@ -35,6 +35,20 @@
    "kind": "body",
    "name": "Set()"
   },
+  "$sSBss17FixedWidthInteger14RawSignificandRpzrlE6random2inxSNyxG_tFZ": {
+   "body": "sha256:0722870f1590e62518b3f396bfa063c86f7e510f0b753fa33848dfad6c52888e",
+   "closure": "sha256:5cad6a201384547356c27f54da473baf78a2ea3dfa2f4e8adc0a7cf5bfd94491",
+   "closureSize": 7,
+   "kind": "body",
+   "name": "random(in:)"
+  },
+  "$sSBss17FixedWidthInteger14RawSignificandRpzrlE6random2inxSnyxG_tFZ": {
+   "body": "sha256:2c3cb0c6c8cc90394b8606ab59f8d36767aa103df36619c78769a2c12249ac91",
+   "closure": "sha256:944519fb1f90388adf2c8ae240a04c253013cc1ca69cfde302e78966b72c1988",
+   "closureSize": 6,
+   "kind": "body",
+   "name": "random(in:)"
+  },
   "$sSD11removeValue6forKeyq_Sgx_tF": {
    "body": "sha256:c893405ddf4776cc5ec928511da87c31f51b84aaa519d66c8a05bd2c8e3e1c03",
    "closure": "sha256:b02aa097b2961f370cc72899ddd7be24a264f2cde6b97da2b63cdebe99f7cc4e",
@@ -358,6 +372,13 @@
    "closureSize": 17,
    "kind": "body",
    "name": "Array.subscript"
+  },
+  "$sSb6randomSbyFZ": {
+   "body": "sha256:f7b8c004a82348ff392b70c76ad40b4c9bbe7b53ac1ea8a825e0e3446b56110a",
+   "closure": "sha256:18a71b24c56c3ad820df335ea6a5992c028474bc21ade71c0c4fae3b3cf68233",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "Bool.random()"
   },
   "$sSd10bitPatternSds6UInt64V_tcfC": {
    "body": "sha256:be4a4f532ddef9447fb02e5aab5f82a5b1faf5d565a3f2b051696c6963563916",
@@ -695,6 +716,20 @@
    "closureSize": 1,
    "kind": "body",
    "name": "StrideToIterator.next()"
+  },
+  "$ss17FixedWidthIntegerPsE6random2inxSNyxG_tFZ": {
+   "body": "sha256:818f25eb4bc0b0e7d6baadf8c628854d9f1ba28a7625708c1a706f72b7441d9d",
+   "closure": "sha256:639c1e6c4594f4781dbe69233493e63abe449f0d9a923467d4b63b4184ceb63d",
+   "closureSize": 6,
+   "kind": "body",
+   "name": "random(in:)"
+  },
+  "$ss17FixedWidthIntegerPsE6random2inxSnyxG_tFZ": {
+   "body": "sha256:53c3e01f63efb2ad86dd85d6c8ad34e8c40198421157e1250faf847fcd7178d5",
+   "closure": "sha256:0f39123d4a4f45968979185f887dd81804237647dc6bc99f022622e2b445c8fe",
+   "closureSize": 7,
+   "kind": "body",
+   "name": "random(in:)"
   },
   "$ss18EnumeratedSequenceV12makeIteratorAB0D0Vyx_GyF": {
    "body": "sha256:76ae1d08d96a54f3d37044c4a1759c12ff118e562a15552e02b4f3c2f6b666cf",
