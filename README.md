@@ -186,6 +186,20 @@ For mappers and rules (an enum in, text out), list what each case must give
 
 More: the [Walk guide](docs/guides/walk.md).
 
+## Check the laws of your types
+
+The compiler checks that a type has `==`, `<` or `Codable`, not that they behave. One line checks their laws on the
+values you list ([`Examples/Walk`](Examples/Walk)):
+
+```swift
+@Test func deliveryDateKeepsTheLaws() {
+    let dates = Domain.product(Domain.int(1...3), Domain.int(1...3)).map { DeliveryDate(month: $0.0, day: $0.1) }
+    Prove(laws: .hashable, .comparable, .codable, over: dates)
+}
+```
+
+A broken law names itself and the values that break it ([laws](docs/guides/walk.md#the-laws-of-your-types-provelaws)).
+
 ## Find crashes in code with no promises
 
 ```sh

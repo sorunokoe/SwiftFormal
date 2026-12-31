@@ -39,6 +39,22 @@ extension Property where Output: Equatable {
     }
 }
 
+extension Property where Input == Output, Output: Equatable {
+    /// Applying the function to its own output changes nothing: `f(f(x)) == f(x)`, as for trimming or clamping.
+    public static func idempotent() -> Property {
+        .custom("idempotent") {
+            Observer(observe: { _, output, evaluate in
+                do {
+                    let again = try evaluate(output)
+                    return again == output ? nil : "gave \(show(output)), and that gives \(show(again))"
+                } catch {
+                    return "applying it to its own output threw \(error)"
+                }
+            })
+        }
+    }
+}
+
 extension Property where Input: Equatable, Output: Equatable {
     /// A golden table written as `input: output` rows. It is exhaustive: an input of the domain with no
     /// row is a failure, so adding an enum case forces a decision about its row.
