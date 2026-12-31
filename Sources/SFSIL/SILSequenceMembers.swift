@@ -41,8 +41,8 @@ package enum SequenceSummary: Sendable, Hashable {
             value = fresh(wrapped)
             approximations = [call.name]
         }
-        let masked = value.map { leaf in BV(bits: leaf.bits.map { c.and($0, -empty) }) }
-        return ComputedEffect(writtenBack: [BV(bits: [-empty])] + masked, approximations: approximations)
+        let masked = c.optionalLeaves(isSome: -empty, value)
+        return ComputedEffect(writtenBack: masked, approximations: approximations)
     }
 
     /// The element type of `Array<X>` or `Set<X>`, which must be a standard `Comparable` type.
@@ -80,10 +80,11 @@ package enum SequenceSummary: Sendable, Hashable {
 }
 
 extension StdlibSummary {
-    /// The dictionary and set calls, and the sequence members.
+    /// The dictionary and set calls, the sequence members and the views of arrays.
     static func addCollections(to table: inout [String: Entry]) {
         addHashedCollections(to: &table)
         addSequenceMembers(to: &table)
+        addSequenceViews(to: &table)
     }
 
     private static func addSequenceMembers(to table: inout [String: Entry]) {

@@ -127,13 +127,14 @@ replaced by its promise; `swiftformal check` does not.
 | `random(in:)`, `Bool.random()` | Any value of the range. Traps when it is empty or, for floating point, its width is not finite. |
 | Arrays | Count exact, `indices` is `0 ..< count`. Elements unknown, except an array literal your code builds, while unchanged. |
 | `min()`, `max()`, `sorted()` | On arrays and sets of standard types (not `Bool`). Nil exactly when empty; `sorted()` keeps the count. The value is known only for `min`/`max` of an integer array literal. |
+| `reversed()`, `Array(…)` | `reversed()` of an array, and `Array(…)` of an array, a set or a reversed array: the count is exact, elements unknown. |
 | Dictionaries, sets | Count exact; keys and values unknown. |
 | Strings | [Text](#text). |
 | `UUID`, `URL`, `Locale`, `Date`, `Decimal`, `Color`, … | [Foundation values](#foundation-values). |
 | `Double`, `Float`, `Float16`, `CGFloat` | [Exact IEEE 754](#floating-point). |
 | Generic functions of your modules | At the types they are called with. |
 | `#available`, `#unavailable` | Either answer: the code must be safe both ways. A trap on one side only is `undecided`. |
-| `for-in` | Over integer ranges, arrays, `enumerated()`, `indices`, `Int` strides ([Loops](#loops)). |
+| `for-in` | Over integer ranges, arrays, reversed arrays, `enumerated()`, `indices`, `Int` strides ([Loops](#loops)). |
 | Classes | [Simple ones](#classes); [Objective-C and Kotlin](#objective-c-and-kotlin-objects) as opaque references. |
 | `static let`, global `let` | The value its one-time initializer stores. `static var` is not read. |
 | Closures | A closure literal that cannot throw, passed to `Optional.map`/`flatMap` or to a helper of your module that calls it. |

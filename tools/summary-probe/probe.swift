@@ -189,3 +189,11 @@ public func sequences(_ a: [Int], _ s: [String]) {
     use(a.max())
     use(s.sorted())
 }
+
+/// `reversed()` and `Array(sequence)` (`SILSequenceViews.swift`).
+public func views(_ a: [Int], _ s: Set<Int>) {
+    use(a.reversed().count)
+    use(Array(a.reversed()))
+    use(Array(s))
+    for x in a.reversed() { use(x) }
+}

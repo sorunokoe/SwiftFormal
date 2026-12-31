@@ -84,17 +84,28 @@ extension TypeContext {
     /// `EnumeratedSequence<Array<X>>.Iterator` (`_base: Base.Iterator`, `_count: Int`) and `ClosedRange<B>.Index`
     /// (`case pastEnd`, `case inRange(Bound)`).
     private func iterationMemberType(_ t: String, depth: Int) throws(SILError) -> ValueType? {
-        if t.hasSuffix(">.Iterator"), let base = Iterated.argument(of: "EnumeratedSequence", in: String(t.dropLast(".Iterator".count))),
-            TypeContext.arrayElement(base) != nil
-        {
-            let iterator = try resolve("IndexingIterator<\(base)>", depth: depth + 1)
-            return .aggregate(name: t, fields: [.init(name: "_base", type: iterator), .init(name: "_count", type: .scalar(64))])
-        }
+        if t.hasSuffix(">.Iterator") { return try memberIteratorType(t, depth: depth) }
         guard t.hasSuffix(">.Index"), let b = Iterated.argument(of: "ClosedRange", in: String(t.dropLast(".Index".count))),
             Iterated.isInteger(b)
         else { return nil }
         let element = try resolve(b, depth: depth + 1)
         return .enumeration(name: t, cases: [.init(name: "pastEnd", payload: nil), .init(name: "inRange", payload: element)])
+    }
+
+    /// `EnumeratedSequence<Array<X>>.Iterator` (`_base: Base.Iterator`, `_count: Int`) and
+    /// `ReversedCollection<Array<X>>.Iterator` (`_base: Base`, `_position: Int`).
+    private func memberIteratorType(_ t: String, depth: Int) throws(SILError) -> ValueType? {
+        let sequence = String(t.dropLast(".Iterator".count))
+        let word = ValueType.scalar(64)
+        if let base = Iterated.argument(of: "EnumeratedSequence", in: sequence), TypeContext.arrayElement(base) != nil {
+            let iterator = try resolve("IndexingIterator<\(base)>", depth: depth + 1)
+            return .aggregate(name: t, fields: [.init(name: "_base", type: iterator), .init(name: "_count", type: word)])
+        }
+        guard let base = Iterated.argument(of: "ReversedCollection", in: sequence), TypeContext.arrayElement(base) != nil else {
+            return nil
+        }
+        let array = try resolve(base, depth: depth + 1)
+        return .aggregate(name: t, fields: [.init(name: "_base", type: array), .init(name: "_position", type: word)])
     }
 
     /// The stored properties of `name<argument>`, in declaration order; nil for another type or argument.
@@ -119,8 +130,8 @@ extension TypeContext {
             guard name.hasSuffix("Iterator") else { return list }
             list.append(("_current", try resolve("(index: Optional<Int>, value: \(argument))", depth: depth)))
             return name.hasPrefix("StrideThrough") ? list + [("_didReturnEnd", .scalar(1))] : list
-        case "EnumeratedSequence":
-            // `internal var _base: Base`.
+        case "EnumeratedSequence", "ReversedCollection":
+            // `internal var _base: Base`; `public let _base: Base`.
             return TypeContext.arrayElement(argument) == nil ? nil : [("_base", try resolve(argument, depth: depth))]
         default:
             return nil

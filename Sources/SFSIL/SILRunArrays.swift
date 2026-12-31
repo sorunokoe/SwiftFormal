@@ -118,6 +118,10 @@ extension FunctionRun {
             let read = try slotValue(name)
             (type, l) = (read.type, read.leaves)
         }
+        if case .aggregate(let typeName, _) = type, ViewOperation.isReversedArray(typeName), let count = l?.first {
+            // `isEmpty` and `first` of a reversed array: its elements come in another order than a literal's.
+            return encoder.plainCount(count)
+        }
         guard case .array = type, let count = l?.first else {
             throw SILError.invalid("\(name) is not an array in \(function.symbol)")
         }

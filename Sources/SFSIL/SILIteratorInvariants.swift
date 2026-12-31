@@ -59,6 +59,9 @@ struct IteratorWellFormedness {
         guard case .aggregate(let name, _) = type else { return nil }
         if name.hasPrefix("EnumeratedSequence<"), name.hasSuffix(">.Iterator") {
             kind = .enumerated
+        } else if name.hasPrefix("ReversedCollection<"), name.hasSuffix(">.Iterator") {
+            // Leaves `[count, position]`, like an array's iterator: `position` goes from `count` down to 0.
+            kind = .array
         } else if let argument = Iterated.argument(of: "IndexingIterator", in: name) {
             switch Iterated(argument) {
             case .range(let b): kind = .range(signed: StdlibSummary.integerKind(b) == .signed)

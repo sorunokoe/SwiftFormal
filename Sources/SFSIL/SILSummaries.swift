@@ -249,7 +249,12 @@ extension StdlibSummary.Entry {
     /// an array-only entry (`StdlibSummary.array`) called on something that is not an array.
     package func arrayOperation(for substitutions: [String]) throws -> StdlibSummary.ArrayOperation? {
         guard let arrayOperation else { return nil }
-        if !onCollection || substitutions.count == 1 && TypeContext.arrayElement(substitutions[0]) != nil { return arrayOperation }
+        // A `ReversedCollection` of an array is one count, so `isEmpty` and `first` read it like an array.
+        let readsAsArray =
+            substitutions.count == 1
+            && (TypeContext.arrayElement(substitutions[0]) != nil
+                || [.read(.isEmpty), .read(.first)].contains(arrayOperation) && ViewOperation.isReversedArray(substitutions[0]))
+        if !onCollection || readsAsArray { return arrayOperation }
         guard summary != .array else {
             throw SILError.unsupported("\(name) on <\(substitutions.joined(separator: ", "))>, which is not an array")
         }

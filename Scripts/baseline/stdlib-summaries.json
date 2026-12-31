@@ -140,6 +140,13 @@
    "kind": "body",
    "name": "BidirectionalCollection.last"
   },
+  "$sSKsE8reverseds18ReversedCollectionVyxGyF": {
+   "body": "sha256:507797b4eafe7974832e67f8a4fcb6223d2b9a75d6b146cdb29f27e114586b2c",
+   "closure": "sha256:b722a41d80690562ed7127befccfcde7d332c6775419464ca37de73b65d2ec5c",
+   "closureSize": 2,
+   "kind": "body",
+   "name": "reversed()"
+  },
   "$sSN7isEmptySbvg": {
    "body": "sha256:f938ab818219448c0d7cf288eafd1a0321bf5bf500ce2b78d9b8dcdafe4046ff",
    "closure": "sha256:8c8a8458f3f01498ab5b69fd020d624a0bc05c5c1eb2d9192382bca82d6a153b",
@@ -386,6 +393,13 @@
    "closureSize": 24,
    "kind": "body",
    "name": "Array.=="
+  },
+  "$sSaySayxGqd__c7ElementQyd__RszSTRd__lufC": {
+   "body": "sha256:3b5201f47f93615e23310ff0e2993aea1e7cea452b9140757c86b031e1da2267",
+   "closure": "sha256:3dc238ff25a929bfcfb279505ee45f0201caf7ad5846f2313b76b6da2b86fe8d",
+   "closureSize": 3,
+   "kind": "body",
+   "name": "Array.init(sequence)"
   },
   "$sSayxSicig": {
    "body": "sha256:c14e9474aaf5c09776d75823ce1339b80fbd44c8396df827b301d51883be32d3",
@@ -635,6 +649,13 @@
    "kind": "body",
    "name": "RandomAccessCollection.indices"
   },
+  "$sSlsE5countSivg": {
+   "body": "sha256:34d297a5576eb09e2be488c9c4c385b4e7e78c0ee8aeb93c632cc24f1465272f",
+   "closure": "sha256:8ebde29d68df8f12c2859e4b83751b83239a6181bb1bfdba1ed8de7b311343fc",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "Collection.count"
+  },
   "$sSlsE5first7ElementQzSgvg": {
    "body": "sha256:a334d6262470065fae81c8812edd203db6e75f484441335557fb46e109979630",
    "closure": "sha256:629c66f24cdbe536eeb0ce5da074a150acc8e78b0cad6335aa81be38f69e6760",
@@ -765,6 +786,20 @@
    "closureSize": 1,
    "kind": "body",
    "name": "EnumeratedSequence.Iterator.next()"
+  },
+  "$ss18ReversedCollectionV12makeIteratorAB0D0Vyx_GyF": {
+   "body": "sha256:31c874da17c356e665c90f24ffc73c4b5838976c5ba96f7a90f5cf8f6ce391cf",
+   "closure": "sha256:a0189f25f6d9610fa50314f521fd9f265d4fabed0f590804101f5ee24b60c227",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "ReversedCollection.makeIterator()"
+  },
+  "$ss18ReversedCollectionV8IteratorV4next7ElementQzSgyF": {
+   "body": "sha256:e04aa5c83f0b6c8ea17360d824bf3297f2cf651689a3fb2c970716a07c5e317f",
+   "closure": "sha256:88cd97a8c62ab9c496caa6eed9200283cf90d9792a65b21aea21344d0530a173",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "ReversedCollection.Iterator.next()"
   },
   "$ss19PartialRangeThroughVyAByxGxcfC": {
    "body": "sha256:19882113b2411a3a3b52a4599e71be0ff30ba0ce8024e49f0fb9f6cb36789bfa",

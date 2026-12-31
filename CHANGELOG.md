@@ -17,6 +17,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   exactly when the range is empty or (floating point) too wide. `random(in:using:)` is not read.
 - Scan reads `min()`, `max()` and `sorted()` on arrays and sets of standard types: nil exactly when empty, the count
   kept, a value only for an integer array literal.
+- Scan reads `reversed()` of an array (also in `for-in`) and `Array(…)` of an array, a set or a reversed array: exact
+  counts, unknown elements.
 
 ### Fixed
 
