@@ -135,7 +135,7 @@ replaced by its promise; `swiftformal check` does not.
 | Classes | [Simple ones](#classes); [Objective-C and Kotlin](#objective-c-and-kotlin-objects) as opaque references. |
 | `static let`, global `let` | The value its one-time initializer stores. `static var` is not read. |
 | Closures | A closure literal that cannot throw, passed to `Optional.map`/`flatMap` or to a helper of your module that calls it. |
-| `map`, `filter`, `compactMap`, `first(where:)`, `contains(where:)`, `allSatisfy`, `count(where:)` | With such a closure: exact when the count is known (a literal) or at most 64 by a `#requires`; otherwise solved for up to 8 elements and reported *bounded (n ≤ 8)*, never proved ([issue 20](../KNOWN-ISSUES.md#20-closures-over-arrays-unrolled-up-to-a-bound-by-design-for-now)). |
+| `map`, `filter`, `compactMap`, `first(where:)`, `contains(where:)`, `allSatisfy`, `count(where:)`, `reduce`, `reduce(into:)`, `forEach` | With such a closure, which may here change a captured `var`: exact when the count is known (a literal) or at most 64 by a `#requires`; otherwise solved for up to 8 elements and reported *bounded (n ≤ 8)*, never proved ([issue 20](../KNOWN-ISSUES.md#20-closures-over-arrays-unrolled-up-to-a-bound-by-design-for-now)). |
 | Types and calls of binary frameworks | [Read with assumptions](#types-from-binary-frameworks). |
 
 **Not read** (*unsupported*, with the reason, never guessed): calling other closures, opening protocols, other classes,

@@ -47,13 +47,15 @@ extension SILModule {
         let signature = try Self.closureSignature(type, symbol)
         let (map, parameterText, resultText) = (signature.substitution, signature.parameters, signature.results)
         let results = splitTopLevel(resultText).map { substitutingTypeParameters(map, in: $0) }
-        guard results.count == 2, let error = results.last,
+        // One result and the error, or only the error (`forEach`, `reduce(into:)`: the closure returns `()`).
+        guard results.count == 1 || results.count == 2, let error = results.last,
             error == "@error_indirect Never" || error == "@error any Error"
         else { throw SILError.unsupported("closure \(symbol) that can throw or returns \(resultText)") }
         // The error address follows the `@out` result's, when the closure has one.
         let errorAddress = error.hasPrefix("@error_indirect ") ? (results[0].hasPrefix("@out ") ? 1 : 0) : nil
+        let parameters = substitutingTypeParameters(map, in: parameterText)
         let concrete =
-            "\(header[..<colon.lowerBound]) : $@convention(thin) (\(substitutingTypeParameters(map, in: parameterText))) -> \(results[0]) {"
+            "\(header[..<colon.lowerBound]) : $@convention(thin) (\(parameters)) -> \(results.count == 2 ? results[0] : "()") {"
         var lines: [String] = []
         var entry = false
         for raw in body {
@@ -81,7 +83,9 @@ extension SILModule {
     }
 
     private static func closureSignature(_ type: String, _ symbol: String) throws(SILError) -> ClosureSignature {
-        if let match = type.wholeMatch(of: /@convention\(thin\) @substituted <([^>]*)> \((.*)\) -> \((.*)\) for <(.*)>/) {
+        if let match = type.wholeMatch(of: /@convention\(thin\) @substituted <([^>]*)> \((.*)\) -> \((.*)\) for <(.*)>/)
+            ?? type.wholeMatch(of: /@convention\(thin\) @substituted <([^>]*)> \((.*)\) -> (@error[^()]*) for <(.*)>/)
+        {
             let parameters = splitTopLevel(String(match.1))
             let arguments = splitTopLevel(String(match.4))
             guard parameters.count == arguments.count else { throw SILError.unsupported("closure \(symbol): its substitution") }
@@ -89,7 +93,9 @@ extension SILModule {
                 substitution: Dictionary(zip(parameters, arguments), uniquingKeysWith: { first, _ in first }),
                 parameters: String(match.2), results: String(match.3))
         }
-        if let match = type.wholeMatch(of: /@convention\(thin\) \((.*)\) -> \((.*)\)/) {
+        if let match = type.wholeMatch(of: /@convention\(thin\) \((.*)\) -> \((.*)\)/)
+            ?? type.wholeMatch(of: /@convention\(thin\) \((.*)\) -> (@error[^()]*)/)
+        {
             return ClosureSignature(parameters: String(match.1), results: String(match.2))
         }
         throw SILError.unsupported("closure \(symbol) of an unexpected type: \(type)")
@@ -117,11 +123,18 @@ extension ValueType {
     }
 }
 
+/// True when `line` names the block `id` itself, not a longer number (`bb2` is not in `br bb20`).
+func names(_ line: String, block id: String) -> Bool {
+    line.ranges(of: id).contains { range in
+        range.upperBound == line.endIndex || !line[range.upperBound].isNumber
+    }
+}
+
 /// True when block `id` is only the error successor of `try_apply`s whose error type is `Never`
 /// (`… <A, Never, B>(…) : … @error_indirect …, normal bbN, error id`): it is never reached, and is read as a trap.
 func receivesNeverError(_ id: String, _ lines: [String]) -> Bool {
     let calls = lines.filter { $0.hasPrefix("try_apply ") && $0.hasSuffix(", error \(id)") }
-    let branches = lines.filter { $0.contains(id) && !$0.hasPrefix("try_apply ") }
+    let branches = lines.filter { names($0, block: id) && !$0.hasPrefix("try_apply ") }
     return !calls.isEmpty && branches.isEmpty
         && calls.allSatisfy { line in
             guard line.contains("@error_indirect "), let open = line.firstIndex(of: "<"),

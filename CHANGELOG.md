@@ -9,11 +9,19 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 - Apple Swift 6.4.4 (Xcode 27.3) is a pinned compiler ([compilers](docs/guides/compilers.md)).
 - Scan reads `#available` and `#unavailable`. The answer depends on the machine, so both branches are checked. Code with
   them was `unsupported` before.
+- Scan reads `reduce`, `reduce(into:)` and `forEach` on arrays with a closure literal, by the rules of `map` and
+  `filter` ([issue 20](docs/KNOWN-ISSUES.md#20-closures-over-arrays-unrolled-up-to-a-bound-by-design-for-now)). Their
+  closures, and the closures of the other array calls, may capture and change a local `var`.
+- Scan reads `try!`: it traps exactly when the callee throws.
 
 ### Fixed
 
 - `Date`'s `<=` and `>=` are read as the IEEE comparisons `Date` declares (SDK 27.3 back-deploys them). Through
   `T: Comparable`, a NaN date may now answer either way: the OS's own conformance says `true` before macOS 27.2.
+- A throwing or `rethrows` call Scan does not read is named in the `unsupported` reason, not reported as "unreachable
+  without a known failure call".
+- In a function with many blocks, a closure call's error path could be refused because another block's name starts with
+  its name (`bb2`, `bb20`).
 
 ## [0.2.0] - 2026-12-17
 

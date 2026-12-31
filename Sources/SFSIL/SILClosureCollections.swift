@@ -5,9 +5,10 @@ import SFSemantics
 
 // Reading guide
 // The closure-taking calls of `Array` (mapper verification, phase 4): `map`, `filter`, `compactMap`, `first(where:)`,
-// `contains(where:)`, `allSatisfy` and `count(where:)`, with a closure literal (`SILClosureCalls.swift`). All are
-// generic standard-library code logic does not read, so each is read here as what it does: the closure runs on each
-// element in order, inlined with its traps, the searches stopping at the first hit.
+// `contains(where:)`, `allSatisfy`, `count(where:)`, `reduce`, `reduce(into:)` and `forEach`, with a closure literal
+// (`SILClosureCalls.swift`; its captured variables, `SILClosureCaptures.swift`). All are generic standard-library code
+// logic does not read, so each is read here as what it does: the closure runs on each element in order, inlined with
+// its traps, the searches stopping at the first hit, `reduce` carrying its value from one element to the next.
 //
 // How many elements. Arrays are modelled by their count; the elements of a literal are known
 // (`SILArrayLiterals.swift`), the others are fresh values (an approximation: a counterexample over them may not be
@@ -24,7 +25,8 @@ import SFSemantics
 // The results of `filter` and `compactMap` have an exact count (the number of elements kept) and unknown elements.
 // The error block of these calls is never reached: their closure cannot throw (`closureText`), and the parser reads
 // it as a trap (`receivesCollectionError`).
-// Tests: Tests/SFSILTests/SILClosureCollectionTests.swift, Tests/SFVerifyKitTests/ClosureCollectionScanTests.swift.
+// Tests: Tests/SFSILTests/SILClosureCollectionTests.swift, Tests/SFSILTests/SILClosureReductionTests.swift,
+// Tests/SFVerifyKitTests/ClosureCollectionScanTests.swift.
 
 /// The closure-taking `Array` calls read with a closure literal.
 enum CollectionOperation: String, Sendable {
@@ -33,6 +35,8 @@ enum CollectionOperation: String, Sendable {
     case contains = "contains(where:)"
     case allSatisfy
     case count = "count(where:)"
+    case reduce, forEach
+    case reduceInto = "reduce(into:)"
 
     static let symbols: [String: Self] = [
         "$sSlsE3mapySayqd__Gqd__7ElementQzqd_0_YKXEqd_0_YKs5ErrorRd_0_r0_lF": .map,
@@ -42,6 +46,9 @@ enum CollectionOperation: String, Sendable {
         "$sSTsE8contains5whereS2b7ElementQzKXE_tKF": .contains,
         "$sSTsE10allSatisfyyS2b7ElementQzKXEKF": .allSatisfy,
         "$sSTsE5count5whereSiSb7ElementQzqd__YKXE_tqd__YKs5ErrorRd__lF": .count,
+        "$sSTsE6reduceyqd__qd___qd__qd___7ElementQztKXEtKlF": .reduce,
+        "$sSTsE6reduce4into_qd__qd__n_yqd__z_7ElementQztKXEtKlF": .reduceInto,
+        "$sSTsE7forEachyyy7ElementQzKXEKF": .forEach,
     ]
 }
 
@@ -95,30 +102,54 @@ extension FunctionRun {
             throw SILError.unsupported(
                 "\(operation.rawValue) on \(substitution), whose values may run code of this module when destroyed")
         }
-        guard let closure = knownClosure(closureName) else {
+        guard let closure = try boundClosure(closureName) else {
             throw SILError.unsupported("\(operation.rawValue) with a closure that is not a literal of \(function.symbol)")
         }
         let n = try arrayCount(arrayName, .indirect)
-        let pass = try walk(operation, closure, n, element: try module.resolve(elementText), "\(operation.rawValue) over \(arrayType)")
-        let normal: [BV]
-        switch operation {
-        case .map:
-            if pass.known {
-                let count = encoder.literalCount(pass.results.count)
-                encoder.recordElements(pass.results, count: count)
-                normal = [count]
-            } else {
-                normal = [encoder.plainCount(n)]
-            }
-        case .filter, .compactMap, .count: normal = [pass.kept]
-        case .contains: normal = [BV(bits: [pass.hit])]
-        case .allSatisfy: normal = [BV(bits: [pass.all])]
-        case .first:
-            try writeFirst(request.arguments[0], pass)
-            normal = []
-        }
+        var pass = try startPass(operation, request, n)
+        let steps = try iterations(n, "\(operation.rawValue) over \(arrayType)")
+        try walk(operation, closure, (n, steps), element: try module.resolve(elementText), &pass)
+        let normal = try collectionResult(operation, request, n, pass)
         let takes = cfg.index[request.normal].map { function.blocks[$0].parameters.count } ?? 0
         try edge(to: request.normal, parameters: takes == 0 ? [] : [normal], when: live)
+    }
+
+    /// The state before the first element: `reduce` and `reduce(into:)` start from their second argument.
+    private func startPass(_ operation: CollectionOperation, _ request: TryApply, _ n: BV) throws -> CollectionPass {
+        var pass = CollectionPass(kept: c.constant(0, width: 64), hit: c.falseLit, all: c.trueLit)
+        pass.known = encoder.knownCount(n).map { $0 <= UInt64(SILEncoder.maxLiteralElements) } ?? false
+        if operation == .reduce || operation == .reduceInto {
+            guard request.arguments.count == 4 else {
+                throw SILError.invalid("\(operation.rawValue) of unexpected shape in \(function.symbol)")
+            }
+            pass.accumulator = try slotValue(request.arguments[1]).leaves
+        }
+        return pass
+    }
+
+    /// What the call returns directly; an `@out` result is written to its address.
+    private func collectionResult(
+        _ operation: CollectionOperation, _ request: TryApply, _ n: BV, _ pass: CollectionPass
+    ) throws -> [BV] {
+        switch operation {
+        case .map:
+            guard pass.known else { return [encoder.plainCount(n)] }
+            let count = encoder.literalCount(pass.results.count)
+            encoder.recordElements(pass.results, count: count)
+            return [count]
+        case .filter, .compactMap, .count: return [pass.kept]
+        case .contains: return [BV(bits: [pass.hit])]
+        case .allSatisfy: return [BV(bits: [pass.all])]
+        case .first: try writeFirst(request.arguments[0], pass)
+        case .reduce, .reduceInto:
+            let result = try slot(request.arguments[0])
+            guard pass.accumulator.map(\.width) == result.type.leafWidths else {
+                throw SILError.invalid("\(operation.rawValue): its result at \(function.symbol)")
+            }
+            for (i, leaf) in pass.accumulator.enumerated() { cells["\(result.id)#\(result.leaf + i)"] = leaf }
+        case .forEach: break
+        }
+        return []
     }
 
     /// What running a closure over an array's elements gave.
@@ -131,36 +162,49 @@ extension FunctionRun {
         var hit: Int32
         var all: Int32
         var first: [BV]?
+        /// `reduce`, `reduce(into:)`: the value carried from one element to the next.
+        var accumulator: [BV] = []
     }
 
-    /// Runs `closure` on each element of the array with count `n`, in order, stopping as `operation` does.
+    /// Runs `closure` on each element of the array with count `n`, in order, for `steps` elements, stopping as
+    /// `operation` does.
     private func walk(
-        _ operation: CollectionOperation, _ closure: KnownClosure, _ n: BV, element: ValueType, _ what: String
-    ) throws -> CollectionPass {
-        let steps = try iterations(n, what)
-        let elements = c.arrayLiterals[n.bits]?.elements
-        var pass = CollectionPass(kept: c.constant(0, width: 64), hit: c.falseLit, all: c.trueLit)
-        pass.known = encoder.knownCount(n).map { $0 <= UInt64(SILEncoder.maxLiteralElements) } ?? false
-        for i in 0..<steps {
-            let active = pass.known ? c.trueLit : c.ult(c.constant(UInt64(i), width: 64), n)
+        _ operation: CollectionOperation, _ closure: BoundClosure, _ length: (n: BV, steps: Int), element: ValueType,
+        _ pass: inout CollectionPass
+    ) throws {
+        let elements = c.arrayLiterals[length.n.bits]?.elements
+        let isReduce = operation == .reduce || operation == .reduceInto
+        for i in 0..<length.steps {
+            let active = pass.known ? c.trueLit : c.ult(c.constant(UInt64(i), width: 64), length.n)
             let stop = operation == .allSatisfy ? -pass.all : pass.hit
             let runs = c.and(active, -stop)
             let value = nthElement(elements, i, element)
-            let encoded = try callClosure(closure, value, at: nil, when: runs)
-            let produced = encoded.writtenBack.isEmpty ? encoded.results : encoded.writtenBack
-            switch operation {
-            case .map: pass.results.append(produced)
-            case .filter, .count, .compactMap:
-                let keeps = operation == .compactMap ? try isSome(produced) : try truth(produced)
-                pass.kept = c.add(pass.kept, BV(bits: [c.and(runs, keeps)] + Array(repeating: c.falseLit, count: 63))).sum
-            case .allSatisfy: pass.all = c.and(pass.all, c.or(-runs, try truth(produced)))
-            case .first, .contains:
-                let found = c.and(runs, try truth(produced))
-                pass.first = pass.first.map { zip(value, $0).map { c.select(found, $0, $1) } } ?? value
-                pass.hit = c.or(pass.hit, found)
-            }
+            let produced = try run(closure, isReduce ? pass.accumulator + value : value, when: runs)
+            try record(operation, produced, value, runs, &pass)
         }
-        return pass
+    }
+
+    /// Adds what the closure returned for one element, reached when `runs` holds.
+    private func record(
+        _ operation: CollectionOperation, _ produced: [BV], _ value: [BV], _ runs: Int32, _ pass: inout CollectionPass
+    ) throws {
+        switch operation {
+        case .map: pass.results.append(produced)
+        case .filter, .count, .compactMap:
+            let keeps = operation == .compactMap ? try isSome(produced) : try truth(produced)
+            pass.kept = c.add(pass.kept, BV(bits: [c.and(runs, keeps)] + Array(repeating: c.falseLit, count: 63))).sum
+        case .allSatisfy: pass.all = c.and(pass.all, c.or(-runs, try truth(produced)))
+        case .first, .contains:
+            let found = c.and(runs, try truth(produced))
+            pass.first = pass.first.map { zip(value, $0).map { c.select(found, $0, $1) } } ?? value
+            pass.hit = c.or(pass.hit, found)
+        case .reduce, .reduceInto:
+            guard produced.map(\.width) == pass.accumulator.map(\.width) else {
+                throw SILError.invalid("\(operation.rawValue): the closure's result in \(function.symbol)")
+            }
+            pass.accumulator = zip(produced, pass.accumulator).map { c.select(runs, $0, $1) }
+        case .forEach: break
+        }
     }
 
     /// The `@out` result of `first(where:)`: the first match, or `nil`.
@@ -224,7 +268,7 @@ func receivesUnthrownError(_ id: String, _ lines: [String]) -> Bool {
 
 private func receivesCollectionError(_ id: String, _ lines: [String]) -> Bool {
     let calls = lines.filter { $0.hasPrefix("try_apply ") && $0.hasSuffix(", error \(id)") }
-    let branches = lines.filter { $0.contains(id) && !$0.hasPrefix("try_apply ") }
+    let branches = lines.filter { names($0, block: id) && !$0.hasPrefix("try_apply ") }
     guard !calls.isEmpty, branches.isEmpty else { return false }
     var references: [String: String] = [:]
     for line in lines where line.contains(" = function_ref @") {

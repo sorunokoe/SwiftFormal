@@ -200,11 +200,14 @@ literal's handle is a hash of its bytes; a collision between two texts in one ru
 - **`Optional.map`/`flatMap`** with a closure literal of the calling function (`SILOptionalMap.swift`) run the inlined
   body when the optional holds a value, else give `nil`. Trusted: the library does exactly that (6.4 `Optional.swift`;
   generic, no body to pin), and a `@noescape` closure is never released, so it runs no deinit.
-- **`Array` closure calls** `map`, `filter`, `compactMap`, `first(where:)`, `contains(where:)`, `allSatisfy` and
-  `count(where:)` (`SILClosureCollections.swift`): trusted to call the closure once per element, in order, the
-  searches stopping at the first match (6.4 `Sequence.swift`, `Collection.swift`, `Array.swift`). An array of unknown
-  length is run on 8 elements at most, and such a proof is `undecided` (`bounded`), never `safe`
-  ([KNOWN-ISSUES](KNOWN-ISSUES.md) 20).
+- **`Array` closure calls** `map`, `filter`, `compactMap`, `first(where:)`, `contains(where:)`, `allSatisfy`,
+  `count(where:)`, `reduce`, `reduce(into:)` and `forEach` (`SILClosureCollections.swift`): trusted to call the closure
+  once per element, in order, the searches stopping at the first match (6.4 `Sequence.swift`, `Collection.swift`,
+  `Array.swift`; these symbols are not in the summary pin). A closure literal that captures a `var`
+  (`SILClosureCaptures.swift`) reads it and writes it back once per element reached; Swift's exclusivity rule is
+  trusted to keep anything else off the variable during the call. An array of unknown length is run on 8 elements at
+  most, and such a proof is `undecided` (`bounded`), never `safe` ([KNOWN-ISSUES](KNOWN-ISSUES.md) 20).
+- **`try!`** that gets an error calls `swift_unexpectedError`, trusted to never return: a trap.
 - **Existentials** (`any P`) follow the closure rule: destroying one destroys the value inside. Their content is never
   read, so printing one (`"\(tracker)"`) is refused.
 - **Generic calls** of your modules are read by replacing type parameters with the call's concrete types in the SIL
