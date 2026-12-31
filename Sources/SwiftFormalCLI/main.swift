@@ -112,6 +112,8 @@ let doctorUsage = """
                     SFGenKit, sfverify, sfgen, SwiftFormalGate, SwiftFormalScan) and what to use instead,
                     `// sf:verify` comments and hand-written contracts under the removed gate plugin (no longer
                     read), and gate stamps copied into a resource bundle
+      swift-syntax  a Package.resolved that pins a swift-syntax version SwiftFormal cannot build with
+      dependency …  a target that imports SwiftFormal but does not list it in its dependencies
 
     EXIT CODES  0 every check passed · 1 a check needs attention · 2 usage error
     """

@@ -113,7 +113,11 @@ command:
 dependencies: [.package(url: "https://github.com/sorunokoe/SwiftFormal.git", from: "0.2.0")],
 targets: [
     .target(name: "Shop", dependencies: [.product(name: "SwiftFormal", package: "SwiftFormal")]),
-    .testTarget(name: "ShopTests", dependencies: ["Shop", .product(name: "SwiftFormalTesting", package: "SwiftFormal")]),
+    .testTarget(name: "ShopTests", dependencies: [
+        "Shop",
+        .product(name: "SwiftFormal", package: "SwiftFormal"),
+        .product(name: "SwiftFormalTesting", package: "SwiftFormal"),
+    ]),
 ]
 ```
 

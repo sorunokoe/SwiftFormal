@@ -8,6 +8,22 @@ package struct PackageManifest: Decodable, Sendable {
         var path: String?
         var sources: [String]?
         var exclude: [String]?
+        var dependencies: [Dependency]?
+    }
+
+    /// `{"byName": ["X", null]}`, `{"product": ["X", "Package", null, null]}`, `{"target": ["X", null]}`: the name of the
+    /// module or product depended on.
+    struct Dependency: Decodable, Sendable {
+        var name: String
+
+        init(from decoder: any Decoder) throws {
+            let kinds = try decoder.container(keyedBy: DependencyKind.self)
+            guard let kind = kinds.allKeys.first else {
+                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "an empty dependency"))
+            }
+            var values = try kinds.nestedUnkeyedContainer(forKey: kind)
+            name = try values.decode(String.self)
+        }
     }
 
     package var targets: [Target]
@@ -25,7 +41,6 @@ package struct PackageManifest: Decodable, Sendable {
     static func decode(_ data: Data) throws -> Self {
         try JSONDecoder().decode(Self.self, from: data)
     }
-
     /// The targets of these `types` (by default the package's code: libraries and executables; no tests, macros or
     /// plugins) with at least one Swift file, sorted by name.
     package func sourceTargets(root: String, types: Set<String> = ["regular", "executable"]) -> [BuildCheck.Target] {
@@ -55,13 +70,31 @@ package struct PackageManifest: Decodable, Sendable {
         return (code + promised.filter { target in !code.contains { $0.name == target.name } }).sorted { $0.name < $1.name }
     }
 
-    /// The manifest's `path`, else SwiftPM's default layout (`Sources/<name>`, or `Sources` for a package's only target).
+    /// The manifest's `path`, else SwiftPM's default layout (`Sources/<name>`, `Tests/<name>`, or the parent folder for a
+    /// package's only target of its kind).
     private func directory(of target: Target, root: String, alone: Bool) -> String? {
         let root = URL(fileURLWithPath: root).standardizedFileURL.path
         if let path = target.path { return URL(fileURLWithPath: root + "/" + path).standardizedFileURL.path }
-        let folders = ["Sources", "Source", "src", "srcs"].map { root + "/" + $0 }
+        let sources = ["Sources", "Source", "src", "srcs"]
+        let parents =
+            switch target.type {
+            case "test": ["Tests"] + sources
+            case "plugin": ["Plugins"]
+            default: sources  // open set: SwiftPM's target types
+            }
+        let folders = parents.map { root + "/" + $0 }
         let named = folders.map { $0 + "/" + target.name }
         return (named + (alone ? folders : [])).first { FileManager.default.fileExists(atPath: $0) }
+    }
+
+    /// The targets whose sources import `module` (by `imports`) without listing it as a dependency, sorted by name.
+    func undeclaredImporters(of module: String, root: String, imports: (String) -> [String]) -> [String] {
+        targets.filter { target in
+            guard target.name != module, !(target.dependencies ?? []).contains(where: { $0.name == module }) else { return false }
+            let alone = targets.filter { $0.type == target.type }.count == 1
+            guard let directory = directory(of: target, root: root, alone: alone) else { return false }
+            return Self.swiftFiles(of: target, in: directory).contains { imports($0).contains(module) }
+        }.map(\.name).sorted()
     }
 
     private static func swiftFiles(of target: Target, in directory: String) -> [String] {
@@ -74,4 +107,12 @@ package struct PackageManifest: Decodable, Sendable {
                 && (target.sources.map { inside(file, $0) } ?? true) && !inside(file, target.exclude ?? [])
         }.map { directory + "/" + $0 }.sorted()
     }
+}
+
+/// The one key of a dependency in the manifest's JSON: `byName`, `product` or `target`.
+private struct DependencyKind: CodingKey {
+    var stringValue: String
+    var intValue: Int? { nil }
+    init(stringValue: String) { self.stringValue = stringValue }
+    init?(intValue _: Int) { nil }
 }

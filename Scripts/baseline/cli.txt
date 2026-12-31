@@ -264,12 +264,12 @@ swiftformal gen
   stderr 'swiftformal gen was removed: walk a function in a test with `Prove(it: …, over: …) { … }` (SwiftForm' sha=0ba91d3d4ea4
 swiftformal doctor --help
   exit 0
-  stdout 'swiftformal doctor — check the setup, and say how to fix what is wrong.' sha=2aa70e977068
+  stdout 'swiftformal doctor — check the setup, and say how to fix what is wrong.' sha=5cf17fb60b3a
   stderr '' sha=e3b0c44298fc
 swiftformal doctor --bogus
   exit 2
   stdout '' sha=e3b0c44298fc
-  stderr 'unknown option --bogus' sha=81de651419c8
+  stderr 'unknown option --bogus' sha=86012b372ec7
 swiftformal doctor --package
   exit 2
   stdout '' sha=e3b0c44298fc

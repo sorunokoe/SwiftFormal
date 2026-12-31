@@ -175,6 +175,17 @@ swiftformal: gate: --workspace: 2 packages: 1 with no errors, 0 failed, 1 not ch
   `<package>/.build/swiftformal/proofs`.
 - `--force` checks every target. `--no-proof-cache` also proves everything again.
 
+### Setup problems: `swiftformal doctor`
+
+`swiftformal doctor` (with `--package <dir>`, or in the package folder) checks the setup the gate needs and says how to
+fix each problem. It exits 1 when a check needs attention. About the package, it also names:
+
+- **swift-syntax.** A `Package.resolved` that pins a version outside the range SwiftFormal accepts (600 up to 700).
+  A branch, revision or prerelease pin is a warning.
+- **Dependencies.** A target whose sources `import SwiftFormal` while its `dependencies` do not list the product. It
+  builds only while another dependency brings SwiftFormal in. If `Package.swift` cannot be read, this is reported as
+  not checked.
+
 ## Limits
 
 - A call into another module has no body to read. If that module is a local target the build compiled, it is

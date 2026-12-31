@@ -6,6 +6,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- `swiftformal doctor` names a Package.resolved that pins a swift-syntax version SwiftFormal cannot build with, and
+  targets that `import SwiftFormal` but get it only through another dependency.
 - `swiftformal check --gate --workspace <dir>` gates every SwiftPM package under a folder and sums up. Exit code 3
   means no error, but a package could not be built or read ([gate](docs/guides/gate.md#several-packages---workspace)).
 - `swiftformal check --gate --no-new-traps` checks every function without a promise, too, and fails on a function
