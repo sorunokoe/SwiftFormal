@@ -19,6 +19,9 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   kept, a value only for an integer array literal.
 - Scan reads `reversed()` of an array (also in `for-in`) and `Array(…)` of an array, a set or a reversed array: exact
   counts, unknown elements.
+- Scan reads `dropFirst`, `dropLast`, `prefix` and `suffix` of arrays and slices, and `ArraySlice`'s `count`,
+  `startIndex`, `endIndex`, subscript and `for-in`: exact counts and indices (a slice keeps the base's indices),
+  unknown elements.
 
 ### Fixed
 

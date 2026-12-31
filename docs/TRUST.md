@@ -172,9 +172,14 @@ literal's handle is a hash of its bytes; a collision between two texts in one ru
   `min()`/`max()` are nil exactly when empty; their value is computed only for an integer array literal, and is any
   value otherwise. `sorted()` keeps the count; its elements are unknown. Other element types are not read.
 - **`reversed()` and `Array(…)`** (`SILSequenceViews.swift`): `reversed()` of an `Array`, its `count`, `isEmpty`,
-  `first` and `for-in`, and `Array(…)` of an array, a set or a reversed array. Counts are exact and elements unknown,
-  so an array literal's values are never read in the reversed order. Trusted: none of these traps except the array
-  iterator's index check.
+  `first` and `for-in`, and `Array(…)` of an array, a set, a reversed array or a slice. Counts are exact and elements
+  unknown, so an array literal's values are never read in the reversed order. Trusted: none of these traps except the
+  array iterator's index check.
+- **`dropFirst`, `dropLast`, `prefix`, `suffix` and `ArraySlice`** (`SILSlices.swift`) of an `Array` or `ArraySlice`:
+  the slice keeps the base's indices, so `startIndex`, `endIndex`, `count`, `isEmpty` and the traps are exact (a
+  negative argument; a subscript outside `startIndex ..< endIndex`, the library's `_checkSubscript`). Elements are any
+  value, also under an array literal. `==`, hashing, mutation and range subscripts of slices are not read. Trusted:
+  a slice parameter ends below 2^48, as an array's count does.
 - **`for-in` iterators** (`SILIterators.swift`) of `Range` and `ClosedRange` over standard integers, of `Array` (also
   `enumerated()` and `indices`), and `stride(from:to:by:)`/`stride(from:through:by:)` over `Int` are written from the
   6.4 source (stored properties in declaration order, `next()`). Trusted: this is what the library runs.

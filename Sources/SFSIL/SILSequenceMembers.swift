@@ -80,11 +80,12 @@ package enum SequenceSummary: Sendable, Hashable {
 }
 
 extension StdlibSummary {
-    /// The dictionary and set calls, the sequence members and the views of arrays.
+    /// The dictionary and set calls, the sequence members and the views and slices of arrays.
     static func addCollections(to table: inout [String: Entry]) {
         addHashedCollections(to: &table)
         addSequenceMembers(to: &table)
         addSequenceViews(to: &table)
+        addSlices(to: &table)
     }
 
     private static func addSequenceMembers(to table: inout [String: Entry]) {

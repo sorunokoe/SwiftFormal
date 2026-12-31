@@ -197,3 +197,22 @@ public func views(_ a: [Int], _ s: Set<Int>) {
     use(Array(s))
     for x in a.reversed() { use(x) }
 }
+
+/// `dropFirst`, `dropLast`, `prefix`, `suffix` and `ArraySlice` (`SILSlices.swift`).
+public func slices(_ a: [Int], _ k: Int) {
+    var s = a.dropFirst()
+    s = s.dropLast()
+    use(s.dropFirst(k))
+    use(a.dropLast(k))
+    use(a.prefix(k))
+    use(a.suffix(k))
+    use(s.count)
+    use(s.startIndex)
+    use(s.endIndex)
+    use(s[k])
+    use(s.isEmpty)
+    use(s.first)
+    use(s.last)
+    use(Array(s))
+    for x in s { use(x) }
+}

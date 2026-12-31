@@ -140,6 +140,20 @@
    "kind": "body",
    "name": "BidirectionalCollection.last"
   },
+  "$sSKsE6suffixy11SubSequenceQzSiF": {
+   "body": "sha256:57b9fe01f4eb089ab908bac48630359f2884989758bb45939eea97ab6442220a",
+   "closure": "sha256:4c93ddb82fe511deee96380be174f4793876da32d03737cbd7e42b1e0389d903",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "suffix(_:)"
+  },
+  "$sSKsE8dropLasty11SubSequenceQzSiF": {
+   "body": "sha256:4c9ea91fdabb5b700cdb21ca8536c5ba6fc9bbae46cd53ff7ca3477aa99ffc32",
+   "closure": "sha256:20c19625f337e85ffc426d27e0fbcd814e0e1a6b37d11a48e34329ef13379f9e",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "dropLast(_:)"
+  },
   "$sSKsE8reverseds18ReversedCollectionVyxGyF": {
    "body": "sha256:507797b4eafe7974832e67f8a4fcb6223d2b9a75d6b146cdb29f27e114586b2c",
    "closure": "sha256:b722a41d80690562ed7127befccfcde7d332c6775419464ca37de73b65d2ec5c",
@@ -663,12 +677,47 @@
    "kind": "body",
    "name": "Collection.first"
   },
+  "$sSlsE6prefixy11SubSequenceQzSiF": {
+   "body": "sha256:66616d8db95d82ae7cdccabfba59e8f5d112bc4c413f71175522e924ba4beb25",
+   "closure": "sha256:dfbbca9632c98ebded08b7b262bebd3ca0cf942bd22736b16e747cb193048221",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "prefix(_:)"
+  },
   "$sSlsE7isEmptySbvg": {
    "body": "sha256:b0e6eca938dce638f7c77abbd5d90e2510dd5bbfa1f0249aa8e8079ca74ee4ff",
    "closure": "sha256:2260c934783e9b22c06ab38d64a52cf22c7a6b1ab647a2da638b13053c785904",
    "closureSize": 1,
    "kind": "body",
    "name": "Collection.isEmpty"
+  },
+  "$sSlsE8dropLasty11SubSequenceQzSiF": {
+   "body": "sha256:faa804ece94a12d71ce911eb3abf5ff58f930747ae05168bd891bf9478212910",
+   "closure": "sha256:89dcef90536051f9b25dd87d19f7830acb788bfe0afecc456f23f4a4383d6073",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "dropLast(_:)"
+  },
+  "$sSlsE8dropLasty11SubSequenceQzSiFfA_": {
+   "body": "sha256:bc37967acdb3f2280149c0f94200b368ff2035118f9910bc44c979dc270b67e9",
+   "closure": "sha256:fab83b83b344984a8e3165095609b75bdd2f04fcbff08cbec8fd15a5fc8e8e8a",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "dropLast(_:) default argument"
+  },
+  "$sSlsE9dropFirsty11SubSequenceQzSiF": {
+   "body": "sha256:9cadf3c7f084a707c5ea865dbd4437fe7cec6bdb510b5b5ef185425d43f95ce3",
+   "closure": "sha256:70a4744945842d8303642e2304d13d7cc94e7841252aa2436a9547aeed90f46e",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "dropFirst(_:)"
+  },
+  "$sSlsE9dropFirsty11SubSequenceQzSiFfA_": {
+   "body": "sha256:bc5e7d9fcfc6fb6e2aa526ba176cec9f2457bec2f6914b0f76a8ee7093011c95",
+   "closure": "sha256:ff12eb63fc162ed6981985921569047efec29d2c59a7b76000e4cfc199dade20",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "dropFirst(_:) default argument"
   },
   "$sSlsSQ7ElementRpzrlE10firstIndex2of0C0QzSgAB_tF": {
    "body": "sha256:b7142d197ac70f371bd347d952c46b24af643ec3951dbeb06ebf9fd3606471d2",
@@ -716,6 +765,34 @@
    "declaration": "sha256:3b18fc9d40ad855e279f3e330accb5a921b6f5af19cb9e45e249512776525f5d",
    "kind": "declaration",
    "name": "BinaryInteger.description"
+  },
+  "$ss10ArraySliceV10startIndexSivg": {
+   "body": "sha256:560503600769fd7885ff1a64dc03838ea6c1075d68547f01585b8558d6203107",
+   "closure": "sha256:7fa28dd3db99a642e238d5ee5c1bc276bb3ba61c0397fb947960975c7448e686",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "ArraySlice.startIndex"
+  },
+  "$ss10ArraySliceV5countSivg": {
+   "body": "sha256:f8c73a1cc7b9712b36c7a9c8edd582b8635caa0ca001644d98fb84ab87b68616",
+   "closure": "sha256:4d56eb81f66ec9973f3ac14eb7616359acfb427d8268e3c9cb98693dc2e1cc6d",
+   "closureSize": 4,
+   "kind": "body",
+   "name": "ArraySlice.count"
+  },
+  "$ss10ArraySliceV8endIndexSivg": {
+   "body": "sha256:689942efd6e7486b8b571de202df8e57649aaacb94e40f0a2c3789b5bffc59d4",
+   "closure": "sha256:c99ed54d5f6f80d09d2137dba95a46f31e6e67a87f88e71d6e31510e698caa07",
+   "closureSize": 2,
+   "kind": "body",
+   "name": "ArraySlice.endIndex"
+  },
+  "$ss10ArraySliceVyxSicig": {
+   "body": "sha256:bf8808cfe45c4a2f0daef05dffdeb259455934761da747eeb2d5e2a9b4695d6a",
+   "closure": "sha256:544375e5812e828c8f3aae47c11fa9778a06f8122df92629afa3e3c552644be0",
+   "closureSize": 9,
+   "kind": "body",
+   "name": "ArraySlice.subscript"
   },
   "$ss10_hashValue3forSix_tSHRzlF": {
    "body": "sha256:133d0ca862f0cb217f002043251172a0bd81819331bbba182861568f47b546a6",

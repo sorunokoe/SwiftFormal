@@ -42,10 +42,13 @@ struct IteratorWellFormedness {
         case array
         /// `EnumeratedSequence<Array<X>>.Iterator`, leaves `[count, position, offset]`: as `array`, and `offset == position`.
         case enumerated
+        /// `IndexingIterator<ArraySlice<X>>`, leaves `[count, start, position]`: `count, start < 2^48` and `position` in
+        /// `start...start + count`.
+        case slice
 
         var leafCount: Int {
             switch self {
-            case .range, .enumerated: 3
+            case .range, .enumerated, .slice: 3
             case .closedRange: 4
             case .array: 2
             }
@@ -67,6 +70,7 @@ struct IteratorWellFormedness {
             case .range(let b): kind = .range(signed: StdlibSummary.integerKind(b) == .signed)
             case .closedRange(let b): kind = .closedRange(signed: StdlibSummary.integerKind(b) == .signed)
             case .array: kind = .array
+            case .slice: kind = .slice
             case .integer, nil: return nil
             }
         } else {
@@ -89,6 +93,12 @@ struct IteratorWellFormedness {
             let valid = c.and(c.ult(count, c.constant(1 << 48, width: 64)), -c.ult(count, position))
             guard case .enumerated = kind else { return valid }
             return c.and(valid, c.eq(leaves[2], position))
+        case .slice:
+            let (count, start, position) = (leaves[0], leaves[1], leaves[2])
+            let limit = c.constant(1 << 48, width: 64)
+            let bounded = c.and(c.ult(count, limit), c.ult(start, limit))
+            // `position - start <= count`, unsigned, which also says `position >= start`.
+            return c.and(bounded, -c.ult(count, c.sub(position, start).difference))
         }
     }
 }

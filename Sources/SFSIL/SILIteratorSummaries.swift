@@ -11,7 +11,7 @@ extension IteratorOperation {
     /// make `Range<Int>` mean its own type, whose conformance runs its own code: then nothing is summarized.
     static let standardNames = [
         "Array", "Range", "ClosedRange", "IndexingIterator", "StrideTo", "StrideToIterator", "StrideThrough",
-        "StrideThroughIterator", "EnumeratedSequence",
+        "StrideThroughIterator", "EnumeratedSequence", "ArraySlice",
     ]
 
     func encode(_ call: ComputedCall, in c: CNFBuilder, module: SILModule, fresh: @escaping (ValueType) -> [BV]) throws
@@ -28,6 +28,7 @@ extension IteratorOperation {
         switch iterated {
         case .range, .closedRange: done = try model.overRange(self, iterated)
         case .array: done = try model.overArray(self)
+        case .slice: done = try model.overSlice(self)
         case .integer(let type): done = type == "Int" ? try model.overInt(self) : false
         }
         guard done else { throw SILError.unsupported("\(call.name) on <\(call.substitutions[0])>") }
@@ -74,6 +75,18 @@ private struct IteratorModel {
         case .enumeratedNext: try enumeratedNext()
         case .indices: try indices()
         default: return false
+        }
+        return true
+    }
+
+    /// `makeIterator()` or `next()` of an `ArraySlice<X>`'s `IndexingIterator`; false for any other call over a slice.
+    mutating func overSlice(_ operation: IteratorOperation) throws -> Bool {
+        if operation == .makeIndexingIterator {
+            try makeIndexingIterator(.slice(element: ""))
+        } else if operation == .indexingNext {
+            try sliceNext()
+        } else {
+            return false
         }
         return true
     }
@@ -139,7 +152,7 @@ private struct IteratorModel {
     }
 
     /// `IndexingIterator(_elements: self)`: `_position = startIndex`, which is `lowerBound` for `Range`,
-    /// `.inRange(lowerBound)` for `ClosedRange` and `0` for `Array`. No checks.
+    /// `.inRange(lowerBound)` for `ClosedRange`, `0` for `Array` and the slice's start for `ArraySlice`. No checks.
     mutating func makeIndexingIterator(_ iterated: Iterated) throws {
         let type = try written(0)
         guard case .aggregate(_, let fields) = type, fields.count == 2 else { throw SILError.invalid("\(call.name): iterator type") }
@@ -148,6 +161,7 @@ private struct IteratorModel {
         switch iterated {
         case .range: position = [collection[0]]
         case .closedRange: position = [BV(bits: [c.trueLit]), collection[0]]
+        case .slice: position = [collection[1]]  // `[count, start]` (`SILSlices.swift`)
         default: position = [constant(0, 64)]
         }
         try write([collection + position])
@@ -195,6 +209,24 @@ private struct IteratorModel {
         let step = try arrayStep(state: try input(1, try written(1).leafWidths))
         let result = try optional(try written(0), isSome: step.more, payload: step.element)
         try write([result, [call.inputs[1][0], step.position]])
+    }
+
+    /// `IndexingIterator<ArraySlice<X>>.next()`: `nil` at `_position == endIndex`; otherwise the slice's subscript
+    /// (`startIndex <= index < endIndex`), an unknown element, and `_position += 1`.
+    mutating func sliceNext() throws {
+        let state = try input(1, try written(1).leafWidths)
+        guard state.count == 3 else { throw SILError.invalid("\(call.name): ArraySlice iterator state") }
+        let (count, start, position) = (state[0], state[1], state[2])
+        let more = -c.eq(position, c.add(start, count).sum)
+        // Indices stay below 2^48, so this is `start <= position < start + count`.
+        trap(c.and(more, -c.ult(c.sub(position, start).difference, count)), "Index out of range")
+        let next = successor(position, signed: true, when: more)
+        guard case .enumeration(_, let cases) = try written(0), let element = cases.last?.payload else {
+            throw SILError.invalid("\(call.name): result is not an Optional")
+        }
+        effect.approximations.insert("Array elements")
+        let result = try optional(try written(0), isSome: more, payload: fresh(element))
+        try write([result, [count, start, c.select(more, next, position)]])
     }
 
     /// What one `next()` of an array's iterator does: whether it gave an element, the new position, the element.

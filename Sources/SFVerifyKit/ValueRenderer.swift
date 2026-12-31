@@ -47,6 +47,11 @@ enum ValueRenderer {
         if name == "CGFloat", fields.map(\.type) == [.scalar(64)] {
             return "CGFloat(\(Verifier.floatLiteral(bits: values[values.startIndex], type: "Double")))"
         }
+        // An `ArraySlice` (`SILSlices.swift`): its elements and its start index.
+        if name.hasPrefix("ArraySlice<"), fields.count == 2, values.count == 2 {
+            let elements = render(fields[0].type, values.prefix(1))
+            return "a slice \(elements) starting at index \(values[values.startIndex + 1])"
+        }
         var parts: [String] = []
         var offset = values.startIndex
         // A scalar leaf does not say whether it is an `Int` or a `Double`: the struct's declaration does, when the

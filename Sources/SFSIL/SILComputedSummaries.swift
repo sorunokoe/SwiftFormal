@@ -20,6 +20,8 @@ package enum ComputedSummary: Sendable, Hashable {
     case sequence(SequenceSummary)
     /// `reversed()` and `Array(sequence)` (`SILSequenceViews.swift`).
     case view(ViewOperation)
+    /// `dropFirst`, `dropLast`, `prefix`, `suffix` and `ArraySlice` (`SILSlices.swift`).
+    case slice(SliceOperation)
     /// `random(in:)` and `Bool.random()` (`SILRandom.swift`).
     case random(RandomSummary)
 }
@@ -69,6 +71,8 @@ extension ComputedSummary {
         case .sequence(let summary):
             return try summary.encode(call, in: c, module: module, fresh: fresh)
         case .view(let operation):
+            return try operation.encode(call, in: c, module: module, fresh: fresh)
+        case .slice(let operation):
             return try operation.encode(call, in: c, module: module, fresh: fresh)
         case .integerWitness(let comparison):
             let (kind, signed, width) = (comparison.kind, comparison.signed, comparison.width)

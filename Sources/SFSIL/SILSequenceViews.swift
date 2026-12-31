@@ -19,11 +19,12 @@ package enum ViewOperation: Sendable, Hashable {
     case makeReversedIterator
     /// `ReversedCollection.Iterator.next()`: `nil` at `_position == 0`, else `_position -= 1` and `_base[_position]`.
     case reversedNext
-    /// `Array.init(_:)` of an `Array`, a `Set` or a `ReversedCollection` of an array: a copy with the same count.
+    /// `Array.init(_:)` of an `Array`, an `ArraySlice`, a `Set` or a `ReversedCollection` of an array: a copy with the
+    /// same count.
     case arrayInit
 
     /// A read module that declares one of these could make the call mean its own type: then nothing is summarized.
-    private static let standardNames = ["Array", "Set", "ReversedCollection"]
+    private static let standardNames = ["Array", "ArraySlice", "Set", "ReversedCollection"]
 
     static func isReversedArray(_ type: String) -> Bool {
         Iterated.argument(of: "ReversedCollection", in: type).flatMap(TypeContext.arrayElement) != nil
@@ -35,8 +36,10 @@ package enum ViewOperation: Sendable, Hashable {
             throw SILError.unsupported("\(call.name): a read module declares a type named \(name)")
         }
         let read = self == .arrayInit ? 0 : call.conventions.lastIndex { $0 == .indirect || $0 == .inout }
+        // A slice is `[count, start]`; everything else read here is a count (and, for the iterator, a position).
+        let isSlice = self == .arrayInit && SliceOperation.isArraySlice(call.substitutions.last ?? "")
         guard let read, call.inputs.indices.contains(read), call.inputs[read].allSatisfy({ $0.width == 64 }),
-            call.inputs[read].count == (self == .reversedNext ? 2 : 1)
+            call.inputs[read].count == (self == .reversedNext || isSlice ? 2 : 1)
         else { throw SILError.invalid("\(call.name): operands of unexpected shape") }
         let count = SILEncoder.plainCount(call.inputs[read][0], in: c)
         switch self {
@@ -57,7 +60,9 @@ package enum ViewOperation: Sendable, Hashable {
             switch self {
             case .reversed, .makeReversedIterator, .reversedNext: call.substitutions.count == 1 && array
             case .count: call.substitutions.count == 1 && reversed
-            case .arrayInit: call.substitutions.count == 2 && (array || reversed || HashedCollection.parse(subject)?.kind == .set)
+            case .arrayInit:
+                call.substitutions.count == 2
+                    && (array || reversed || SliceOperation.isArraySlice(subject) || HashedCollection.parse(subject)?.kind == .set)
             }
         guard readable else { throw SILError.unsupported("\(call.name) on <\(call.substitutions.joined(separator: ", "))>") }
     }
