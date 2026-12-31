@@ -86,7 +86,8 @@ edge in `Package.swift`.
 - **Build gate** (`swiftformal check --gate`, `Sources/SwiftFormalCLI/GateCommand.swift` with `BuildCheck` in
   `Sources/SFVerifyKit`): the same flow for the `@Verify` functions of each target, planned from a SwiftPM build or a
   build log (`--build-log`). Every result that is not proved becomes a compiler error or warning.
-  `Sources/SFVerifyKit/Gate.swift` is the same rule for the internal `sfverify --gate`.
+  With `--no-new-traps`, every function is verified and `TrapBaseline.swift` compares what may trap with the committed
+  baseline. `Sources/SFVerifyKit/Gate.swift` is the same rule for the internal `sfverify --gate`.
 - **`swiftformal check`** runs steps 1–6 per `--scan` target (`Check.scan` in `Sources/SFVerifyKit/CheckScans.swift`,
   scheduled by `ScanSchedule.swift`). Different packages run at the same time (`--jobs`). Targets of one package run in
   order: they share its `.build`, SwiftPM's lock and the saved build commands. Parallel targets share one compiler

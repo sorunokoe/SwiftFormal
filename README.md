@@ -199,7 +199,8 @@ them to scripts, and `--at File.swift:42` checks one function. More: the [Scan g
 ## Where it fits
 
 - **Xcode and CI:** `swiftformal check --gate` as a build step, also for an app target from its build log
-  (`--build-log`; [Gate guide](docs/guides/gate.md)).
+  (`--build-log`). `--no-new-traps` also fails it on a new function that may trap
+  ([Gate guide](docs/guides/gate.md)).
 - **VS Code and Neovim:** `swiftformal lsp` shows `✓ proved` or `✗ counterexample` above each function as you save ([Editor guide](docs/guides/editor.md)).
 - **AI agents:** copy [`skills/swiftformal`](skills/swiftformal/SKILL.md) into your agent's skills folder. The agent
   then checks its own code and fixes what is broken. To change SwiftFormal itself, read [AGENTS.md](AGENTS.md).

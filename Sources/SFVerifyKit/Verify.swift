@@ -112,6 +112,9 @@ package struct VerifyOptions: Sendable {
     /// After a `mayTrap`, how many other trap sites to look for (each one extra solve, only for exact encodings);
     /// 0 turns the search off.
     package var moreTraps = 4
+    /// Set to search every trap site, also behind calls logic only summarizes (a site is listed only when it fires
+    /// whatever they return), and to learn which functions had all of them listed (`--no-new-traps`).
+    package var trapSearch: TrapSiteSearch?
     /// A second encoder that checks each proved verdict (plan item V4); nil (the default) checks none.
     package var crossCheck: CrossCheck?
     /// Retry what the inlined run left undecided or too deep with the proved contracts of callees (plan item H4).
@@ -232,9 +235,12 @@ package enum Verifier {
     ) {
         report.status = report.hasContract ? .contractFails : .mayTrap
         report.counterexample = refuted.explain(values)
-        guard !report.hasContract, exact, options.moreTraps > 0 else { return }
-        let more = moreTraps(first: values, of: refuted, budget: options.conflictBudget, limit: options.moreTraps)
-        if !more.isEmpty { report.moreTraps = more }
+        let listing = options.trapSearch
+        guard !report.hasContract, exact || listing != nil, options.moreTraps > 0 else { return }
+        let more = moreTraps(
+            first: values, of: refuted, budget: options.conflictBudget, limit: options.moreTraps, listing: listing != nil)
+        if !more.found.isEmpty { report.moreTraps = more.found }
+        if more.complete { listing?.finished(refuted.info.symbol) }
     }
 
     /// `f_requires` takes exactly `f`'s parameters, `f_ensures` the parameters, the result (and `self`).

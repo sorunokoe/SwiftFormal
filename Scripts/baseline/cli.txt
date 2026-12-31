@@ -192,12 +192,12 @@ swiftformal check --jobs
   stderr '--jobs needs a value' sha=1b3d72e59b21
 swiftformal check --gate --help
   exit 0
-  stdout 'swiftformal check --gate — the build-time check: prove every promise with logic, before the tests ru' sha=5a98d8fd5f81
+  stdout 'swiftformal check --gate — the build-time check: prove every promise with logic, before the tests ru' sha=5411f88e7ec9
   stderr '' sha=e3b0c44298fc
 swiftformal check --gate --scan Examples/does-not-exist:X
   exit 2
   stdout '' sha=e3b0c44298fc
-  stderr '--scan does not apply with --gate (the gate proves @Verify promises and runs no walks)' sha=6e50f393c74e
+  stderr '--scan does not apply with --gate (the gate proves @Verify promises and runs no walks)' sha=87b4f40335e9
 swiftformal check --gate --build-log build.log
   exit 2
   stdout '' sha=e3b0c44298fc
@@ -222,6 +222,10 @@ SWIFT_EXEC=Scripts/fixtures/unpinned-swiftc swiftformal check --gate --package E
   exit 1
   stdout "swiftformal: error: [SwiftFormal] the compiler 'Apple Swift version 0.0 (unpinned test compiler)' (<" sha=0ea685a46df1
   stderr '' sha=e3b0c44298fc
+swiftformal check --gate --trap-baseline traps.json --package Examples/does-not-exist
+  exit 2
+  stdout '' sha=e3b0c44298fc
+  stderr '--trap-baseline and --update-trap-baseline need --no-new-traps' sha=3a049857d806
 swiftformal check --format sarif --json --scan Examples/does-not-exist:X
   exit 2
   stdout '' sha=e3b0c44298fc

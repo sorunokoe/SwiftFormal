@@ -6,6 +6,9 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- `swiftformal check --gate --no-new-traps` checks every function without a promise, too, and fails on a function
+  that may trap more than the committed baseline says. `--update-trap-baseline` writes the baseline,
+  `--trap-baseline <file>` names it ([gate](docs/guides/gate.md#no-new-traps---no-new-traps)).
 - Apple Swift 6.4.4 (Xcode 27.3) is a pinned compiler ([compilers](docs/guides/compilers.md)).
 - Scan reads `#available` and `#unavailable`. The answer depends on the machine, so both branches are checked. Code with
   them was `unsupported` before.

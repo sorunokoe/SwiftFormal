@@ -9,6 +9,7 @@ let gateUsage = """
                                [--no-proof-cache] [--no-opaque-calls]
       swiftformal check --gate --build-log <file> --target <name> [--package <dir>] [--scratch-path <dir>] [--strict]
                                [--no-opaque-calls]
+      swiftformal check --gate --no-new-traps [--trap-baseline <file>] [--update-trap-baseline] [the options above]
 
     WHAT IT CHECKS
       Functions and computed properties marked `@Verify` (a contract is `#requires` / `#ensures` in the body), in every
@@ -19,6 +20,9 @@ let gateUsage = """
       With --build-log, the target's compile command is read from the log of a build that already ran (an Xcode app
       target: `xcodebuild … | tee build.log`, or the folder of Xcode's activity logs); nothing is built, and every run
       checks again (no stamps).
+      With --no-new-traps, every function without a promise is checked too, in every library and executable target of
+      the manifest: one that may trap in more places than the trap baseline lists is an error. One that logic cannot
+      check (unsupported, undecided) is counted and reported; a new trap in it is not seen.
 
     OUTPUT  file:line:col diagnostics, which Xcode shows in the editor:
       error    a promise is broken, or the function may trap, for a concrete input (shown).
@@ -52,6 +56,10 @@ let gateUsage = """
       --force               Check even the targets unchanged since they last passed.
       --no-opaque-calls     Refuse every call with no body (binary modules, Objective-C methods, `==` of Objective-C
                             objects) instead of assuming it returns any value without trapping.
+      --no-new-traps        Also fail on a new trap in any function without a promise (see above). Fixed entries are
+                            reported.
+      --trap-baseline <file>  The trap baseline (default <package>/swiftformal-traps.json). Commit it.
+      --update-trap-baseline  Write the trap baseline from this run instead of failing on new traps.
       The other options of `swiftformal check` (--scan, --at, --json, …) do not apply with --gate.
 
     XCODE  Add a Run Script build phase (with "User Script Sandboxing" off for it):
@@ -74,136 +82,27 @@ func dropXcodeBuildSettings() {
     for name in environment.keys where !kept.contains(name) { unsetenv(name) }
 }
 
-private struct GateRequest {
-    var package = FileManager.default.currentDirectoryPath
-    var packageGiven = false
-    var targets: [String] = []
-    var strict = false
-    var budget = 300_000
-    var proofCache: String?
-    var noProofCache = false
-    var tests: [String] = []
-    var force = false
-    var opaqueCalls = true
-    var buildLog: String?
-    var scratchPath: String?
-    var cacheDirectory: String?
-
-    init(_ arguments: [String]) {
-        var args = arguments
-        func value(_ flag: String) -> String {
-            guard !args.isEmpty else { fail("\(flag) needs a value") }
-            return args.removeFirst()
-        }
-        while !args.isEmpty {
-            let a = args.removeFirst()
-            switch a {
-            case "-h", "--help":
-                print(gateUsage)
-                exit(0)
-            case "--gate": continue
-            case "--strict": strict = true
-            case "--force": force = true
-            case "--no-proof-cache": noProofCache = true
-            case "--no-opaque-calls": opaqueCalls = false
-            case _ where a.hasPrefix("-"): set(a, value(a))
-            default: fail("unexpected argument \(a)\n\n\(gateUsage)")
-            }
-        }
-        validate()
-        package = URL(fileURLWithPath: package).standardizedFileURL.path
-    }
-
-    /// Options that exclude or need each other.
-    private func validate() {
-        if noProofCache, proofCache != nil { fail("--proof-cache and --no-proof-cache exclude each other") }
-        if buildLog != nil, targets.count != 1 { fail("--build-log needs exactly one --target") }
-        if buildLog == nil, scratchPath != nil || cacheDirectory != nil { fail("--scratch-path and --cache-dir need --build-log") }
-    }
-
-    /// An option with a value; any other option of `check` is a usage error here, not silently ignored.
-    private mutating func set(_ flag: String, _ value: @autoclosure () -> String) {
-        let known = ["--package", "--target", "--budget", "--build-log", "--scratch-path", "--cache-dir", "--proof-cache", "--tests"]
-        guard known.contains(flag) else {
-            fail("\(flag) does not apply with --gate (the gate proves @Verify promises and runs no walks)\n\n\(gateUsage)")
-        }
-        let text = value()
-        switch flag {
-        case "--package": (package, packageGiven) = (text, true)
-        case "--target": targets.append(text)
-        case "--budget":
-            guard let n = Int(text), n > 0 else { fail("--budget needs a number") }
-            budget = n
-        case "--tests": tests.append(URL(fileURLWithPath: text).standardizedFileURL.path)
-        case "--build-log": buildLog = text
-        case "--scratch-path": scratchPath = text
-        case "--cache-dir": cacheDirectory = text
-        default: proofCache = text
-        }
-    }
-
-    /// The proof cache of this run: given, the package's own, or none with --no-proof-cache.
-    var cache: ScanProofCache? {
-        noProofCache ? nil : ScanProofCache(directory: proofCache ?? ScanProofCache.directory(package: package))
-    }
-
-    /// Where the stamps of passing targets are kept (`VerifyStampCheck`): next to the proof cache; none with
-    /// --no-proof-cache, and none with --build-log (a log is not a build whose inputs the stamp can hash).
-    var stamps: String? {
-        noProofCache || buildLog != nil
-            ? nil : URL(fileURLWithPath: proofCache ?? ScanProofCache.directory(package: package)).standardizedFileURL.path + "/verify-v1"
-    }
-
-    /// The flags that change what a check prints.
-    var settings: String {
-        "strict=\(strict) budget=\(budget)\(opaqueCalls ? "" : " no-opaque-calls")"
-            + (tests.isEmpty ? "" : " tests=\(BuildCheck.fingerprint(of: testFiles, salt: tests.joined(separator: ",")))")
-    }
-
-    /// The Swift files under the --tests folders.
-    var testFiles: [String] {
-        tests.flatMap { folder -> [String] in
-            let names = FileManager.default.enumerator(atPath: folder)?.compactMap { $0 as? String } ?? []
-            return names.filter { $0.hasSuffix(".swift") && !$0.contains(".build/") }.map { folder + "/" + $0 }
-        }.sorted()
-    }
-
-    /// The walks of the --tests sources, or `nil` without --tests.
-    var walks: [WalkCheck]? { tests.isEmpty ? nil : Check.findWalks(in: testFiles) }
-
-    /// The targets to check: the named ones, or every target under the package with a promise.
-    var found: [BuildCheck.Target] {
-        guard !targets.isEmpty else { return BuildCheck.targets(under: package) }
-        return targets.map { name in
-            BuildCheck.target(named: name, under: package) ?? BuildCheck.Target(name: name, directory: "", files: [])
-        }
-    }
-
-    /// The scratch path of --build-log: given, or `<package>/.build` when --package was given, or a folder given as
-    /// the log, or the log's own folder.
-    var logScratch: String {
-        if let scratchPath { return scratchPath }
-        if packageGiven { return package + "/.build" }
-        guard let buildLog else { return "." }
-        var isDirectory: ObjCBool = false
-        return FileManager.default.fileExists(atPath: buildLog, isDirectory: &isDirectory) && isDirectory.boolValue
-            ? buildLog : (buildLog as NSString).deletingLastPathComponent
-    }
-}
-
 /// `swiftformal check --gate` (was `swiftformal verify`).
 func runGate(_ arguments: [String]) -> Never {
-    let request = GateRequest(arguments)
+    var request = GateRequest(arguments)
     dropXcodeBuildSettings()
     if let buildLog = request.buildLog, let name = request.targets.first {
-        exit(gateFromLog(name, log: buildLog, request: request) ? 0 : 1)
+        request.openTraps()
+        let passed = gateFromLog(name, log: buildLog, request: request)
+        exit(request.finishTraps([name]) && passed ? 0 : 1)
     }
     guard FileManager.default.fileExists(atPath: request.package + "/Package.swift") else {
         fail("swiftformal: error: no Package.swift in \(request.package); pass --package <dir>, or --build-log for an app target")
     }
-    let found = request.found
+    request.openTraps()
+    let found: [BuildCheck.Target]
+    do { found = try request.found() } catch {
+        print("swiftformal: error: [SwiftFormal] \(error)")
+        exit(1)
+    }
     if found.isEmpty {
-        note("gate: nothing to check (no @Verify, sf:verify or _ensures under \(request.package))")
+        let what = request.noNewTraps ? "no target with code" : "no @Verify, sf:verify or _ensures"
+        note("gate: nothing to check (\(what) under \(request.package))")
         exit(0)
     }
     // Before anything is built; each target's own compiler is checked again once its build names it.
@@ -218,7 +117,7 @@ func runGate(_ arguments: [String]) -> Never {
     for target in found {
         failed = !gate(target.name, request: request, packageLog: &packageLog) || failed
     }
-    exit(failed ? 1 : 0)
+    exit(request.finishTraps(found.map(\.name)) && !failed ? 0 : 1)
 }
 
 /// Builds and checks one target of the package, prints its diagnostics, and returns whether it passed. A target
@@ -244,7 +143,8 @@ private func gate(_ name: String, request: GateRequest, packageLog: inout String
                 directory: $0, package: request.package, target: name, settings: request.settings, compile: compile,
                 toolchain: try? ScanToolchain.select(swiftc: compile.compiler))
         }
-        if !request.force, let saved = stamp?.unchanged(resolve: resolve) {
+        // Writing the trap baseline needs every target's functions: nothing is replayed then.
+        if !request.force, !request.updateTraps, let saved = stamp?.unchanged(resolve: resolve) {
             replay(saved, name: name)
             return true
         }
@@ -255,6 +155,7 @@ private func gate(_ name: String, request: GateRequest, packageLog: inout String
             run: { options in try SFVerify.run(stamp?.recording(compile) ?? compile, options, linking: stamp?.recording(resolve) ?? resolve)
             },
             passed: { result, report, notes, summary in
+                guard !request.updateTraps else { return }
                 stamp?.store(output: result.diagnostics, notes: notes, summary: summary, unlinked: report.unlinkedModules, resolve: resolve)
             })
     } catch {
@@ -305,22 +206,36 @@ private func check(
 ) -> Bool {
     let (name, files, read, started) = (target.name, target.files, target.read, target.started)
     let promises = BuildCheck.promises(in: files, read: read)
-    guard let names = BuildCheck.names(of: promises.promises, contractNames: Gate.contractNames(in: files, read: read)) else {
+    let names = BuildCheck.names(of: promises.promises, contractNames: Gate.contractNames(in: files, read: read))
+    guard names != nil || request.traps != nil else {
         for problem in promises.problems { print(problem.text) }  // only `// sf:verify` comments: errors, no compiler run
         note("gate: \(name): no promises")
         return !promises.problems.contains { $0.severity == .error }
     }
-    var options = VerifyOptions(conflictBudget: request.budget, only: names)
+    // With --no-new-traps every function is read, and every place each may trap is listed.
+    var options = VerifyOptions(conflictBudget: request.budget, only: request.traps == nil ? names ?? [] : [])
+    if request.traps != nil {
+        options.moreTraps = 32
+        options.trapSearch = TrapSiteSearch()
+    }
     options.proofCache = request.cache
     options.opaqueCalls = request.opaqueCalls
     let report: ScanReport
     do { report = try run(options) } catch { return couldNotBuild(name, error) }
-    let notes = (report.warnings ?? []).map { "gate: \(name): warning: \($0)" }
+    var notes = (report.warnings ?? []).map { "gate: \(name): warning: \($0)" }
     for line in notes { note(line) }
     var result = BuildCheck.evaluate(report, promises: promises.promises, strict: request.strict, walks: request.walks)
     result.findings = promises.problems + result.findings
+    var trapNotes: [String] = []
+    if let traps = request.traps, let search = options.trapSearch {
+        let compared = traps.compare(report, module: name, promises: promises.promises, search: search)
+        result.findings += compared.findings
+        trapNotes = compared.notes + ["gate: \(name): \(compared.summary)"]
+    }
     for line in result.diagnostics { print(line) }
     fflush(stdout)
+    for line in trapNotes { note(line) }
+    notes += trapNotes
     let assuming = result.provedAssuming > 0 ? " (\(result.provedAssuming) assuming calls with no body)" : ""
     let summary =
         "\(result.proved) of \(result.checked) promises proved by logic\(assuming), \(result.broken) broken, "

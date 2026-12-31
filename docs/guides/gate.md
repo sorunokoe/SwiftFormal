@@ -76,7 +76,7 @@ swiftformal check --gate --build-log build.log --target App
 
 - **Which functions:** functions and computed properties marked `@Verify` (also `mutating` methods, and a `get`
   marked `@Verify`). In every target of the package (`Sources/<Target>/`), or only the `--target` ones. Functions
-  without a promise are not reported.
+  without a promise are not reported, unless you add [`--no-new-traps`](#no-new-traps---no-new-traps).
 - **Not read:** a hand-written `f_requires` / `f_ensures` and a `// sf:verify` comment. Each is an **error** that says
   to write the promise in place with `@Verify`, `#requires` and `#ensures` (`@Verify` alone asks for a proof that
   the function cannot trap).
@@ -99,8 +99,41 @@ swiftformal check --gate --build-log build.log --target App
   them in a note, and the summary counts such proofs: `3 of 4 promises proved by logic (1 assuming calls with no
   body), …` ([types from binary frameworks](scan.md#types-from-binary-frameworks)). `--no-opaque-calls` refuses such
   calls instead: the function is unsupported, and the gate fails.
-- **Exit codes:** 0 no error; 1 an error, or a target that could not be built; 2 a usage error. A `check` option that
-  does not apply to the gate (`--scan`, `--at`, `--json`, …) is a usage error, not ignored.
+- **Exit codes:** 0 no error; 1 an error, a target that could not be built, or a trap baseline that cannot be read
+  or written; 2 a usage error. A `check` option that does not apply to the gate (`--scan`, `--at`, `--json`, …) is a
+  usage error, not ignored.
+
+### No new traps: `--no-new-traps`
+
+An app has functions that may trap today. This option lets you keep them, and fails the gate on a new one. It checks
+every function without a promise, in every target with code, and compares with a baseline file that you commit:
+
+```sh
+swiftformal check --gate --no-new-traps --update-trap-baseline   # writes <package>/swiftformal-traps.json
+swiftformal check --gate --no-new-traps                          # in CI and on build
+```
+
+```
+Shop.swift:12:46: error: [SwiftFormal] Shop.subscript.getter may trap, and the trap baseline does not list it: traps: Index out of range when i = 0, self = Shop(items: [0 elements of Int])
+swiftformal: gate: Shop: 9 functions without a promise may trap, 1 new, 0 fixed, 0 not checked
+```
+
+- The baseline lists each module, each function that may trap, and in how many places. It has no line numbers, so
+  moving code changes nothing. Functions with the same name (two private helpers) are counted together.
+- **New:** a function that is not listed, or that may trap in more places than listed, is an error at its
+  `file:line:col`.
+- **Fixed:** fewer places than listed is a note. Run `--update-trap-baseline` again and commit the file.
+- **`--update-trap-baseline`** records what may trap now; new traps are then notes, not errors. Promises are still
+  checked. It writes nothing when a target could not be checked.
+- **`--trap-baseline <file>`** names another file. It is read from the current folder. Without a file, every trap is
+  new. A file that cannot be read is an error.
+- **A count, not a proof:** a function that loses one trap and gains another one passes. A function that logic cannot
+  read (`unsupported`, `undecided`) is counted as "not checked": a new trap in it is not seen, and its entry is kept.
+  The gate also says when it could not search a function for every place it may trap (loops, results that logic does
+  not model). Closures and local functions count for the function that calls them or under their own name.
+- A function with a promise is not in the baseline: the gate checks it itself.
+- Changing the baseline file checks the target again, even when nothing else changed.
+- It reads and searches every function, so it takes longer than the plain gate. The first run takes longest.
 
 ### Speed: the same `.build`, a stamp and the proof cache
 
