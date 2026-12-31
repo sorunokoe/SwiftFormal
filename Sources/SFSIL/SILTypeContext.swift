@@ -140,7 +140,7 @@ struct TypeContext: Sendable {
         }
         if let instance = try binaryEnumOrInstance(t, depth: depth) { return instance }
         if let instance = try iterationType(t, depth: depth) { return instance }
-        if let instance = standardFloatEnum(t) ?? cgFloatType(t) ?? wideIntegerType(t) { return instance }
+        if let instance = standardFloatEnum(t) ?? cgFloatType(t) ?? wideIntegerType(t) ?? unicodeScalarType(t) { return instance }
         if let layout = try opaqueValueType(t) { return layout }
         if let package = packageType(t) { return try heldUnlessDeinitsRunCode(t, package) }
         if let kind = rejected[t] { throw SILError.unsupported("\(kind) \(t)\(SILError.supportedTypesNote)") }

@@ -124,6 +124,7 @@ replaced by its promise; `swiftformal check` does not.
 |---|---|
 | Integers, `Bool`, enums, `Optional`, structs, tuples | Also types nested in extensions. |
 | `Int128`, `UInt128` | Exact. Some calls (`clamping:`, `exactly:`, `min`/`max`) are not read. |
+| `Unicode.Scalar` | An input is always a scalar value. `.value`, comparisons, `isASCII` and the integer initializers are exact. |
 | Integer ranges | `Range`, `ClosedRange`, partial ranges; `contains`, `~=`, `case lo...hi:`, `isEmpty`. |
 | Arrays | Count exact, `indices` is `0 ..< count`. Elements unknown, except an array literal your code builds, while unchanged. |
 | Dictionaries, sets | Count exact; keys and values unknown. |

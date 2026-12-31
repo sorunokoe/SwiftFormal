@@ -177,3 +177,14 @@ public func wideConversions(_ x: Int64) {
     use(Int128(truncatingIfNeeded: x))
     use(UInt128(truncatingIfNeeded: x))
 }
+
+/// `Unicode.Scalar` calls (`SILUnicodeScalars.swift`).
+public func unicodeScalars(_ a: Unicode.Scalar, _ b: Unicode.Scalar, _ n: UInt32, _ i: Int, _ byte: UInt8) {
+    use(a.value)
+    use(a == b)
+    use(a < b)
+    use(a.isASCII)
+    use(Unicode.Scalar(byte))
+    use(Unicode.Scalar(n))
+    use(Unicode.Scalar(i))
+}

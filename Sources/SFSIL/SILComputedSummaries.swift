@@ -18,6 +18,8 @@ package enum ComputedSummary: Sendable, Hashable {
     case opaqueValue(OpaqueValues.Call)
     /// A conversion to `Int128` or `UInt128` (`SILWideIntegers.swift`).
     case wideConversion(WideConversion)
+    /// A call on a `Unicode.Scalar` (`SILUnicodeScalars.swift`).
+    case unicodeScalar(UnicodeScalarOperation)
 }
 
 /// The operands of a computed call, as the encoder reads them.
@@ -60,6 +62,8 @@ extension ComputedSummary {
             return try summary.encode(call, in: c)
         case .wideConversion(let conversion):
             return try conversion.encode(call, in: c, module: module)
+        case .unicodeScalar(let operation):
+            return try operation.encode(call, in: c)
         case .opaqueValue(let value):
             return try encodeOpaqueValue(value, call, in: c, fresh: fresh)
         case .integerWitness(let comparison):

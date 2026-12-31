@@ -47,6 +47,7 @@ enum ValueRenderer {
         if name == "CGFloat", fields.map(\.type) == [.scalar(64)] {
             return "CGFloat(\(Verifier.floatLiteral(bits: values[values.startIndex], type: "Double")))"
         }
+        if name == UnicodeScalarLayout.name { return UnicodeScalarLayout.literal(values[values.startIndex]) }
         if StandIns.current?.module?.declaration(of: name) == nil,
             let text = WideOperation.decimal(.aggregate(name: name, fields: fields), values)
         {

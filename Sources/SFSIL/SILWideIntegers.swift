@@ -323,6 +323,7 @@ extension StdlibSummary {
             t[symbol] = Entry(name: name, summary: .computed(summary), isGeneric: true)
         }
         addObjectIdentity(to: &t)
+        addUnicodeScalarSummaries(to: &t)
         add("$ss6Int128VyABxcSzRzlufC", "Int128.init(_:)", .wideConversion(.init(signed: true, truncating: false)))
         add("$ss7UInt128VyABxcSzRzlufC", "UInt128.init(_:)", .wideConversion(.init(signed: false, truncating: false)))
         add(

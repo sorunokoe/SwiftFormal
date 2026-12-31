@@ -865,6 +865,55 @@
    "kind": "body",
    "name": "UInt128.init(_:)"
   },
+  "$ss7UnicodeO6ScalarV1loiySbAD_ADtFZ": {
+   "body": "sha256:257ecf874ea180731fb752b6c5567626967b96eed986891ab15a614373ab53a8",
+   "closure": "sha256:c8067b2168ff6152821673e1f0c11dba00d79bdf2bdc9790bf1a147d544af56f",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "Unicode.Scalar < infix(_:_:)"
+  },
+  "$ss7UnicodeO6ScalarV2eeoiySbAD_ADtFZ": {
+   "body": "sha256:665f3d9d18fe9a55efdbd8dee91dc450d0b6ec328980e023069c7d18586be5f2",
+   "closure": "sha256:1fb525d96ed7a1eb735ceac4e707d4150e9d8e24b79ab84420ac1e02b834aab3",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "Unicode.Scalar == infix(_:_:)"
+  },
+  "$ss7UnicodeO6ScalarV5values6UInt32Vvg": {
+   "body": "sha256:33d18a7e55f8132adde5cb71ae7842c5118df4279287650be40ac3c9dafbca3f",
+   "closure": "sha256:65768a9d7eeee335ad95dc5376caf737efe14b87999cf885d2e1f875662cecef",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "Unicode.Scalar.value"
+  },
+  "$ss7UnicodeO6ScalarV7isASCIISbvg": {
+   "body": "sha256:8eef33246c816e585d88c5edeca13c2d9e70c90844e9aaea9101c8a2215604c4",
+   "closure": "sha256:ff4751d968de0b6cd85b354c6d627639cd62f542a47aef68a1e2638930c93a62",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "Unicode.Scalar.isASCII"
+  },
+  "$ss7UnicodeO6ScalarVyADSgSicfC": {
+   "body": "sha256:1f16ba6f232619e7bb1d8375f2716ef3ad10e824ffd780912c167aa5923c0c5a",
+   "closure": "sha256:833dd71716f2a40896127b95021a07f248d56cda87091dbee1fe42040d07427c",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "Unicode.Scalar.init(_:)"
+  },
+  "$ss7UnicodeO6ScalarVyADSgs6UInt32VcfC": {
+   "body": "sha256:036296c66a3f79182bc95905be58be51e493e2694be20f879d023e19eb3c4f6d",
+   "closure": "sha256:1450336693fac71926080a6199437ff8958dfdedd410bc2c1486eb5c7c8e3268",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "Unicode.Scalar.init(_:)"
+  },
+  "$ss7UnicodeO6ScalarVyADs5UInt8VcfC": {
+   "body": "sha256:122f15fa70211e51b708261433a4a8a7213a8f3a9f6fbb98433d3b7c8c0c629d",
+   "closure": "sha256:708a9e320f542018f19ace368b6887bdd4475509c8a550dbb278c910f821556c",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "Unicode.Scalar.init(_:)"
+  },
   "$ss8StrideToV12makeIterators0abD0VyxGyF": {
    "body": "sha256:45e2e138195c8497a64eddf45ba9c7b9d41946c614d4ee31f5ca1db38c15a7e4",
    "closure": "sha256:69f54528960496afdf32110f8625adebcbb6dc86e03f03ff3f642e5cfc2a2324",
