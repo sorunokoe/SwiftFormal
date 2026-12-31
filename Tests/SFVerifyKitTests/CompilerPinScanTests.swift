@@ -26,6 +26,15 @@ import Testing
         #expect(bad.warning()?.contains("not covered by docs/TRUST.md") == true)
     }
 
+    /// `swiftformal check --gate` checks the compiler it builds with before it builds or replays anything.
+    @Test func thePublicGateRefusesAnUnpinnedCompilerAndOneItCannotRun() throws {
+        let refusal = ScanToolchain.publicGateRefusal(swiftc: nil, pin: Self.impossiblePin)
+        #expect(refusal?.hasPrefix("swiftformal: error: [SwiftFormal] ") == true)
+        #expect(refusal?.contains("fails closed") == true)
+        #expect(ScanToolchain.publicGateRefusal(swiftc: "/does-not-exist/swiftc")?.contains("fails closed") == true)
+        if try ScanToolchain.resolve().isPinned() { #expect(ScanToolchain.publicGateRefusal(swiftc: nil) == nil) }
+    }
+
     @Test func theCompilerNextToABuildToolIsFoundAndARelativeToolIsIgnored() throws {
         let swiftc = try ScanToolchain.resolve().swiftc
         let directory = (swiftc as NSString).deletingLastPathComponent

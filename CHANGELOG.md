@@ -12,6 +12,9 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Fixed
 
+- `swiftformal check --gate` did not refuse an unpinned compiler, though [TRUST](docs/TRUST.md) said it fails closed:
+  it proved, stamped and replayed with any compiler. It now exits 1 with an error, before it builds or reads a stamp.
+  There is no override. It also reads the code with the compiler SwiftPM built it with.
 - `Date`'s `<=` and `>=` are read as the IEEE comparisons `Date` declares (SDK 27.3 back-deploys them). Through
   `T: Comparable`, a NaN date may now answer either way: the OS's own conformance says `true` before macOS 27.2.
 

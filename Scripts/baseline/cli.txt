@@ -218,6 +218,10 @@ swiftformal check --gate --no-opaque-calls --package Examples/does-not-exist
   exit 2
   stdout '' sha=e3b0c44298fc
   stderr 'swiftformal: error: no Package.swift in <ROOT>/Examples/does-not-exist; pass --package <dir>, or --b' sha=025bfd42c26f
+SWIFT_EXEC=Scripts/fixtures/unpinned-swiftc swiftformal check --gate --package Examples/GatedPackage --target Kernels
+  exit 1
+  stdout "swiftformal: error: [SwiftFormal] the compiler 'Apple Swift version 0.0 (unpinned test compiler)' (<" sha=0ea685a46df1
+  stderr '' sha=e3b0c44298fc
 swiftformal check --format sarif --json --scan Examples/does-not-exist:X
   exit 2
   stdout '' sha=e3b0c44298fc

@@ -93,6 +93,8 @@ swiftformal check --gate --build-log build.log --target App
   walk at File.swift:12"); one without a walk is an **error**, as is a promise that no compiled function has. With
   `--strict --tests`, every promise is then proved by logic or covered by a walk. The gate links walks; it does not
   run them (`swift test` does), and it cannot tell that a walk checks the promise itself.
+- **Compiler:** only a [pinned compiler](compilers.md) passes. With any other one the gate is an error, before it
+  builds anything or reads a stamp. There is no override.
 - **Assumptions:** a proof that trusts calls with no body (a binary framework, a module that was not scanned) lists
   them in a note, and the summary counts such proofs: `3 of 4 promises proved by logic (1 assuming calls with no
   body), …` ([types from binary frameworks](scan.md#types-from-binary-frameworks)). `--no-opaque-calls` refuses such

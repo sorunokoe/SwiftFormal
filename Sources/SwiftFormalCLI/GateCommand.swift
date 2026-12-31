@@ -206,6 +206,8 @@ func runGate(_ arguments: [String]) -> Never {
         note("gate: nothing to check (no @Verify, sf:verify or _ensures under \(request.package))")
         exit(0)
     }
+    // Before anything is built; each target's own compiler is checked again once its build names it.
+    if refusesCompiler(nil) { exit(1) }
     // Two or more targets in a package built before: one `swift build` of the package, each target planned from its
     // log (one null build instead of one per target, and a build description that a plain `swift build` keeps).
     var packageLog: String?
@@ -230,14 +232,17 @@ private func gate(_ name: String, request: GateRequest, packageLog: inout String
             (fromPackage, packageLog) = (found.plan, found.log)
         }
         let plan = try fromPackage ?? SwiftPMBuild.plan(root: request.package, target: name)
-        let compile = CompileOptions(files: plan.files, moduleName: name, extraArguments: plan.arguments)
+        // Before a stamp is read: an unpinned compiler passes nothing, not even a replay.
+        if refusesCompiler(plan.compiler) { return false }
+        var compile = CompileOptions(files: plan.files, moduleName: name, extraArguments: plan.arguments)
+        compile.compiler = plan.compiler
         let resolve: (String) throws -> CompileOptions? = { try SwiftPMBuild.localDependency($0, root: request.package) }
         // Hashed before anything reads the sources: the promises come from the bytes hashed, and an edit saved after
         // that is seen when the stamp would be written.
         let stamp = request.stamps.flatMap {
             VerifyStampCheck(
                 directory: $0, package: request.package, target: name, settings: request.settings, compile: compile,
-                toolchain: try? ScanToolchain.select(swiftc: nil))
+                toolchain: try? ScanToolchain.select(swiftc: compile.compiler))
         }
         if !request.force, let saved = stamp?.unchanged(resolve: resolve) {
             replay(saved, name: name)
@@ -265,6 +270,8 @@ private func gateFromLog(_ name: String, log: String, request: GateRequest) -> B
         let scratch = request.logScratch
         let logText = try SwiftPMBuild.readBuildLog(log, module: name)
         let plan = try SwiftPMBuild.plan(log: logText, target: name, scratch: scratch, cacheDirectory: request.cacheDirectory)
+        // The compiler of the log's build, which is the one that reads the code.
+        if refusesCompiler(plan.compiler) { return false }
         var compile = CompileOptions(files: plan.files, moduleName: name, extraArguments: plan.arguments)
         compile.compiler = plan.compiler
         let otherLogs = SwiftPMBuild.ActivityLogs(folder: log)
@@ -323,6 +330,14 @@ private func check(
             + "\(report.proofCache.map { "; " + $0.shortSummary } ?? ""))")
     if result.passed { passed(result, report, notes, summary) }
     return result.passed
+}
+
+/// Prints why the gate cannot run with `swiftc` (nil: the located compiler), when it cannot: it fails closed (K2).
+private func refusesCompiler(_ swiftc: String?) -> Bool {
+    guard let line = ScanToolchain.publicGateRefusal(swiftc: swiftc) else { return false }
+    print(line)
+    fflush(stdout)
+    return true
 }
 
 /// Prints why target `name` could not be built or read, as an error line; the gate then fails.
