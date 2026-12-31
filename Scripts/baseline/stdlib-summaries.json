@@ -823,6 +823,20 @@
    "kind": "declaration",
    "name": "Hasher()"
   },
+  "$ss6Int128V18truncatingIfNeededABx_tcSzRzlufC": {
+   "body": "sha256:7a9e1cd7c3bbe46ae8e1ac3d872fe0a32feaeb09908b7c684159b4a5550a7848",
+   "closure": "sha256:af85d1aa86ea1f520ca4431e2c7e4dd7a79194f5e521f8f6f70e39d4f9c985f9",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "Int128.init(truncatingIfNeeded:)"
+  },
+  "$ss6Int128VyABxcSzRzlufC": {
+   "body": "sha256:6a036b797e339c42d3009d4f8620f48caeacbe20ea8263d730daf8e0b0764351",
+   "closure": "sha256:004fd2224ba53ad4cfa5f1e90984c15a0449b2a69fb3909f7ba4035828e6b55c",
+   "closureSize": 3,
+   "kind": "body",
+   "name": "Int128.init(_:)"
+  },
   "$ss6stride4from2to2bys8StrideToVyxGx_x0E0QztSxRzlF": {
    "body": "sha256:5ef88c43e835af2624ab323c96661e6ef740165a3e31204760bdc8fbfcc02663",
    "closure": "sha256:cfc619c4fcd24a95f395afc16c0b7a1939cece583bb1370f8feef5cc88dadd18",
@@ -836,6 +850,20 @@
    "closureSize": 2,
    "kind": "body",
    "name": "stride(from:through:by:)"
+  },
+  "$ss7UInt128V18truncatingIfNeededABx_tcSzRzlufC": {
+   "body": "sha256:84fff72988bfe2223ae4ec8963c0ff8478b57287a15828d54d7f92a2ef979777",
+   "closure": "sha256:fee2768fc5fc21c606234deeca5b838ad14efed37737cbbd0a4697891c0cb697",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "UInt128.init(truncatingIfNeeded:)"
+  },
+  "$ss7UInt128VyABxcSzRzlufC": {
+   "body": "sha256:916bcc228824378b25a1f4798ce39d9b6a3774c26077912ef87249a59b380172",
+   "closure": "sha256:14d75e6ea70777b26c697f6932a392d61c10b359c9638377f91062457bda5c04",
+   "closureSize": 3,
+   "kind": "body",
+   "name": "UInt128.init(_:)"
   },
   "$ss8StrideToV12makeIterators0abD0VyxGyF": {
    "body": "sha256:45e2e138195c8497a64eddf45ba9c7b9d41946c614d4ee31f5ca1db38c15a7e4",

@@ -195,6 +195,7 @@ struct LiteralWriter {
     }
 
     private mutating func structLiteral(_ name: String, _ type: ValueType, _ values: ArraySlice<UInt64>, omittable: Bool) -> String? {
+        if module.declaration(of: name) == nil, let integer = WideOperation.decimal(type, values) { return integer }
         if let why = Self.privacy(of: name, in: module) { return omittable ? nil : setProblem(why) }
         guard case .aggregate(_, let fields) = type, let declaration = module.declaration(of: name),
             let stored = module.storedProperties(of: name), stored.count == fields.count

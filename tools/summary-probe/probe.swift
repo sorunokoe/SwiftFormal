@@ -168,3 +168,12 @@ public func rangesGeneric(_ a: Int, _ b: Int, _ x: Int) { use(rangeContains(a..<
 /// `===` (`SILForeign.swift`, plan item R6-1).
 public final class Ref {}
 public func identity(_ a: Ref, _ b: Ref?) { use(a === b) }
+
+/// `Int128` and `UInt128` conversions (`SILWideIntegers.swift`).
+@available(macOS 15.0, *)
+public func wideConversions(_ x: Int64) {
+    use(Int128(x))
+    use(UInt128(x))
+    use(Int128(truncatingIfNeeded: x))
+    use(UInt128(truncatingIfNeeded: x))
+}

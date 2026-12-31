@@ -245,7 +245,7 @@ extension FunctionRun {
         case .builtin(let id, let op, let names): try encodeBuiltin(id, op, names)
         case .existentialBox, .existentialAddress: try encodeExistential(instruction)
         case .boxedValueAddress(let id): env[id] = .address(.sink)
-        case .floatBuiltin(let id, let op, let names): try encodeFloatBuiltin(id, op, names)
+        case .floatBuiltin, .wide, .wideAddressCast: try encodeWideOrFloat(instruction)
         case .makeAggregate(let id, let type, let names): try encodeMakeAggregate(id, type, names)
         case .extract(let id, let source, let field, let expected): try encodeExtract(id, source, field, expected)
         case .condFail(let id): try encodeCondFail(id)

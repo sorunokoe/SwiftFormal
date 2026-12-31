@@ -81,7 +81,7 @@ extension FloatSummary {
         func shape(_ ok: Bool) throws {
             guard ok else { throw SILError.invalid("\(call.name): operands of unexpected shape") }
         }
-        try shape(operands.allSatisfy { $0.count == 1 })
+        guard operands.allSatisfy({ $0.count == 1 }) else { throw SILError.unsupported("\(call.name) of a value of several fields") }
         let values = operands.map { $0[0] }
         switch self {
         case .bitPattern:

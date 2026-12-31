@@ -47,6 +47,11 @@ enum ValueRenderer {
         if name == "CGFloat", fields.map(\.type) == [.scalar(64)] {
             return "CGFloat(\(Verifier.floatLiteral(bits: values[values.startIndex], type: "Double")))"
         }
+        if StandIns.current?.module?.declaration(of: name) == nil,
+            let text = WideOperation.decimal(.aggregate(name: name, fields: fields), values)
+        {
+            return text
+        }
         var parts: [String] = []
         var offset = values.startIndex
         // A scalar leaf does not say whether it is an `Int` or a `Double`: the struct's declaration does, when the

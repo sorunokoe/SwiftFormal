@@ -7,6 +7,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 ### Added
 
 - Apple Swift 6.4.4 (Xcode 27.3) is a pinned compiler ([compilers](docs/guides/compilers.md)).
+- Scan reads `Int128` and `UInt128`, exact: arithmetic, comparisons, division, shifts, conversions from and to the other
+  integers. Counterexamples show them as decimal numbers. Code with them was `unsupported` before.
 - Scan reads `#available` and `#unavailable`. The answer depends on the machine, so both branches are checked. Code with
   them was `unsupported` before.
 
