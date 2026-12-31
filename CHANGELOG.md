@@ -12,6 +12,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Fixed
 
+- Scan: a `static let` of a literal value read twice in one function (`x > Limits.maxValue ? Limits.maxValue : x`) is
+  read; it was `unsupported` (`address_to_pointer`).
 - Scan: a generic type written with sugar in a declaration (`var list: Box<[Int]>`, `Box<Int?>`) is the same type as
   `Box<Array<Int>>` in the code. Its initializer and setters were `unsupported` ("INVALID SIL: store type mismatch").
 - `Date`'s `<=` and `>=` are read as the IEEE comparisons `Date` declares (SDK 27.3 back-deploys them). Through

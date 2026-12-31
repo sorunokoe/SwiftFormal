@@ -19,8 +19,8 @@ package struct SILModule: Sendable {
     var types = TypeContext() { didSet { parsed = ParsedBodies() } }
     private var globals: [String: GlobalTable] = [:] { didSet { parsed = ParsedBodies() } }
     private var rejectedGlobals: [String: String] = [:] { didSet { parsed = ParsedBodies() } }
-    /// The globals declared `sil_global … [let]`: stored only by their initializer (`SILGlobals.swift`).
-    private var letGlobals: Set<String> = [] { didSet { parsed = ParsedBodies() } }
+    /// The `[let]` globals: stored only by their initializer, or initialized statically (`SILGlobals.swift`).
+    private(set) var letGlobals = LetGlobals() { didSet { parsed = ParsedBodies() } }
     /// `"Kind: #Hashable.hash"` -> the symbol of the witness, from the non-generic `sil_witness_table`s.
     private(set) var witnesses: [String: String] = [:] { didSet { parsed = ParsedBodies() } }
     /// Witness keys that two linked modules disagree on; never filled in again.
@@ -48,7 +48,7 @@ package struct SILModule: Sendable {
         while i < lines.count {
             let line = lines[i]
             Self.recordSemanticsTags(line, into: &semantics)
-            Self.recordLetGlobal(line, into: &letGlobals)
+            letGlobals.record(lines, at: i)
             if line.hasPrefix("sil "), let at = line.range(of: " @"), line.hasSuffix("{") {
                 let rest = line[line.index(after: at.lowerBound)...]
                 guard let end = rest.range(of: " : ") else {
@@ -98,7 +98,7 @@ package struct SILModule: Sendable {
             globals[symbol] = table
         }
         for (symbol, reason) in other.rejectedGlobals where globals[symbol] == nil { rejectedGlobals[symbol] = reason }
-        letGlobals.formUnion(other.letGlobals)
+        letGlobals.link(other.letGlobals)
         for (key, symbol) in other.witnesses { addWitness(key, symbol) }
         conflictingWitnesses.formUnion(other.conflictingWitnesses)
         genericWitnessRequirements.formUnion(other.genericWitnessRequirements)
@@ -397,7 +397,7 @@ package struct SILModule: Sendable {
         return try parseFunction(symbol: symbol, header: header, body: body, types: types)
     }
 
-    func isLetGlobal(_ symbol: String) -> Bool { letGlobals.contains(symbol) }
+    func isLetGlobal(_ symbol: String) -> Bool { letGlobals.names.contains(symbol) }
 
     func globalTable(_ symbol: String) throws(SILError) -> GlobalTable {
         if let table = globals[symbol] { return table }

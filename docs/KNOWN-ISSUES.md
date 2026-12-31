@@ -148,13 +148,14 @@ verdict. Numbers never change, so older references stay valid.
 
 - **Symptom:** a `static let` or global `let` of a type Scan reads (`Self.inputHelper`, `Limits.bounds`) is read as
   the value its one-time initializer stores; an initializer that traps makes every read trap. Still `unsupported`: a
-  `static var` or global `var`, a global read while its own initializer runs, an initializer with a loop, and a global
-  initialized another way (a constant table in a `-O` build is read separately).
+  `static var` or global `var`, a global read while its own initializer runs, an initializer with a loop, a value the
+  compiler computed statically that names code or other data (a closure), and a global initialized another way (a
+  constant table in a `-O` build is read separately).
 - **Workaround:** none. A mutable global is not read at all. A `let` global is stored only by its initializer, which
   runs once, before any read returns.
-- **Symptom (also):** a function that reads the same `static let` twice in one expression
-  (`x > Limits.maxValue ? Limits.maxValue : x`: `other: address_to_pointer`) is `unsupported`; reading it once, or into
-  a local first, is read.
+- **Fixed:** a `static let` of a literal (`static let maxValue: Int = 10`, a tuple, an optional) read twice in one
+  function (`x > Limits.maxValue ? Limits.maxValue : x`) was `unsupported` (`address_to_pointer`). Its value is now
+  read from the SIL (`sil_global … = {…}`).
 - **Status:** partly fixed. Not done: global and static `var`s (need a model of state shared between functions).
 
 ## 13. Objective-C objects: every call returns its own value (by design, for now)
