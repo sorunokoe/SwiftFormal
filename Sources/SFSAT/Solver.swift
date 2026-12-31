@@ -90,7 +90,7 @@ package struct Solver {
     private var conflictsSeen = 0
 
     package init(cnf: CNF) {
-        numVars = cnf.numVars
+        numVars = cnf.checkedNumVars
         watches = Array(repeating: [], count: 2 * cnf.numVars)
         values = ContiguousArray(repeating: 0, count: 2 * cnf.numVars)
         level = ContiguousArray(repeating: 0, count: cnf.numVars)

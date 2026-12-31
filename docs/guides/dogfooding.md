@@ -30,8 +30,9 @@ One possible trap: `Solver.internalLit(_:)` in `Sources/SFSAT/Solver.swift`
 - Counterexample: `lit = Int32.min` (negation overflows). The arithmetic also overflows for `lit` above about 2³⁰.
 - **Not** a verdict-soundness bug: DIMACS variable numbers cannot be that large, and `CNFBuilder` allocates variables
   from 1 and cannot reach them.
-- It is an input-validation issue in a package-internal function. Recorded in `docs/KNOWN-ISSUES.md` (item 1). The
-  engine was not changed.
+- It is an input-validation issue in a package-internal function. Fixed: `internalLit` now stops with a message naming
+  the literal when it is not a variable of the formula (`docs/KNOWN-ISSUES.md`, item 1), so Scan reports that trap as
+  `mayTrap` on purpose.
 
 ### What did not work
 

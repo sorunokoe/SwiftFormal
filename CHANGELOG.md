@@ -18,6 +18,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   `Box<Array<Int>>` in the code. Its initializer and setters were `unsupported` ("INVALID SIL: store type mismatch").
 - `Date`'s `<=` and `>=` are read as the IEEE comparisons `Date` declares (SDK 27.3 back-deploys them). Through
   `T: Comparable`, a NaN date may now answer either way: the OS's own conformance says `true` before macOS 27.2.
+- The internal SAT solver refuses a literal that names no variable with a clear message instead of an overflow or
+  "Index out of range" trap (KNOWN-ISSUES 1). No package path produced one.
 
 ## [0.2.0] - 2026-12-17
 

@@ -6,14 +6,15 @@ Problems found while testing, with the reason and the status today. None changes
 Today there is none: the soundness zoo, the differential and metamorphic SAT tests and the fuzzing found no wrong
 verdict. Numbers never change, so older references stay valid.
 
-## 1. `Solver.internalLit` overflows on out-of-contract literals (low, input validation)
+## 1. Fixed: `Solver.internalLit` overflowed on out-of-contract literals
 
-- **Symptom:** in `Sources/SFSAT/Solver.swift`, `static func internalLit(_ lit: Int32) -> Int` traps for
-  `lit = Int32.min` (negation), and for literals above about 2³⁰ (`2 * (lit - 1)` in 32-bit arithmetic). Found by
-  Scan (`sfverify`, the internal engine command) on the `SFSAT` target ([dogfooding](guides/dogfooding.md)).
-- **Workaround:** none needed. DIMACS variable numbers are bounded by the formula and `CNFBuilder` allocates from 1, so
-  no package path reaches this range. A trap is a crash, never a wrong answer.
-- **Status:** open. Options: `precondition(lit != 0)` with a clear message, or widen the arithmetic to `Int`.
+- **Symptom (was):** in `Sources/SFSAT/Solver.swift`, `internalLit` overflowed for `lit = Int32.min` (negation) and
+  for literals above about 2³⁰, and a literal above the variable count (or `0`) trapped later with "Index out of
+  range". Found by Scan (`sfverify`, the internal engine command) on the `SFSAT` target
+  ([dogfooding](guides/dogfooding.md)). No package path reaches it: `CNFBuilder` allocates variables from 1. A trap is a
+  crash, never a wrong answer.
+- **Fixed:** a literal that names no variable of the formula (`0`, or beyond `1...numVars`, at most 2³⁰) stops with
+  a `precondition` message saying so.
 
 ## 2. Scan and macros defined in your own packages (tool limitation, mostly fixed)
 
