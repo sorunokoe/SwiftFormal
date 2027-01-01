@@ -4,7 +4,8 @@ import SFSIL
 
 extension Verifier {
     /// Plan item L3: a function with loops, proved with the invariant `true` at every loop header (and, for `for-in`, the
-    /// iterator's well-formedness, plan item L4). Values the loop
+    /// iterator's well-formedness, plan item L4), then if needed also with the relations to each loop's entry state that
+    /// its body keeps (`SILLoopRelations.swift`). Values the loop
     /// changes are unknown at the header (any value), values from before the loop stay exact. A proof says: every run
     /// that ends does not trap and meets the contract (partial correctness); termination is not proved (owner
     /// decision 5). A failed proof is `undecided`, never `mayTrap`: its counterexample may start from a header state no
@@ -14,9 +15,6 @@ extension Verifier {
         if specs.ensures != nil, info.isMethod || !function.conventions.allSatisfy({ $0 == .value }) {
             throw SILError.unsupported("loops in a function whose ensures takes self or inout values")
         }
-        // `true` at each header, and the well-formedness of each `for-in` iterator the header carries (plan item L4), a
-        // candidate the proof checks like any invariant.
-        let invariants = try SILVerifier.iteratorInvariants(of: info.symbol, in: module)
         // A requires that cannot be encoded assumes nothing, and an ensures that cannot be encoded fails: both only make
         // the claim stronger, never weaker.
         let requires: (CNFBuilder, [BV]) -> Int32 = { c, inputs in
@@ -33,9 +31,8 @@ extension Verifier {
             else { return c.falseLit }
             return c.and(e.result.bits[0], c.and(-e.trap, -e.undefined))
         }
-        let result = try SILVerifier.proveLoopFunction(
-            info.symbol, in: module, loopInvariants: invariants, conflictBudget: options.conflictBudget, requires: requires,
-            ensures: ensures)
+        let result = try proveInvariants(
+            info.symbol, in: module, conflictBudget: options.conflictBudget, requires: requires, ensures: ensures)
         if result.partialCorrectnessProved {
             report.status = report.hasContract ? .contractHolds : .safe
             report.detail = "has loops: proved for every run that ends (termination is not proved)"
@@ -54,6 +51,27 @@ extension Verifier {
                 : nil
             reportUnproved(&report, subject, header: result.summary, search: search, within: options.unwind)
         }
+    }
+
+    /// The loop proof with the iterators' well-formedness at each header (plan item L4), and if that fails, once more
+    /// with what each loop keeps from its entry (its range's bounds, an array's count, a counter's steps), which a solver
+    /// chooses and this proof checks like any invariant.
+    private static func proveInvariants(
+        _ symbol: String, in module: SILModule, conflictBudget: Int,
+        requires: @escaping (CNFBuilder, [BV]) -> Int32, ensures: (CNFBuilder, [BV], [BV]) -> Int32
+    ) throws -> LoopProofResult {
+        func prove(_ invariants: [LoopInvariant]) throws -> LoopProofResult {
+            try SILVerifier.proveLoopFunction(
+                symbol, in: module, loopInvariants: invariants, conflictBudget: conflictBudget,
+                requires: requires, ensures: ensures)
+        }
+        let invariants = try SILVerifier.iteratorInvariants(of: symbol, in: module)
+        let plain = try prove(invariants)
+        guard !plain.partialCorrectnessProved else { return plain }
+        let retried = try prove(
+            SILVerifier.strengthenedLoopInvariants(
+                of: symbol, in: module, from: invariants, conflictBudget: conflictBudget, requires: requires))
+        return retried.partialCorrectnessProved ? retried : plain
     }
 
     private static func reportUnproved(

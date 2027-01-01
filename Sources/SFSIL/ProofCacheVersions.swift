@@ -16,7 +16,10 @@ package enum SILFrontendVersion {
     /// 38: `#available` checks are read (either answer); `Date`'s `<=`/`>=` are IEEE, either answer through `Comparable`.
     /// 39: more is read: `Int128`/`UInt128`, `Unicode.Scalar`, CoreGraphics structs, C math, generic sugar, static lets,
     /// `reduce`/`forEach`, `random`, `min`/`max`/`sorted`, `reversed`, slices and `for-in` over sets, dictionaries and zip.
-    package static let semantics = 39
+    /// 40: a loop proof may use what each loop keeps from its entry (range bounds, counts, counters); a trap found by
+    /// unrolling that rests on unknown values counts when the inputs trap whatever those values are.
+    /// 41: Apple calls known to raise or trap are refused instead of assumed to return (`SILRaisingCalls.swift`).
+    package static let semantics = 41
 
     /// First lines of `swiftc --version` for compilers whose SIL text the parser was validated against
     /// (see the grammar fixture test). `CompilerPin.verified` accepts exactly these.
@@ -33,7 +36,10 @@ package enum ScanClaimVersion {
     /// Bump it with any such change; every Scan proof cache entry made before is then a miss (`ScanKeyContext`).
     /// 3: only the `_requires` / `_ensures` peers `@Verify` writes are a contract; a hand-written one is not read.
     /// 6: merge of 5 (mapper verification) and 3 (contracts only from `@Verify`): the merged claim is new.
-    package static let current = 6
+    /// 7: a contract pairs only with the function `@Verify` is on, never with another one of its name.
+    /// 8: the release build compiles without `DEBUG` and with the manifest's release settings, functions only it has are
+    /// checked, and nothing is proved when a condition's value in the other build is unknown.
+    package static let current = 8
 }
 
 package enum ProofCacheError: Error, CustomStringConvertible {

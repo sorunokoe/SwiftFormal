@@ -187,13 +187,15 @@ package struct LoopInfo: Sendable, Equatable {
     package let isInnermost: Bool
 }
 
-/// What an invariant (or variant) may talk about: the function arguments, the loop's own header state, and the header
-/// state of each enclosing loop at the start of its current iteration.
+/// What an invariant (or variant) may talk about: the function arguments, the loop's own header state, the header
+/// state of each enclosing loop at the start of its current iteration, and the state on entry into the loop.
 package struct LoopState {
     package let arguments: [BV]
     package let variables: [BV]
     /// Keyed by header block name; one entry for every loop that contains this one.
     package let enclosing: [String: [BV]]
+    /// The header state when the loop was last entered from outside, in `variables` order.
+    package let entry: [BV]
 }
 
 package struct LoopInvariant {
@@ -290,6 +292,8 @@ struct LoopKey: Hashable, Comparable {
     let kind: LoopObligationKind
     let header: Int
     static func < (a: Self, b: Self) -> Bool { (a.kind, a.header) < (b.kind, b.header) }
+    /// Whether arriving by `a` is part of this obligation: STEP for a back edge, INIT for an entry from outside.
+    func matches(_ a: Arrival) -> Bool { a.target == header && kind == (a.isBackEdge ? .step : .initialization) }
 }
 
 struct LoopShape {
@@ -390,6 +394,11 @@ struct LoopPlan {
 
     func name(_ header: Int) -> String { function.blocks[header].id }
 
+    func shape(_ header: Int) throws -> LoopShape {
+        guard let shape = shapes[header] else { throw SILError.invalid("no state shape for \(name(header))") }
+        return shape
+    }
+
     func info() -> [LoopInfo] {
         cfg.headers.map { h in
             var variables: [LoopVariable] = []
@@ -468,7 +477,9 @@ extension SILVerifier {
     /// * TERMINATION(h), only for loops with a `LoopVariant`: the unsigned rank strictly decreases on every back edge.
     ///
     /// Invariants are only ever assumed (never believed unchecked): each one is established by INIT/STEP, so a wrong
-    /// invariant fails with a counterexample that names the obligation. Without variants the result states
+    /// invariant fails with a counterexample that names the obligation. One may relate the header state to the state on
+    /// entry into the loop (`LoopState.entry`): INIT checks it with the arriving state as its own entry, and STEP keeps
+    /// the entry state computed by the circuit's forward arrivals. Without variants the result states
     /// `partialCorrectnessProved` only: termination is not proved.
     ///
     /// `ensures` receives the arguments and the result leaves (one element for a scalar result).
@@ -519,46 +530,17 @@ extension SILVerifier {
             let widths = argumentWidths + assumed.flatMap { plan.shapes[$0]!.widths }
             var approximate = false
             var verdict = try SFProve.prove(inputWidths: widths, conflictBudget: conflictBudget) { c, inputs in
-                let arguments = Array(inputs[0..<argumentWidths.count])
-                var states: [Int: [BV]] = [:]
-                var offset = argumentWidths.count
-                for g in assumed {
-                    let n = plan.shapes[g]!.widths.count
-                    states[g] = Array(inputs[offset..<(offset + n)])
-                    offset += n
-                }
-                func loopState(_ h: Int, _ variables: [BV]) throws -> LoopState {
-                    var outer: [String: [BV]] = [:]
-                    for g in plan.enclosing[h]! {
-                        guard let s = states[g] else {
-                            throw SILError.unsupported("state of enclosing loop \(plan.name(g)) is not available at \(plan.name(h))")
-                        }
-                        outer[plan.name(g)] = s
-                    }
-                    return LoopState(arguments: arguments, variables: variables, enclosing: outer)
-                }
-                let out = try SILEncoder(module: module, builder: c).run(
-                    function, cfg: cfg, arguments: arguments, assumed: Set(assumed),
-                    makeState: { h, _ in
-                        guard let s = states[h] else { throw SILError.invalid("no state for \(plan.name(h))") }
-                        return plan.headerState(s, header: h)
-                    }, stack: [])
+                let circuit = try LoopCircuit(plan: plan, module: module, builder: c, assumed: assumed, inputs: inputs)
+                let (arguments, out) = (circuit.arguments, circuit.out)
                 approximate = approximate || !out.approximations.isEmpty
-
-                var assumption = c.and(function.inputAssumption(c, arguments), requires(c, arguments))
-                for g in assumed {
-                    assumption = c.and(assumption, invariants[g]!(c, try loopState(g, states[g]!)))
-                    // Every real visit of a header follows a forward edge whose condition does not depend on the header's own state.
-                    if let entered = out.entryConditions[g] { assumption = c.and(assumption, entered) }
-                }
+                let assumption = try circuit.assumption(invariants: invariants, requires: requires)
 
                 var claim = c.trueLit
                 if key.kind == .termination {
                     let rank = ranks[key.header]!
-                    let current = rank(c, try loopState(key.header, states[key.header]!))
+                    let current = rank(c, try circuit.state(at: key.header))
                     for a in out.arrivals where a.isBackEdge && a.target == key.header && segment.contains(a.source) {
-                        let vars = try LoopPlan.flatten(a.parameters, a.cells, shape: plan.shapes[a.target]!, name: plan.name(a.target))
-                        let next = rank(c, try loopState(a.target, vars))
+                        let next = rank(c, try circuit.state(arriving: a))
                         guard next.width == current.width else {
                             throw SILError.invalid("variant of \(plan.name(key.header)) has inconsistent widths")
                         }
@@ -568,10 +550,8 @@ extension SILVerifier {
                     for e in out.traps + out.undefineds where segment.contains(e.block) && keysOf[e.block]!.contains(key) {
                         claim = c.and(claim, -e.condition)
                     }
-                    for a in out.arrivals where segment.contains(a.source) {
-                        guard LoopKey(kind: a.isBackEdge ? .step : .initialization, header: a.target) == key else { continue }
-                        let vars = try LoopPlan.flatten(a.parameters, a.cells, shape: plan.shapes[a.target]!, name: plan.name(a.target))
-                        claim = c.and(claim, c.or(-a.condition, invariants[a.target]!(c, try loopState(a.target, vars))))
+                    for a in out.arrivals where segment.contains(a.source) && key.matches(a) {
+                        claim = c.and(claim, try circuit.establishes(a, invariants: invariants))
                     }
                     if key.kind == (origin == nil ? .entry : .exit) {
                         for r in out.returns where segment.contains(r.block) {

@@ -206,8 +206,7 @@ package struct CheckReport: Sendable {
             case .safe: if showProved { out.append("  ✓ \(f.name)\(place(f)) — cannot trap for any input\(Self.assuming(f))") }
             default:
                 let e = f.counterexample
-                let when = e.map { " when " + $0.inputs.joined(separator: ", ") } ?? ""
-                out.append("  ✗ \(f.name)\(place(f)) — \(e?.failure ?? f.status.rawValue)\(when)")
+                out.append("  ✗ \(f.name)\(place(f)) — \(e?.failure ?? f.status.rawValue)\(e?.whenClause ?? "")")
             }
         }
         let cannotTrap = logic.count { $0.function.status == .safe }

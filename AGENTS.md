@@ -10,7 +10,7 @@ links to the rest.
 
 SwiftFormal checks Swift code, often code an AI wrote, and says honestly what it proved. Users get two libraries and
 one command: `SwiftFormal` (app code: `@Verify`, `#requires`, `#ensures`), `SwiftFormalTesting` (tests: `Prove(...)`)
-and `swiftformal` (`check`, `doctor`, `lsp`, `strings`). Behind them are three engines:
+and `swiftformal` (`check`, `crashes`, `doctor`, `lsp`, `strings`). Behind them are three engines:
 
 - **Scan**, "the logic" (`SFVerifyKit` and the engine below it): reads the compiler's SIL and proves, for every input,
   that a function cannot trap and that its `@Verify` promise (`#requires` ⇒ `#ensures`) holds.
@@ -20,8 +20,9 @@ and `swiftformal` (`check`, `doctor`, `lsp`, `strings`). Behind them are three e
   Never call it "Prove": `Prove` is the test API.
 
 `swiftformal check` runs Scan first, then only the walks Scan still needs. `swiftformal check --gate` is the build
-gate, `swiftformal lsp` the editor server. `sfverify` and `sfgen` are internal tools for maintainers; user docs never
-tell users to run them. Background: [README](README.md), [mental model](docs/MENTAL-MODEL.md),
+gate, `swiftformal lsp` the editor server, and `swiftformal crashes` (`SFCrashMap`) lists the crash checks left in a
+built program; it is not an engine and proves nothing. `sfverify` and `sfgen` are internal tools for maintainers; user
+docs never tell users to run them. Background: [README](README.md), [mental model](docs/MENTAL-MODEL.md),
 [glossary](docs/GLOSSARY.md).
 
 ## Where things are

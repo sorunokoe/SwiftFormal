@@ -44,7 +44,7 @@ extension ScanReport {
             guard let e = f.counterexample else { return nil }
             return ScanFinding(
                 level: f.status == .contractFails ? .error : .warning, status: f.status, function: f.name,
-                location: e.at ?? f.location, message: "\(f.name) \(e.failure) when \(e.inputs.joined(separator: ", "))",
+                location: e.at ?? f.location, message: "\(f.name) \(e.failure)\(e.whenClause)",
                 counterexample: e)
         case .undecided:
             return ScanFinding(

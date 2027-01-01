@@ -6,6 +6,11 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- `swiftformal crashes` (macOS), the crash map: lists the lines of your code that can stop the app, read from the built
+  program (an app, archive, framework or binary with its dSYM, or `--package`). It lists the index, overflow, force
+  unwrap, cast, precondition and other checks the optimizer could not remove. `--baseline` fails CI on a new one;
+  `--format xcode` and `--format github` put them in the editor or the pull request. A binary it cannot read is named,
+  never dropped. It proves nothing ([crash map guide](docs/guides/crashes.md)).
 - `swiftformal doctor` names a Package.resolved that pins a swift-syntax version SwiftFormal cannot build with, and
   targets that `import SwiftFormal` but get it only through another dependency.
 - `swiftformal check --gate --workspace <dir>` gates every SwiftPM package under a folder and sums up. Exit code 3
@@ -48,9 +53,33 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   unknown elements.
 - Scan reads `for-in` over a `Set`, a `Dictionary`, and `zip` of two arrays or slices: exact counts, unknown
   elements. Such loops were `unsupported` before.
+- Scan proves simple loops inside their bounds, such as `for i in 0..<10`, `for i in a.indices { a[i] = 0 }`, nested
+  range loops, and a counter that moves with `for x in a`. A loop proof may use what each loop keeps from its entry
+  (range bounds, an array's count, a counter's steps), checked on entry and on every pass like any invariant. They were
+  `undecided` before ([loops](docs/guides/scan.md#loops)).
 
 ### Fixed
 
+- **False proof:** Apple APIs that raise or trap were assumed to return, so Scan said "cannot trap" (and the gate
+  counted it) for `s.substring(from: 100)` on an `NSString`, `removeObject(at:)` on an `NSMutableArray`,
+  `NSDecimalNumber` divided by zero, `components.port = -1` or `Decimal(Double.infinity)`. Known raising calls are now
+  `unsupported` (`Apple calls that may trap`; [list](docs/guides/scan.md#objective-c-and-kotlin-objects)). Cached proofs
+  are not reused.
+- **False proof:** a `@Verify` contract could be borrowed by another function of the same name (an overload by argument
+  label or return type, or a `private` function of another file). `ratio(raw:)` read "contract holds" under
+  `ratio(safe:)`'s `#requires`, though `ratio(raw: 0)` traps. A contract now attaches only to the declaration `@Verify`
+  is on. Peers written by an older `@Verify` pair only when one function has that name. Cached proofs are not reused.
+- **False proof:** "safe in debug and release" checked the release build with the debug build's `-D` flags, so a trap in
+  an `#if DEBUG … #else` branch read "cannot trap" and the release binary trapped. The release build now compiles without
+  `DEBUG` and with the manifest's release defines, and functions only it has are checked. Where the release flags are not
+  known (a custom `#if` condition in an Xcode project, for example), the function is `unsupported`
+  (`build configurations`), not proved ([Scan guide](docs/guides/scan.md#debug-and-release-builds)). Cached proofs are
+  not reused.
+- A failure in a function that takes no inputs no longer ends in a bare `when` (`traps: arithmetic overflow when `).
+  This covers `check`, `--gate`, the editor, reports and `playback` tests.
+- Scan: a trap in a loop that did not depend on unknown values, such as `for i in 0...a.count { _ = a[i] }`, was
+  `undecided` because the array's elements are unknown. It is now `may trap`, with the input, when those inputs trap
+  whatever the unknown values are.
 - `check`, the gate's `--no-new-traps` and the editor skipped, without a word, handwritten `init()`s of structs and enums,
   and functions whose names begin like compiler-written ones (`mainWidth`, `thunkSize`, `mergedCount`, `outlinedTotal`,
   `specializedSum`), since 0.1.0. A trap in one was never reported. They are checked now, so new traps may appear: fix

@@ -204,6 +204,7 @@ extension SILModule {
                 "Decimal arithmetic (`\(label)`): Decimal is decimal floating point with its own rounding; logic does not read it as Double"
             )
         }
+        if let reason = RaisingCalls.refusal(foundation: symbol, label: label) { throw SILError.unsupported(reason) }
         switch opaqueCalls {
         case .objectiveC: return nil
         case .none:

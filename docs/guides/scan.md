@@ -99,6 +99,8 @@ with one input. Arguments: the parameters, then the result (if any), then `self`
 - **Only `@Verify` counts.** Scan knows its functions by where the compiler puts them (the `@Verify` expansion). A
   function of the same name written by hand is not read: it is listed under `ignoredContracts`, the verdict is about
   traps only, and `check --gate` fails on it. Write the promise in place with `@Verify`, `#requires` and `#ensures`.
+- **One declaration only.** The promise belongs to the function or property `@Verify` is on. An overload or a `private`
+  function of another file with the same name does not share it.
 - The body checks `@Verify` adds exist only where `DEBUG` is defined (unless `checks: .always`); the verdict does not
   depend on them. A broken promise shows as `ensures failed: …` with them, `ensures is false: …_ensures …` without.
 - **`mutating` methods:** `#ensures { old in altitudeText == old.altitudeText }` (`self` is after the call, `old`
@@ -227,10 +229,20 @@ subnormals, signed zero, overflow to infinity (`x / 0` is an infinity, not a tra
 
 ### Loops
 
-1. Prove with nothing assumed at the loop header. `safe` then holds for every run that ends; termination is not proved.
-2. Else, for one loop and no `ensures`: 2-induction (proves `repeat … while` and `-O` loops).
-3. Else, unroll up to 8 header visits to find a trap: a trap found is real (`may trap`); none
+1. Prove each pass from any state at the loop header: `safe` then holds for every run that ends; termination is not
+   proved. Of a `for-in` iterator, only its well-formedness is used (a position between the bounds).
+2. Else, prove it again with what each loop keeps from its entry: range bounds, an array's count, a variable that only
+   grows or only shrinks, or a counter that moves with a `for-in` loop (`i += 1` beside `for x in a`). The solver picks
+   the relations, and the proof checks them like any invariant. So `for i in 0..<a.count { a[i] = 0 }` and a binary
+   search are `safe`.
+3. Else, for one loop and no `ensures`: 2-induction (proves `repeat … while` and `-O` loops).
+4. Else, unroll up to 8 header visits to find a trap: a trap found is real (`may trap`); none
    found is `undecided`.
+
+Still `undecided`: safety that depends on array elements (`a[a[i]]`) or on a sum the loop builds; a value that the
+relations above do not fix (`j == 2 * n` after `for _ in 0..<n { j += 2 }`); and a trap only after more than 8 passes.
+Still *unsupported*: reversed or sliced ranges (`(0..<n).reversed()`, `a.indices.dropFirst()`), `zip` with a range,
+loops in called functions, and a loop that runs on only some paths before another loop.
 
 ### Classes
 
@@ -262,14 +274,42 @@ references: held, passed, stored, released, compared with `===`.
   SKIE enums of the framework ([below](#types-from-binary-frameworks)).
 - Refused: types your classes subclass or conform to, member names your modules implement for Objective-C, creating
   objects, casts (`as?`), blocks, and printing.
+- Refused too: Apple APIs known to raise or trap, instead of assumed to return (`Apple calls that may trap`):
+  - on `NSString`, `NSArray`, `NSData`, `NSAttributedString`, `NSOrderedSet`, `NSIndexSet` (and their mutable classes),
+    `NSPointerArray`, `NSDecimalNumber`, `FileHandle` and `Process`: setters and methods, except a few that cannot
+    fail (`hasPrefix`, `contains`, `isEqual`, …); getters are assumed, except `Process.terminationStatus` and
+    `terminationReason` and `FileHandle.availableData` and `offsetInFile`;
+  - key-value coding, `perform`, `copy` and `removeObserver` on `NSObject`, `NSException.raise`, `Thread.start`,
+    `NSLayoutConstraint.isActive =`, and a few UIKit, AppKit and AVFoundation calls such as `performSegue` and
+    `dequeueReusableCell`;
+  - the `URLComponents` setters `port`, `scheme`, `encodedHost` and `percentEncoded…`, and `Decimal(_: Double)`.
+
+  The list holds the known ones, not every Apple API that can fail.
 
 Assumptions: [TRUST.md](../TRUST.md).
 
 ## Debug and release builds
 
-A release build removes `assert` and the side effects of its condition, so a function can be safe in one build and trap
-in the other. By default a `-Onone` scan also compiles with `-assert-config Release` and re-checks functions whose code
-differs: `safe` means safe in both, and a release-only trap says `in a release build (-assert-config Release): …`.
+A release build removes `assert` and the side effects of its condition, and it compiles other `#if` branches, so a
+function can be safe in one build and trap in the other. By default a `-Onone` scan also compiles a release build and
+re-checks functions whose code differs (all of them when a type or constant table differs): `safe` means safe in both,
+and a release-only trap says `in a release build (-assert-config Release): …`. Functions only the release build has are
+checked too.
+
+The release build is the debug build's flags with `-assert-config Release`, without `-D DEBUG`, and, for a package
+target, with the `swiftSettings` defines of its `Package.swift` for each configuration
+(`.define("X", .when(configuration: .release))`). Where a condition's value in the other build is not known, nothing is
+proved: every function that would be `safe` or `contractHolds` is `unsupported` (category `build configurations`). That
+is when the code tests a custom `#if` condition and
+
+- the flags come from a build but no package manifest holds the files (an Xcode project),
+- the manifest sets the condition for one configuration on some platforms or traits only,
+- or the debug flags do not define `DEBUG` though the code tests it.
+
+So is it when the release flags do not compile. Not modelled: release-only settings other than `define` (such as
+`unsafeFlags`), and declarations of other modules, which come from the debug build's `.swiftmodule` files (their
+function bodies are compiled like yours). Flags you pass yourself (`sfverify` on plain files) apply to both builds,
+except `DEBUG`.
 
 ## The proof cache
 
@@ -388,7 +428,8 @@ bodies. Scan reads its types anyway:
   are opaque.
 - **Calls with no body** (getters and methods of the binary module, `onEnum(of:)`, SKIE's `name`/`ordinal`, bridging
   calls, `Double(truncating:)`, Objective-C methods, `==` through `isEqual:`) return any value of their type, a fresh
-  one at each call, and are assumed not to trap. Each is an **assumption**, listed per function and on every caller
+  one at each call, and are assumed not to trap (Apple calls known to raise or trap are
+  [refused](#objective-c-and-kotlin-objects) instead). Each is an **assumption**, listed per function and on every caller
   whose proof uses it (`assumptions` in the JSON, `assumes:` in text, a `note:` in `check --gate`). The summary counts
   proofs that assume (`Proved safe …: 12 (3 with assumptions)`).
 - **Where the call goes:** `no body: binary module M`; `no body: not scanned (module M)` for a module the build

@@ -214,6 +214,17 @@ This checks every function in `MyTarget`. Each one is either proved unable to cr
 or covered by a test that runs it. `--xcode` prints the answers as compiler errors and warnings, `--json` gives
 them to scripts, and `--at File.swift:42` checks one function. More: the [Scan guide](docs/guides/scan.md).
 
+## List every line that can crash
+
+```sh
+swiftformal crashes build/App.xcarchive                   # your lines where the built app can stop
+swiftformal crashes --package . --baseline crashes.json   # CI: fail on a new one
+```
+
+The compiler removes every check it can show never fails; this lists the checks left in the built program, with
+nothing to write. It is not a proof: a listed line may never crash, and a line that is not listed can still crash, for
+example inside Apple's frameworks. More: the [crash map guide](docs/guides/crashes.md).
+
 ## Where it fits
 
 - **Xcode and CI:** `swiftformal check --gate` as a build step, also for an app target from its build log

@@ -202,6 +202,13 @@ before you say you are done. For code in an app target (no `Package.swift`), giv
 `swiftformal check --gate --build-log <log> --target <AppTarget>`; `swiftformal check --build-log <log> --target
 <AppTarget>` checks every function of it.
 
+## Lines that can crash (no contract needed)
+
+`swiftformal crashes --package <package-dir> --json` (or on a built `.app` or `.xcarchive`) lists the crash checks the
+optimizer kept, at your lines: index, overflow, force unwrap, cast, precondition. It is a list of places to look at,
+**not a proof**: a listed line may never crash, and an empty list does not mean the code cannot crash. With
+`--baseline <file>` it fails (exit 1) on a new spot. Fix a new spot or explain it; do not update the baseline to hide it.
+
 ## Rules
 
 - **Only these mean proved:** `provedByLogic`, `provedByLogicAndWalk`, `provedByWalk` (for the walk's domain), and

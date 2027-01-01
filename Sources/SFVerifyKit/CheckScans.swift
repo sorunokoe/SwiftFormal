@@ -83,8 +83,7 @@ extension Check {
         note: (String) -> Void
     ) throws -> ScanReport {
         let plan = planned.plan
-        var compile = CompileOptions(files: plan.files, moduleName: scan.target, extraArguments: plan.arguments)
-        compile.compiler = plan.compiler
+        let compile = SwiftPMBuild.options(plan, module: scan.target)
         var options = VerifyOptions(conflictBudget: settings.budget, only: [])
         options.selector = settings.selector
         options.mutate = settings.mutate

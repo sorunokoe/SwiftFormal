@@ -20,6 +20,9 @@ package struct FunctionInfo: Sendable {
     let parameterNames: [Int: String]
     var argumentPlaces: [Int: ArgumentPlace] = [:]  // by value number: which parameter, and which tuple element
     var valueLocations: [String: SourceLocation] = [:]  // where each value (`%7`) is defined: places a refusal (U7)
+    /// On a peer `@Verify` wrote: which declaration it is the contract of, `<line>:<column>:<file>` (`SpecIndex`). Nil on
+    /// every other function, and on a peer of an older `@Verify`.
+    var contractOwner: String?
 
     /// `clamp` for `clamp(_:_:)`; `Counter.next` for a method.
     package var baseName: String { displayName.firstIndex(of: "(").map { String(displayName[..<$0]) } ?? displayName }
@@ -41,8 +44,12 @@ package struct CompileOptions: Sendable {
     package var configuration: BuildConfiguration = .debug
     /// The `swiftc` to run (an absolute path), for example the one a SwiftPM build used; nil: `xcrun --find swiftc`.
     package var compiler: String?
-    /// Passed to the frontend as they are: `-I`, `-F`, `-D`, `-swift-version`, `-target`, `-sdk`, ...
+    /// Passed to the frontend as they are: `-I`, `-F`, `-D`, `-swift-version`, `-target`, `-sdk`, ..., except that a
+    /// release build compiles without `DEBUG` (`BuildConditions`).
     package var extraArguments: [String]
+    /// `extraArguments` are the flags of one configuration of a SwiftPM or Xcode build, which may define conditions
+    /// that the other does not (`BuildConditions`). Otherwise they are the caller's own, the same in both but `DEBUG`.
+    package var flagsFromBuild = false
     /// `sfverify --paranoid`: the compiler checks its own SIL after every pass (`-sil-verify-all`; compiles take 40 to
     /// 75 % longer). It checks the compiler, not this reader: a malformed module stops the scan with a compiler error.
     package var verifiesCompilerSIL = false
@@ -70,6 +77,8 @@ package struct CompiledModule: Sendable {
     package var unlinkedModules: [String: String] = [:]
     /// The source files of the modules in `unlinkedModules` whose compile options were known (whose types are theirs).
     package var unlinkedModuleFiles: [String: [String]] = [:]
+    /// Conditions the module or a linked one tests whose value in the other build is not known (`BuildConditions`).
+    var unknownConditions: Set<String> = []
     /// Problems with the run as a whole, such as functions that may be missing (see `SILText.prepare`).
     package var warnings: [String] = []
     /// How the module was compiled, for the Scan proof cache (`ModuleCompiler.identity`); nil when unknown, which
@@ -108,7 +117,8 @@ package enum ModuleCompiler {
         return CompiledModule(
             module: module, functions: prepared.functions, silBytes: text.utf8.count,
             compileSeconds: compileSeconds, parseSeconds: parseSeconds, linkedModules: linked, unlinkedModules: imports.notLinked,
-            unlinkedModuleFiles: imports.notLinkedFiles, warnings: prepared.warnings,
+            unlinkedModuleFiles: imports.notLinkedFiles,
+            unknownConditions: BuildConditions.unknown(options).union(imports.unknownConditions), warnings: prepared.warnings,
             identity: identity(options, arguments: arguments, linked: linked, unlinked: imports.notLinked)
         )
     }
@@ -120,7 +130,7 @@ package enum ModuleCompiler {
         arguments += sdk.arguments
         arguments += try macroPluginArguments(sdk: sdk.path)
         // One module cache per compiler, not SwiftPM's per scratch path (plan item K9).
-        return arguments + (try withModuleCache(options.extraArguments)) + options.files
+        return arguments + (try withModuleCache(BuildConditions.arguments(options))) + options.files
     }
 
     static func emitSIL(_ options: CompileOptions) throws -> String {
@@ -240,7 +250,7 @@ enum SILText {
                     let (params, result) = splitSignature(String(raw[colon.upperBound...].dropLast(2)))
                     current = OpenFunction(
                         symbol: symbol, name: named.name, location: named.location, generated: named.generated,
-                        parameterTypes: params, resultType: result, byPrefix: byPrefix)
+                        parameterTypes: params, resultType: result, byPrefix: byPrefix, attributes: raw[..<symbolRange.lowerBound])
                 }
                 pendingName = nil
                 cleanLines.append(raw)

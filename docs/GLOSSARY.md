@@ -21,6 +21,10 @@ Plain words, one sentence each. For the big picture, read [MENTAL-MODEL.md](MENT
 
 **counterexample**: a real input that makes the check fail; you can run it again on the real function.
 
+**crash check**: a test the compiler keeps in the built program before an operation that can fail; if it fails, the app stops. **Spot**: one crash check at one line of your code.
+
+**crash map** (`swiftformal crashes`): the list of spots read from a built program. It proves nothing: a listed line may never crash, and a line not listed can still crash.
+
 **Domain**: the list (or description) of inputs a Walk goes through; `proved` always means "for this domain".
 
 **engine**: one of the three ways SwiftFormal checks code: **Scan** (the logic), **Walk**, and **symbolic proofs** (`SFProve`). `swiftformal check` runs Scan first, then only the walks Scan still needs.

@@ -93,15 +93,18 @@ struct Contract {
     }
 }
 
-/// Finds `f_requires(params) -> Bool` and `f_ensures(params, result) -> Bool` next to `f`, by name and parameter types.
-/// Only the peers `@Verify` wrote pair (`FunctionInfo.isVerifyPeer`); a hand-written one is listed in `Contract.ignored`,
-/// stays an ordinary function, and is never read as a contract.
+/// Finds `f_requires(params) -> Bool` and `f_ensures(params, result) -> Bool` next to `f`, by name, parameter types and
+/// the declaration `@Verify` is on. Only the peers `@Verify` wrote pair (`FunctionInfo.isVerifyPeer`), and only with the
+/// function they were written for (`attaches`): a contract is never borrowed by another function of the same name. A
+/// hand-written one is listed in `Contract.ignored`, stays an ordinary function, and is never read as a contract.
 struct SpecIndex {
     private let functions: [FunctionInfo]
     private let matched: Set<String>
     private let table: [String: Contract]
-    /// Function symbol → the `_requires` / `_ensures` named after it that pair with no function (a wrong shape).
+    /// Function symbol → the `_requires` / `_ensures` named after it that pair with no function.
     private let unpaired: [String: [FunctionInfo]]
+    /// The functions in `unpaired` with a peer of the right parameters: Scan cannot tell that `@Verify` is on them.
+    private let unowned: Set<String>
 
     init(_ functions: [FunctionInfo]) {
         self.functions = functions
@@ -109,10 +112,16 @@ struct SpecIndex {
         var matched: Set<String> = []
         // Functions by base name, in source order, so each lookup finds the same first match as a scan of all of them.
         var byBaseName: [String: [FunctionInfo]] = [:]
-        for f in functions { byBaseName[f.baseName, default: []].append(f) }
-        for f in functions where !f.baseName.hasSuffix("_requires") && !f.baseName.hasSuffix("_ensures") {
+        // The functions a contract of one name could belong to (a getter `x.getter` takes `x`'s).
+        var owners: [String: Int] = [:]
+        for f in functions {
+            byBaseName[f.baseName, default: []].append(f)
+            if !Self.isSpecName(f) { owners[Self.contractBase(f), default: 0] += 1 }
+        }
+        var unowned: Set<String> = []
+        for f in functions where !Self.isSpecName(f) {
             // A computed property `x` is the function `x.getter`; its contract is `x_ensures(_ result:)`.
-            let base = f.baseName.hasSuffix(".getter") ? String(f.baseName.dropLast(".getter".count)) : f.baseName
+            let base = Self.contractBase(f)
             var contract = Contract()
             let requiresTypes = Contract.requiresParameterTypes(of: f)
             let ensuresTypes = Contract.ensuresParameterTypes(of: f)
@@ -123,29 +132,56 @@ struct SpecIndex {
                 ensuresTypes.map(Self.passingForm) == Self.passingForm($0.parameterTypes)
             }
             // Only the peers `@Verify` wrote are the contract; a hand-written function of the same shape is not read.
-            contract.requires = requires.first(where: \.isVerifyPeer)
-            contract.ensures = ensures.first(where: \.isVerifyPeer)
+            let alone = owners[base] == 1
+            contract.requires = requires.first { $0.isVerifyPeer && Self.attaches($0, to: f, alone: alone) }
+            contract.ensures = ensures.first { $0.isVerifyPeer && Self.attaches($0, to: f, alone: alone) }
             contract.ignored = (requires + ensures).filter { !$0.isVerifyPeer }
             if contract.requires != nil || contract.ensures != nil || !contract.ignored.isEmpty {
                 table[f.symbol] = contract
                 if let r = contract.requires { matched.insert(r.symbol) }
                 if let e = contract.ensures { matched.insert(e.symbol) }
             }
+            if (requires + ensures).contains(where: \.isVerifyPeer) { unowned.insert(f.symbol) }
         }
         self.table = table
         self.matched = matched
-        // A spec that pairs with no function is told to each function it is named after that lacks that half of a
-        // contract, so its verdict does not read as checked against a contract it never saw (round 6, L9). Only a peer
-        // `@Verify` wrote is a spec; a hand-written one is an ordinary function (`Contract.ignored`).
+        self.unpaired = Self.unpairedSpecs(functions, byBaseName: byBaseName, table: table, matched: matched)
+        self.unowned = unowned
+    }
+
+    /// A spec that pairs with no function is told to each function it is named after that lacks that half of a
+    /// contract, so its verdict does not read as checked against a contract it never saw (round 6, L9). Only a peer
+    /// `@Verify` wrote is a spec; a hand-written one is an ordinary function (`Contract.ignored`).
+    private static func unpairedSpecs(
+        _ functions: [FunctionInfo], byBaseName: [String: [FunctionInfo]], table: [String: Contract], matched: Set<String>
+    ) -> [String: [FunctionInfo]] {
         var unpaired: [String: [FunctionInfo]] = [:]
-        for f in functions where !f.baseName.hasSuffix("_requires") && !f.baseName.hasSuffix("_ensures") {
-            let base = f.baseName.hasSuffix(".getter") ? String(f.baseName.dropLast(".getter".count)) : f.baseName
+        for f in functions where !isSpecName(f) {
+            let base = contractBase(f)
             let contract = table[f.symbol] ?? Contract()
             let halves = [(contract.requires, "_requires"), (contract.ensures, "_ensures")].filter { $0.0 == nil }
             let specs = halves.flatMap { byBaseName[base + $0.1] ?? [] }.filter { $0.isVerifyPeer && !matched.contains($0.symbol) }
             if !specs.isEmpty { unpaired[f.symbol] = specs }
         }
-        self.unpaired = unpaired
+        return unpaired
+    }
+
+    private static func isSpecName(_ f: FunctionInfo) -> Bool {
+        f.baseName.hasSuffix("_requires") || f.baseName.hasSuffix("_ensures")
+    }
+
+    private static func contractBase(_ f: FunctionInfo) -> String {
+        f.baseName.hasSuffix(".getter") ? String(f.baseName.dropLast(".getter".count)) : f.baseName
+    }
+
+    /// Whether the peer `spec` was written for `f`. `@Verify` tags a peer with the declaration it is on
+    /// (`FunctionInfo.contractOwner`), so it pairs with the function the compiler places there only. An untagged peer
+    /// (an older `@Verify`) pairs only when `f` is the one function of its name; with more (overloads, `private` ones of
+    /// other files) Scan cannot tell which one `@Verify` is on, and none gets the contract.
+    private static func attaches(_ spec: FunctionInfo, to f: FunctionInfo, alone: Bool) -> Bool {
+        guard let owner = spec.contractOwner else { return alone }
+        guard let place = f.location, let file = place.file.split(separator: "/").last else { return false }
+        return owner == "\(place.line):\(place.column):\(file)"
     }
 
     /// SIL types as Swift wrote them, for pairing a spec with its function: without how a value is passed, and with
@@ -195,9 +231,11 @@ struct SpecIndex {
 
     func isSpec(_ symbol: String) -> Bool { matched.contains(symbol) }
     func unpaired(for symbol: String) -> [FunctionInfo] { unpaired[symbol] ?? [] }
+    func isUnowned(_ symbol: String) -> Bool { unowned.contains(symbol) }
 
     /// A `_requires` / `_ensures` that `@Verify` wrote and that pairs with no function (its shape is one Scan cannot
-    /// pair): reported as a function of its own, so the contract it holds is seen to be unchecked.
+    /// pair, or Scan cannot tell which function it is for): reported as a function of its own, so the contract it holds
+    /// is seen to be unchecked.
     static func isUnpairedPeer(_ info: FunctionInfo, _ specs: Self) -> Bool {
         info.isVerifyPeer && (info.baseName.hasSuffix("_requires") || info.baseName.hasSuffix("_ensures")) && !specs.isSpec(info.symbol)
     }

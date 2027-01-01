@@ -112,7 +112,12 @@ SANDBOXES: dict[str, Sandbox] = {
         S("SFVerifyKit", "SFCrossCheck"), None, (GOLDEN,), kind="tool"),
     # `swiftformal`: the one front door (`check`, `doctor`, `lsp`). Its logic lives in SFVerifyKit (`CheckTests`).
     "SwiftFormalCLI": Sandbox(
-        S("SFVerifyKit", "SFLanguageServer"), None, ("swift build --product swiftformal", GATE), kind="tool"),
+        S("SFVerifyKit", "SFLanguageServer", "SFCrashMap"), None, ("swift build --product swiftformal", GATE),
+        kind="tool"),
+    # `swiftformal crashes`: reads a built program (Mach-O and dSYM) and lists the crash checks left at the user's lines.
+    # It shares no code with Scan and proves nothing. Its end-to-end test (`CrashMapEndToEndSlowTests`) builds a program.
+    "SFCrashMap": Sandbox(
+        S(), "SFCrashMapTests", ("swift build --product swiftformal",)),
     # `swiftformal lsp`: runs each check as a child `swiftformal check --json` (docs/guides/editor.md). Its end-to-end
     # test (`LanguageServerSlowTests`) drives the built server over pipes; it runs in the slow lane.
     "SFLanguageServer": Sandbox(

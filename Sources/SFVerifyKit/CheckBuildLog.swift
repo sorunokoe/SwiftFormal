@@ -38,8 +38,7 @@ extension Check {
         let logText = try SwiftPMBuild.readBuildLog(scan.log, module: scan.target)
         let scratch = scan.scratch
         let plan = try SwiftPMBuild.plan(log: logText, target: scan.target, scratch: scratch, cacheDirectory: scan.cacheDirectory)
-        var compile = CompileOptions(files: plan.files, moduleName: scan.target, extraArguments: plan.arguments)
-        compile.compiler = plan.compiler
+        let compile = SwiftPMBuild.options(plan, module: scan.target)
         var options = VerifyOptions(conflictBudget: settings.budget, only: [])
         options.selector = settings.selector
         options.mutate = settings.mutate

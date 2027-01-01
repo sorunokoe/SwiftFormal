@@ -11,6 +11,7 @@ with [MENTAL-MODEL.md](MENTAL-MODEL.md). If this page and the code disagree, the
 | Walk (`Prove`) | Compiler, your `Domain`, the enumerator | Counterexamples replay on the real function | Domain builders |
 | Symbolic proofs (`SFProve`) | Compiler, bit-blaster, your `SymbolicInt` copy, multiplication lemmas | Every `proved`, by `SFCheck` | Encoding and lemmas against real execution |
 | Editor (`swiftformal lsp`) | Edit and file events; staleness by package | Shows `swiftformal check` results only | — |
+| Crash map (`swiftformal crashes`) | The optimizer removes only checks that cannot fail; our reader of the built program; Xcode's `atos` and `dwarfdump` | Nothing: it proves nothing | Listing against programs with known crashes |
 
 ## Scan (`swiftformal check`) and the Build Gate (`--gate`)
 
@@ -54,6 +55,9 @@ Scan models Swift and library code itself, so its list is the longest.
   parameters, result, `self`. SIL passing (`@out`, `@in_guaranteed`) is ignored and tuples are split. A `mutating`
   method's `ensures` gets the value before the call as `old` and after it as `self`. A getter pairs with
   `<property>_ensures(_ result:)`. A function with any other `inout` parameter gets no `ensures`.
+- A peer belongs to one declaration: `@Verify` tags it with that declaration's place (`@_semantics`), and it pairs only
+  with the function the compiler puts there, never with an overload or a `private` function of another file. A peer
+  without the tag (an older `@Verify`) pairs only when one function has that name.
 - A type name declared more than once in scope is refused: SIL does not say which one it means. The compiler is
   trusted to say whether an imported module declares a name.
 
@@ -289,6 +293,9 @@ literal's handle is a hash of its bytes; a collision between two texts in one ru
   read module declares. Trusted for a foreign object:
   1. Each getter, setter or method returns normally. An Objective-C exception, a Kotlin exception (a Kotlin function
      without `@Throws` ends the process) or a crash in foreign code is not a Swift trap and not covered by `safe`.
+     Apple APIs known to raise or trap are the exception: Scan refuses them instead (`SILRaisingCalls.swift`), such as
+     `substring(from:)` of an `NSString`, `removeObject(at:)` of an `NSMutableArray` or `NSDecimalNumber` arithmetic.
+     The list holds the known ones; any other Apple method that raises is still assumed to return.
   2. It changes nothing Scan reads and calls back into no code of the read modules. Checked: no read class subclasses
      or conforms to the type, directly or through a foreign supertype (compiler probe, `ForeignTypeCheck`); no read
      module implements a same-named member for Objective-C, swaps methods (`method_exchangeImplementations`,
@@ -321,7 +328,8 @@ framework; `SILBinaryTypes.swift`, `SILOpaqueCalls.swift`, `BinaryTypeCheck`).
   `ordinal`, the bridging calls, `Double(truncating:)`, an Objective-C method, `==` through `isEqual:`, a Foundation
   call not listed above, a localization call) gives any value of its type, a fresh one each call, and is assumed to
   (1) return: not trap, throw or stop the process; (2) change nothing Scan reads and call no code of the read modules;
-  (3) return a valid value. Its arguments must hold no code of the read modules; a closure, an existential, a value of
+  (3) return a valid value. Apple calls known to raise or trap (`SILRaisingCalls.swift`) are refused, not assumed.
+  Its arguments must hold no code of the read modules; a closure, an existential, a value of
   a read package type or an `inout` is refused. Localization is assumed deterministic: the same key, table, bundle and
   locale give the same text during one call ([KNOWN-ISSUES](KNOWN-ISSUES.md) 21).
 - **Listed:** each call is in the function's `assumptions` (JSON), an `assumes:` line (text) or a `note:` (gate), also
@@ -368,15 +376,20 @@ Foundation values are read only in part: see [KNOWN-ISSUES](KNOWN-ISSUES.md) 6 t
   classes, and types your classes subclass or conform to stay `unsupported`.
 - **Classes:** `begin_access [dynamic]` is read only where it cannot fail inside the function. A function with a class
   parameter is never `safe` (its caller may hold an access).
-- **Loops** in the scanned function use the invariant `true` at each header. `safe` or `contractHolds` holds for runs
-  that end; termination is not proved. Loops in called functions are `unsupported`.
+- **Loops** in the scanned function: each pass is proved from any state at the loop header, using only `for-in`
+  iterator well-formedness (a checked invariant, above). `safe` or `contractHolds` holds for runs that end; termination
+  is not proved. Loops in called functions are `unsupported`.
   - `for-in` over a range, closed range, array, slice, set, dictionary, `zip`, `enumerated()`, `indices` or `Int`
-    stride uses the same proof. Elements are unknown, so safety that depends on them, or on the loop variable versus a count
-    (`for i in a.indices { a[i] }`), is `undecided`.
+    stride uses the same proof. Elements are unknown, so safety that depends on them is `undecided`.
+  - If that fails, it is proved again with relations to each loop's entry state (`SILLoopRelations.swift`): a value is
+    unchanged, only grows or shrinks, or follows an iterator. The entry state is computed from the code before the loop
+    (`SILLoopCircuit.swift`, trusted). The solver only picks the relations; each is checked on entry and on every pass,
+    like any invariant, by `SFCheck`.
   - If that fails, a function with one loop and no `ensures` is tried by 2-induction (`SILUnwind.swift`): two header
     visits unrolled without a trap, and a safe returning iteration implies a safe next one. Also partial correctness.
-  - Then loops are unrolled to find a trap (8 header visits). A trap found is a real run; none
-    found proves nothing and stays `undecided`.
+  - Then loops are unrolled to find a trap (8 header visits). A trap found is a real run: if it involves unknown values
+    (such as array elements), it is kept only if the inputs trap for every value of them. None found proves nothing and
+    stays `undecided`.
 - **Throwing** (`throw`, `try`, `try?`, `do`/`catch` between your functions) is read. A throw is not a trap; the error
   is held but not read; `_ensures` holds on normal returns. Destroying an `any Error` box must run no code of yours.
 - **Floating point:** a `Double`, `Float` or `Float16` is its IEEE 754 bit pattern. Exact: comparisons, classifications
@@ -385,7 +398,11 @@ Foundation values are read only in part: see [KNOWN-ISSUES](KNOWN-ISSUES.md) 6 t
   which LLVM may pass on), so a trap that depends on them is `undecided`. Square roots and other math functions,
   `truncatingRemainder`, fused multiply-add and IEEE `minimum`/`maximum` give unknown results.
 - **Configurations:** by default a verdict holds in debug and release: a failed `assert` is a trap, and so is a trap
-  that appears once release removes an `assert` and its condition's side effects. `-Ounchecked` is not covered.
+  that appears once release removes an `assert` and its condition's side effects, or compiles other `#if` branches. The
+  release build is the debug build's flags without `DEBUG`, with `-assert-config Release` and the manifest's defines for
+  each configuration; where that is not known, nothing is proved
+  ([Debug and release builds](guides/scan.md#debug-and-release-builds), also what is not modelled). Trusted: release
+  differs from debug in no other way. `-Ounchecked` is not covered.
 - **Fit:** bit, index and numeric kernels (about a quarter to a third of swift-collections' low-level targets), not
   app plumbing (0 to 2%).
 
@@ -447,6 +464,18 @@ and nothing the server was told about since could have changed it.
 - **Not claimed:** unsaved text (never checked); code the last check did not read; code after an edit. `⚠ stale` and
   `? unchecked` are never proofs; a stale verdict comes back only from a check of the new text. A
   `~ walked … (sample)` lens is evidence, not proof.
+
+## The crash map (`swiftformal crashes`)
+
+The crash map makes no claim of safety, so nothing in it is proved or checked by `SFCheck`. What its list rests on:
+
+- The compiler removes only checks that can never fail, so each check left in the optimized code is a place the program
+  can stop. A listed line may still never stop it.
+- Reading the program: our Mach-O and arm64 reader (`brk`, and calls to functions that never return, from a list), and
+  Xcode's `atos` and `dwarfdump` for the lines. A missed instruction or a wrong line gives a shorter or wrong list.
+- Which checks of standard library copies to show is a hand-written list of arguments a caller can get wrong.
+- An empty list is **not** a proof: Apple frameworks, memory faults, deadlocks and data races are not read
+  ([guide](guides/crashes.md#what-it-does-not-see)).
 
 ## The trusted core is kept small and independent
 

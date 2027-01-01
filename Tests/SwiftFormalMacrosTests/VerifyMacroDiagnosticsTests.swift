@@ -61,35 +61,7 @@ private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro
                 return x
             }
             """,
-            expandedSource: """
-                func half(_ x: Bool) -> Bool {
-                    #ensures { $0 == x }
-                    return x
-                }
-
-                func verify_half(budget: SwiftFormal.Budget = .default) -> SwiftFormal.Report {
-                    SwiftFormal._verifyContracts(
-                        "half",
-                        { (input: Bool) -> Bool in
-                            let __sf_result: Bool = half(input)
-                            let x = input
-                            if !(({ $0 == x
-                                    })(__sf_result)) {
-                                SwiftFormal.Contract.ensuresFailed("{ $0 == x }")
-                            }
-                            return __sf_result
-                        },
-                        over: SwiftFormal.Domain.ofParameterType((Bool).self),
-                        budget: budget
-                    )
-                }
-
-                func half_ensures(_ x: Bool, _ __sf_result: Bool) -> Bool {
-                    ({
-                            $0 == x
-                        })(__sf_result)
-                }
-                """,
+            expandedSource: halfExpanded,
             diagnostics: [
                 DiagnosticSpec(
                     message: "write `checks: .debugOnly` or `checks: .always`; @Verify reads the choice from the source", line: 1,
@@ -119,3 +91,34 @@ private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro
         )
     }
 }
+
+private let halfExpanded = """
+    func half(_ x: Bool) -> Bool {
+        #ensures { $0 == x }
+        return x
+    }
+
+    func verify_half(budget: SwiftFormal.Budget = .default) -> SwiftFormal.Report {
+        SwiftFormal._verifyContracts(
+            "half",
+            { (input: Bool) -> Bool in
+                let __sf_result: Bool = half(input)
+                let x = input
+                if !(({ $0 == x
+                        })(__sf_result)) {
+                    SwiftFormal.Contract.ensuresFailed("{ $0 == x }")
+                }
+                return __sf_result
+            },
+            over: SwiftFormal.Domain.ofParameterType((Bool).self),
+            budget: budget
+        )
+    }
+
+    @_semantics("swiftformal.contract:2:6:test.swift")
+    func half_ensures(_ x: Bool, _ __sf_result: Bool) -> Bool {
+        ({
+                $0 == x
+            })(__sf_result)
+    }
+    """

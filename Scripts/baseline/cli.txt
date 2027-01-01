@@ -152,7 +152,7 @@ sfverify --gate --proof-cache=out Examples/does-not-exist.swift
   stderr 'sfverify: warning: --proof-cache is ignored with --gate' sha=c9c51ed1b399
 swiftformal --help
   exit 0
-  stdout 'swiftformal — prove with logic first, for every input; walks check the promises the tests state.' sha=4b6601dcf6b8
+  stdout 'swiftformal — prove with logic first, for every input; walks check the promises the tests state.' sha=8a7c6f733f5c
   stderr '' sha=e3b0c44298fc
 swiftformal check --format pdf
   exit 2
@@ -165,7 +165,7 @@ swiftformal check --format
 swiftformal check --at Package.swift:3
   exit 2
   stdout '' sha=e3b0c44298fc
-  stderr 'check needs at least one --scan <package-dir>:<target>, or --build-log <file> --target <name>' sha=431a348dc68e
+  stderr 'check needs at least one --scan <package-dir>:<target>, or --build-log <file> --target <name>' sha=47a7a251c896
 swiftformal check --at Package.swift
   exit 2
   stdout '' sha=e3b0c44298fc
@@ -290,6 +290,34 @@ swiftformal strings --help
   exit 0
   stdout 'swiftformal strings — check localization catalogues; no build and no solver.' sha=980506bc0b91
   stderr '' sha=e3b0c44298fc
+swiftformal crashes --help
+  exit 0
+  stdout 'swiftformal crashes — list the lines of your code that can stop the app, read from the built program' sha=00899282ad7e
+  stderr '' sha=e3b0c44298fc
+swiftformal crashes
+  exit 2
+  stdout '' sha=e3b0c44298fc
+  stderr 'swiftformal crashes — list the lines of your code that can stop the app, read from the built program' sha=00899282ad7e
+swiftformal crashes --bogus
+  exit 2
+  stdout '' sha=e3b0c44298fc
+  stderr 'unknown option --bogus' sha=03efcb11e11b
+swiftformal crashes --format pdf App.app
+  exit 2
+  stdout '' sha=e3b0c44298fc
+  stderr 'unknown format pdf: text, json, xcode or github' sha=3d5e7bbe001b
+swiftformal crashes --update-baseline App.app
+  exit 2
+  stdout '' sha=e3b0c44298fc
+  stderr '--update-baseline needs --baseline <file>' sha=aa2aeb58daaa
+swiftformal crashes Examples/does-not-exist.swift
+  exit 2
+  stdout '' sha=e3b0c44298fc
+  stderr 'swiftformal crashes: <ROOT>/Examples/does-not-exist.swift does not exist' sha=cce09ab49c10
+swiftformal crashes --package Examples/does-not-exist.swift
+  exit 2
+  stdout '' sha=e3b0c44298fc
+  stderr 'no Package.swift in Examples/does-not-exist.swift' sha=04f04514a887
 sfgen (no arguments)
   exit 2
   stdout '' sha=e3b0c44298fc

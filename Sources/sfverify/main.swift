@@ -29,6 +29,8 @@ var budgetGiven = false
 var configurations: [BuildConfiguration] = [.debug, .release]
 var crossCheck: CrossCheck?
 var compiler: String?
+/// Whether `extra` came from a build (`--build`, `--build-log`), whose conditions may differ in another configuration.
+var flagsFromBuild = false
 var buildLog: String?
 var scratchPath: String?
 var cacheDirectory: String?
@@ -56,6 +58,7 @@ func fail(_ message: String) -> Never {
 @MainActor func compileOptions() -> CompileOptions {
     var options = CompileOptions(files: files, moduleName: module, optimization: optimization, extraArguments: extra)
     options.compiler = compiler
+    options.flagsFromBuild = flagsFromBuild
     options.verifiesCompilerSIL = paranoid
     return options
 }
@@ -184,6 +187,7 @@ do {
         logArguments = plan.arguments
         module = target
         compiler = plan.compiler
+        flagsFromBuild = true
     } else if let package {
         if build {
             guard let target else { fail("--build needs --target") }
@@ -192,6 +196,7 @@ do {
             extra += plan.arguments
             module = target
             compiler = plan.compiler
+            flagsFromBuild = true
         } else {
             let found = try SFVerify.packageFiles(root: package, target: target)
             files += found.files

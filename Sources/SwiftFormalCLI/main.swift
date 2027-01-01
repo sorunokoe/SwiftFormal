@@ -14,6 +14,8 @@ let usage = """
       swiftformal check --gate [--package <dir>] [--target <name> …] [--strict]
                                                   the build-time check: every @Verify promise,
                                                   as Xcode errors and warnings (`swiftformal check --gate --help`)
+      swiftformal crashes <app>|--package <dir>   list the lines of your code that can stop the app, read from
+                                                  the built program (`swiftformal crashes --help`)
       swiftformal doctor [--package <dir>]        check the setup: compiler pin, release build, package wiring
       swiftformal strings <path> [--sources <dir>]
                                                   check localization catalogues: missing languages, format
@@ -166,6 +168,12 @@ case let removed where removedCommands[removed] != nil: fail(removedCommands[rem
 case "check": if args.contains("--gate") { runGate(args) }
 case "doctor": doctor(args)
 case "strings": runStrings(args)
+case "crashes":
+    #if canImport(SFCrashMap)
+        runCrashes(args)
+    #else
+        fail("swiftformal crashes is built on macOS only")
+    #endif
 case "lsp":
     #if canImport(SFLanguageServer)
         runLanguageServer(args)

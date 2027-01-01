@@ -3,9 +3,10 @@ extension ScanZoo {
     /// Every function of the zoo, and what Scan must say about each.
     static let source =
         baseSource + "\n" + floatSource + "\n" + coverageSource + "\n" + combinationSource + "\n"
-        + combinationContractSource + "\n" + contractSource
+        + combinationContractSource + "\n" + contractSource + "\n" + loopSource
     static let entries =
         baseEntries + floatEntries + coverageEntries + combinationEntries + combinationContractEntries + contractEntries
+        + loopEntries
 
     static let floatSource = """
         public func scaledBound(_ x: Double) -> Int { Int((abs(x) * 10.0).rounded()) }

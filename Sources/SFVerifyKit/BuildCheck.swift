@@ -128,7 +128,7 @@ package enum BuildCheck {
         let verb = function.status == .mayTrap ? "may trap" : "breaks its promise"
         guard let example = function.counterexample else { return [line(function.location, .error, "\(function.name) \(verb)")] }
         let place = inSource(example.at) ?? function.location
-        var lines = [line(place, .error, "\(function.name) \(verb): \(example.failure) when \(example.inputs.joined(separator: ", "))")]
+        var lines = [line(place, .error, "\(function.name) \(verb): \(example.failure)\(example.whenClause)")]
         if let replay = example.replay { lines.append(line(place, .note, "replay: \(replay)")) }
         return lines
     }
@@ -277,8 +277,10 @@ package enum BuildCheck {
             : "the parameters of \(target), then its result if it returns one, then `old: Self` if it is mutating"
         let pairing = "no \(target) in the same type takes the parameters it expects (\(shape))"
         guard function.origin == nil else {
-            // A peer `@Verify` wrote, in a shape Scan cannot pair.
-            return line(function.location, .error, "\(function.name) checks nothing: \(pairing)")
+            // A peer `@Verify` wrote, in a shape Scan cannot pair, or for a function Scan cannot tell apart.
+            return line(
+                function.location, .error,
+                "\(function.name) checks nothing: \(pairing), or Scan cannot tell which function its @Verify is on")
         }
         return line(
             function.location, .error,

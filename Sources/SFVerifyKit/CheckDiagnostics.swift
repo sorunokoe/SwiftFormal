@@ -82,13 +82,13 @@ extension CheckReport {
         var out = [
             line(
                 place, severity,
-                "\(f.name) \(e.failure) when \(e.inputs.joined(separator: ", ")) — concrete counterexample (logic, every input)")
+                "\(f.name) \(e.failure)\(e.whenClause) — concrete counterexample (logic, every input)")
         ]
         if let result = e.result { out += note(place, "returns \(result)") }
         if let replay = e.replay { out += note(place, "replay: \(replay)") }
         if e.at != nil, e.at != f.location { out += note(f.location, "in \(f.name)") }
         for more in f.moreTraps ?? [] {
-            out += note(more.at ?? f.location, "also \(more.failure) when \(more.inputs.joined(separator: ", "))")
+            out += note(more.at ?? f.location, "also \(more.failure)\(more.whenClause)")
         }
         return out
     }

@@ -82,9 +82,11 @@ package enum SwiftPMBuild {
         return sources.contains { !URL(fileURLWithPath: $0).resolvingSymlinksInPath().path.hasPrefix(resolvedScratch) }
     }
 
-    static func options(_ plan: Plan) -> CompileOptions {
-        var options = CompileOptions(files: plan.files, moduleName: plan.module, extraArguments: plan.arguments)
+    /// The options of `plan`'s target (of `module`, if given), whose flags are those of the build.
+    package static func options(_ plan: Plan, module: String? = nil) -> CompileOptions {
+        var options = CompileOptions(files: plan.files, moduleName: module ?? plan.module, extraArguments: plan.arguments)
         options.compiler = plan.compiler
+        options.flagsFromBuild = true
         return options
     }
 

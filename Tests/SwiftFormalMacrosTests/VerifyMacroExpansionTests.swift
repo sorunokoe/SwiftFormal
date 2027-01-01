@@ -35,42 +35,7 @@ private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro
                 }
             }
             """,
-            expandedSource: """
-                func name(of index: Int) -> String {
-                    #if DEBUG
-                    if !(index >= 0) {
-                        SwiftFormal.Contract.requiresFailed("index >= 0")
-                    }
-                    #endif
-                    return { () -> String in
-                        switch index {
-                            case 0:
-                            "zero"
-                            default:
-                            "many"
-                            }
-                    }()
-                }
-
-                func verify_name(budget: SwiftFormal.Budget = .default) -> SwiftFormal.Report {
-                    SwiftFormal._verifyContracts(
-                        "name",
-                        { (input: Int) in
-                            name(of: input)
-                        },
-                        over: .int(0 ... 3),
-                        budget: budget,
-                        requires: { (input: Int) -> Bool in
-                            let index = input
-                            return (index >= 0)
-                        }
-                    )
-                }
-
-                func name_requires(_ index: Int) -> Bool {
-                    (index >= 0)
-                }
-                """,
+            expandedSource: nameExpanded,
             macroSpecs: macros
         )
     }
@@ -87,6 +52,44 @@ private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro
         assertExpansion(pushSource, expandedSource: pushExpanded, macroSpecs: macros)
     }
 }
+
+private let nameExpanded = """
+    func name(of index: Int) -> String {
+        #if DEBUG
+        if !(index >= 0) {
+            SwiftFormal.Contract.requiresFailed("index >= 0")
+        }
+        #endif
+        return { () -> String in
+            switch index {
+                case 0:
+                "zero"
+                default:
+                "many"
+                }
+        }()
+    }
+
+    func verify_name(budget: SwiftFormal.Budget = .default) -> SwiftFormal.Report {
+        SwiftFormal._verifyContracts(
+            "name",
+            { (input: Int) in
+                name(of: input)
+            },
+            over: .int(0 ... 3),
+            budget: budget,
+            requires: { (input: Int) -> Bool in
+                let index = input
+                return (index >= 0)
+            }
+        )
+    }
+
+    @_semantics("swiftformal.contract:2:6:test.swift")
+    func name_requires(_ index: Int) -> Bool {
+        (index >= 0)
+    }
+    """
 
 private let pushSource = """
     struct Stack {
@@ -118,6 +121,7 @@ private let pushExpanded = """
             return __sf_result
         }
 
+        @_semantics("swiftformal.contract:4:19:test.swift")
         func push_ensures(_ x: UInt8, _ __sf_result: Int, old: Self) -> Bool {
             ({ count, _ in
                     count == items.count
@@ -173,10 +177,12 @@ private let stepExpanded = """
             return __sf_result
         }
 
+        @_semantics("swiftformal.contract:4:19:test.swift")
         func step_requires(_ amount: Int8) -> Bool {
             (amount >= 0)
         }
 
+        @_semantics("swiftformal.contract:4:19:test.swift")
         func step_ensures(_ amount: Int8, _ __sf_result: Bool, old: Self) -> Bool {
             ({ moved, old in
                     moved == (value != old.value)
@@ -239,10 +245,12 @@ private let atLeastExpanded = """
             )
         }
 
+        @_semantics("swiftformal.contract:3:17:test.swift")
         static func atLeast_requires(_ x: Int8) -> Bool {
             (x >= 0)
         }
 
+        @_semantics("swiftformal.contract:3:17:test.swift")
         static func atLeast_ensures(_ x: Int8, _ __sf_result: Int8) -> Bool {
             ({
                     $0 >= x
@@ -296,10 +304,12 @@ private let alwaysExpanded = """
         )
     }
 
+    @_semantics("swiftformal.contract:2:6:test.swift")
     func atLeast_requires(_ x: Int8) -> Bool {
         (x >= 0)
     }
 
+    @_semantics("swiftformal.contract:2:6:test.swift")
     func atLeast_ensures(_ x: Int8, _ __sf_result: Int8) -> Bool {
         ({
                 $0 >= x

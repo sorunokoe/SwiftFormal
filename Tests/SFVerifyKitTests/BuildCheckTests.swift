@@ -137,6 +137,13 @@ import Testing
         #expect(result.diagnostics.contains { $0.contains(": note: [SwiftFormal] replay: discounted(") })
     }
 
+    @Test func aFailureOfAFunctionWithNoInputsSaysNothingAboutWhen() {
+        let example = ScanCounterexample(inputs: [], result: nil, failure: "traps: arithmetic overflow", at: nil, replay: nil)
+        let result = BuildCheck.evaluate(
+            report([function("boom()", .mayTrap, line: 5, example: example)]), promises: [promise("boom", .verify, line: 4)])
+        #expect(result.diagnostics.first?.hasSuffix("boom() may trap: traps: arithmetic overflow") == true)
+    }
+
     @Test func aTrapInsideMacroCodeIsShownAtTheFunction() {
         let example = ScanCounterexample(
             inputs: ["a = 1"], result: nil, failure: "overflow",

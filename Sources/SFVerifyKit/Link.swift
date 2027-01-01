@@ -7,6 +7,7 @@ extension ModuleCompiler {
         var notLinked: [String: String] = [:]
         /// The source files of each module in `notLinked` whose compile options were known.
         var notLinkedFiles: [String: [String]] = [:]
+        var unknownConditions: Set<String> = []
         var compileSeconds = 0.0
         var parseSeconds = 0.0
     }
@@ -18,8 +19,7 @@ extension ModuleCompiler {
     static func linkImports(
         into module: inout SILModule, options: CompileOptions, dependency: (String) throws -> CompileOptions?
     ) -> LinkedImports {
-        var result = LinkedImports()
-        var seen: Set<String> = [options.moduleName]
+        var (result, seen) = (LinkedImports(), Set([options.moduleName]))
         var level = module.imports
         while !level.isEmpty {
             // `dependency` may run a `swift build`, so it is asked one module at a time.
@@ -30,6 +30,7 @@ extension ModuleCompiler {
                     other.optimization = options.optimization
                     other.configuration = options.configuration
                     other.verifiesCompilerSIL = options.verifiesCompilerSIL
+                    result.unknownConditions.formUnion(BuildConditions.unknown(other))
                     wanted.append((name, other))
                 } catch {
                     result.notLinked[name] = "\(error)"
