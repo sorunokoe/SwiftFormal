@@ -111,11 +111,50 @@ public func floats(
     use(f.bitPattern)
     use(Double(bitPattern: u64))
     use(Float(bitPattern: u32))
-    // C math functions: calls into libm, which has no body to pin (`SILFloatSummaries.addMathFunctions`).
+    // `_stdlib_squareRoot` and `_stdlib_squareRootf` (`SILFloatSummaries.addMathFunctions`).
     use(d.squareRoot())
-    use(sqrt(f))
-    use(floor(d))
-    use(pow(d, d))
+    use(f.squareRoot())
+}
+
+/// The C math functions (`SILFloatSummaries.addMathFunctions`): calls into libm, which has no body to pin, so this
+/// only checks that each symbol in the table is the one the compiler prints.
+public func libm(_ d: Double, _ e: Double, _ f: Float, _ g: Float) {
+    use(sqrt(d)); use(sqrtf(f))
+    use(cbrt(d)); use(cbrtf(f))
+    // For a `Double`, `exp`, `exp2`, `log`, `log2`, `log10`, `sin`, `cos` and `rint` are intrinsics, not calls.
+    use(expf(f)); use(exp2f(f))
+    use(expm1(d)); use(expm1f(f))
+    use(logf(f)); use(log2f(f)); use(log10f(f))
+    use(log1p(d)); use(log1pf(f))
+    use(sinf(f)); use(cosf(f))
+    use(tan(d)); use(tanf(f))
+    use(asin(d)); use(asinf(f))
+    use(acos(d)); use(acosf(f))
+    use(atan(d)); use(atanf(f))
+    use(sinh(d)); use(sinhf(f))
+    use(cosh(d)); use(coshf(f))
+    use(tanh(d)); use(tanhf(f))
+    use(asinh(d)); use(asinhf(f))
+    use(acosh(d)); use(acoshf(f))
+    use(atanh(d)); use(atanhf(f))
+    use(erf(d)); use(erff(f))
+    use(erfc(d)); use(erfcf(f))
+    use(tgamma(d)); use(tgammaf(f))
+    use(pow(d, e)); use(powf(f, g))
+    use(atan2(d, e)); use(atan2f(f, g))
+    use(hypot(d, e)); use(hypotf(f, g))
+    use(fmod(d, e)); use(fmodf(f, g))
+    use(remainder(d, e)); use(remainderf(f, g))
+    use(copysign(d, e)); use(copysignf(f, g))
+    use(fmin(d, e)); use(fminf(f, g))
+    use(fmax(d, e)); use(fmaxf(f, g))
+    use(fdim(d, e)); use(fdimf(f, g))
+    use(floor(d)); use(floorf(f))
+    use(ceil(d)); use(ceilf(f))
+    use(trunc(d)); use(truncf(f))
+    use(round(d)); use(roundf(f))
+    use(rintf(f))
+    use(fabs(d)); use(fabsf(f))
 }
 
 public func dictionaries(_ a: [Int: Int], _ k: Int, _ s: Set<Int>) {

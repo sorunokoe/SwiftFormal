@@ -41,6 +41,8 @@ package enum FloatSummary: Sendable, Hashable {
         "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "erf", "erfc", "tgamma",
     ]
     static let binaryMath = ["pow", "atan2", "hypot", "fmod", "remainder", "copysign", "fmin", "fmax", "fdim"]
+    /// For a `Double` the compiler calls an LLVM intrinsic instead of these C functions, so they have no `Double` row.
+    static let intrinsicForDouble: Set<String> = ["exp", "exp2", "log", "log2", "log10", "sin", "cos", "rint"]
     static let roundingMath: [String: FloatRounding] = [
         "floor": .down, "ceil": .up, "trunc": .towardZero, "round": .toNearestOrAwayFromZero, "rint": .toNearestOrEven,
     ]
@@ -74,7 +76,8 @@ extension StdlibSummary {
     private static func addMathFunctions(to table: inout [String: Entry]) {
         // `$sSo4sqrtyS2dFTo`: `(Double) -> Double`; `$sSo5atan2yS2d_SdtFTo`: `(Double, Double) -> Double`.
         func add(_ name: String, _ arity: Int, _ summary: FloatSummary) {
-            for (symbolName, type) in [(name, ("d", "Sd")), (name + "f", ("f", "Sf"))] {
+            for (symbolName, type) in [(name, ("d", "Sd")), (name + "f", ("f", "Sf"))]
+            where type.0 == "f" || !FloatSummary.intrinsicForDouble.contains(name) {
                 let signature = arity == 1 ? "yS2\(type.0)F" : "yS2\(type.0)_\(type.1)tF"
                 let symbol = "$sSo\(symbolName.utf8.count)\(symbolName)\(signature)To"
                 table[symbol] = Entry(name: symbolName, summary: .computed(.float(summary)), isGeneric: false)
