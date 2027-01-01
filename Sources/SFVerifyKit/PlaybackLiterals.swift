@@ -57,15 +57,17 @@ extension Verifier {
     private static func arguments(_ values: [UInt64], info: FunctionInfo, function: SILFunction, writer: inout LiteralWriter) -> String? {
         let labels = info.argumentLabels
         var offset = 0
-        var arguments: [String] = []
+        var texts: [String?] = []
         for (index, type) in function.parameterTypes.dropLast().enumerated() {
             let count = type.leafWidths.count
             defer { offset += count }
             let text = index < info.parameterTypes.count ? declaredType(info.parameterTypes[index]) : type.description
             guard let argument = writer.literal(type, text: text, values[offset..<(offset + count)], omittable: false) else { return nil }
-            arguments.append(index < labels.count && labels[index] != "_" ? "\(labels[index]): \(argument)" : argument)
+            texts.append(argument)
         }
-        return arguments.joined(separator: ", ")
+        return Verifier.sourceParameters(texts, info: info, function: function).map { index, text in
+            index < labels.count && labels[index] != "_" ? "\(labels[index]): \(text)" : text
+        }.joined(separator: ", ")
     }
 
     /// Whether the function traps for every valid value of the leaves `free`, the others fixed to `values`: then a test

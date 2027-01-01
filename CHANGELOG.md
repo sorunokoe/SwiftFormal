@@ -78,6 +78,9 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   its name (`bb2`, `bb20`).
 - Scan: an unproved loop could say "no input traps within 8 iterations" when the search for a failing input had not
   answered (it needed array elements logic does not know, or the solver gave up). It now says the search gave no answer.
+- Scan: a counterexample for a tuple parameter read `x = -128, arg1 = -128`, with later names shifted, and its replay
+  did not compile. It now reads `x = (-128, -128)` and the replay compiles. In a `-O` check, a function could also
+  show the parameter names of a function inlined into it.
 
 ## [0.2.0] - 2026-12-17
 

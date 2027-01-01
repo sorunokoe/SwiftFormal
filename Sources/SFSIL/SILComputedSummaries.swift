@@ -60,6 +60,7 @@ struct ComputedEffect {
 }
 
 extension ComputedSummary {
+    // swiftlint:disable:next cyclomatic_complexity - one case per summary, each a single call
     func encode(_ call: ComputedCall, in c: CNFBuilder, module: SILModule, fresh: @escaping (ValueType) -> [BV]) throws
         -> ComputedEffect
     {

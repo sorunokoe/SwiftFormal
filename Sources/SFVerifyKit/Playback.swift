@@ -324,18 +324,12 @@ package enum Playback {
 }
 
 extension Verifier {
-    /// `spec(inputs…, call)` for an `_ensures` function `spec` over the scalar inputs of a replayable call; nil
-    /// when there is no `call` or an input is not a scalar.
-    static func ensuresCall(_ values: [UInt64], spec: FunctionInfo, types: [String?], call: String?) -> String? {
-        guard let call, values.count == types.count else { return nil }
-        var arguments: [String] = []
-        for (value, type) in zip(values, types) {
-            guard let type else { return nil }
-            arguments.append(render(value, type: type, width: bitWidth(type)))
-        }
-        arguments.append(call)
+    /// `spec(inputs…, call)` for an `_ensures` function `spec` over the inputs of a replayable call; nil when there is
+    /// no `call` or the inputs do not fill `spec`'s parameters.
+    static func ensuresCall(_ inputs: [String], spec: FunctionInfo, call: String?) -> String? {
         let labels = spec.argumentLabels
-        let labelled = arguments.enumerated().map { i, text in i < labels.count && labels[i] != "_" ? "\(labels[i]): \(text)" : text }
+        guard let call, inputs.count + 1 == labels.count else { return nil }
+        let labelled = (inputs + [call]).enumerated().map { i, text in labels[i] != "_" ? "\(labels[i]): \(text)" : text }
         return "\(spec.baseName)(\(labelled.joined(separator: ", ")))"
     }
 }

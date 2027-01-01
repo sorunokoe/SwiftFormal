@@ -129,31 +129,43 @@ extension FloatSummary {
             return try Self.absolute(values[0], of: call.substitutions[0], c)
         case .convert:
             try shape(values.count == 1 && call.writtenTypes.isEmpty && call.resultType.leafWidths.count == 1)
-            guard let source = FloatFormat(width: values[0].width), let target = FloatFormat(width: call.resultType.leafWidths[0]) else {
-                throw SILError.invalid("\(call.name): not a floating-point conversion")
-            }
-            let r = FloatCircuit(c, target).convert(values[0], from: source)
-            return ComputedEffect(result: [r.value], approximations: r.nan == c.falseLit ? [] : ["floating point"])
+            return try Self.convert(values[0], call, c)
         case .fromInteger:
             try shape(values.count == 1 && call.substitutions.count == 1 && call.writtenTypes.isEmpty)
             try shape(call.resultType.leafWidths.count == 1)
-            let subject = call.substitutions[0]
-            guard let kind = StdlibSummary.integerKind(subject), subject != "Bool",
-                let target = FloatFormat(width: call.resultType.leafWidths[0])
-            else { throw SILError.unsupported("\(call.name) on \(subject), which is not a standard integer type") }
-            return ComputedEffect(result: [FloatCircuit(c, target).fromInteger(values[0], signed: kind == .signed)])
+            return try Self.fromInteger(values[0], call, c)
         case .roundSlowPath:
             try shape(values.count == 2 && call.conventions == [.indirect, .inout] && call.resultType.leafWidths.isEmpty)
             return try Self.roundSlowPath(rule: values[0], values[1], call, c)
         case .rounding(let rule):
             try shape(values.count == 1 && call.writtenTypes.isEmpty && call.resultType.leafWidths == [values[0].width])
-            guard let format = FloatFormat(width: values[0].width) else { throw SILError.invalid("\(call.name): not a float") }
-            let r = FloatCircuit(c, format).roundToIntegral(values[0], rule)
-            return ComputedEffect(result: [r.value], approximations: r.nan == c.falseLit ? [] : ["floating point"])
+            return try Self.round(values[0], rule, call, c)
         case .unknownValue:
             try shape(call.writtenTypes.isEmpty && call.resultType.leafWidths.count == 1)
             return ComputedEffect(result: fresh(call.resultType), approximations: ["floating point"])
         }
+    }
+
+    static func convert(_ x: BV, _ call: ComputedCall, _ c: CNFBuilder) throws -> ComputedEffect {
+        guard let source = FloatFormat(width: x.width), let target = FloatFormat(width: call.resultType.leafWidths[0]) else {
+            throw SILError.invalid("\(call.name): not a floating-point conversion")
+        }
+        let r = FloatCircuit(c, target).convert(x, from: source)
+        return ComputedEffect(result: [r.value], approximations: r.nan == c.falseLit ? [] : ["floating point"])
+    }
+
+    static func fromInteger(_ x: BV, _ call: ComputedCall, _ c: CNFBuilder) throws -> ComputedEffect {
+        let subject = call.substitutions[0]
+        guard let kind = StdlibSummary.integerKind(subject), subject != "Bool",
+            let target = FloatFormat(width: call.resultType.leafWidths[0])
+        else { throw SILError.unsupported("\(call.name) on \(subject), which is not a standard integer type") }
+        return ComputedEffect(result: [FloatCircuit(c, target).fromInteger(x, signed: kind == .signed)])
+    }
+
+    static func round(_ x: BV, _ rule: FloatRounding, _ call: ComputedCall, _ c: CNFBuilder) throws -> ComputedEffect {
+        guard let format = FloatFormat(width: x.width) else { throw SILError.invalid("\(call.name): not a float") }
+        let r = FloatCircuit(c, format).roundToIntegral(x, rule)
+        return ComputedEffect(result: [r.value], approximations: r.nan == c.falseLit ? [] : ["floating point"])
     }
 
     /// `_roundSlowPath(rule)` on `x` (see `FloatSummary.roundSlowPath`), written back to the `@inout` value.

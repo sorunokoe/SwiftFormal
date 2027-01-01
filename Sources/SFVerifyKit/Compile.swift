@@ -18,6 +18,7 @@ package struct FunctionInfo: Sendable {
     let failureBlocks: [String: (location: SourceLocation?, message: String)]
     /// Parameter names from the debug info, by position (`argno`), when the compiler printed them.
     let parameterNames: [Int: String]
+    var argumentPlaces: [Int: ArgumentPlace] = [:]  // by value number: which parameter, and which tuple element
     var valueLocations: [String: SourceLocation] = [:]  // where each value (`%7`) is defined: places a refusal (U7)
 
     /// `clamp` for `clamp(_:_:)`; `Counter.next` for a method.
