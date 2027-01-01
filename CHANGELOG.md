@@ -20,6 +20,14 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   that break it. Pairs and triples too many for the budget are sampled, so the law is `bounded`, never `proved`
   ([Walk guide](docs/guides/walk.md#the-laws-of-your-types-provelaws)).
 - The property `Idempotent()` (`Property.idempotent()`): `f(f(x)) == f(x)`.
+- Scan reads `Int128` and `UInt128`, exact: arithmetic, comparisons, division, shifts, conversions from and to the other
+  integers. Counterexamples show them as decimal numbers. Code with them was `unsupported` before.
+- Scan reads `Unicode.Scalar`: an input is always a scalar value, and `.value`, `==`, `<`, `isASCII` and the integer
+  initializers are exact. Code with it was `unsupported` before.
+- Scan reads `CGPoint`, `CGSize`, `CGRect` and `CGVector`: their stored fields and memberwise initializers, with the
+  fields `CGFloat` or `Double` as your imports make them. Code with them was `unsupported` before.
+- Scan reads `signum()`, `isMultiple(of:)` and `==`, `!=`, `<`, `<=`, `>`, `>=` on tuples of two to six integers,
+  exactly. Code with them was `unsupported` before.
 - Scan reads `#available` and `#unavailable`. The answer depends on the machine, so both branches are checked. Code with
   them was `unsupported` before.
 
@@ -34,6 +42,12 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   compiler's output that was shown, and `--package` showed the end of the build log instead of the errors.
 - Debug builds (`swift run`, `swift test`) solve and check proofs faster: about 20% less time on hard multiplication
   claims. Proofs are the same.
+- Scan: a `static let` of a literal value read twice in one function (`x > Limits.maxValue ? Limits.maxValue : x`) is
+  read; it was `unsupported` (`address_to_pointer`).
+- Scan: a generic type written with sugar in a declaration (`var list: Box<[Int]>`, `Box<Int?>`) is the same type as
+  `Box<Array<Int>>` in the code. Its initializer and setters were `unsupported` ("INVALID SIL: store type mismatch").
+- The internal SAT solver refuses a literal that names no variable with a clear message instead of an overflow or
+  "Index out of range" trap (KNOWN-ISSUES 1). No package path produced one.
 
 ## [0.2.0] - 2026-12-17
 

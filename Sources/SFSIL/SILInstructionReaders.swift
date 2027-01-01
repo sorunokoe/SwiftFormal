@@ -60,7 +60,7 @@ private func readIntegerLiteral(_ t: InstructionText) throws(SILError) -> Instru
     let (result, rest, line) = (t.result, t.rest, t.line)
     let parts = splitTopLevel(rest)
     guard parts.count == 2, parts[0].hasPrefix("$Builtin."), let w = scalarWidth(parts[0]) else {
-        throw SILError.unsupported("integer literal: \(line)")
+        return try readWideLiteral(result: result, parts: parts, line: line)
     }
     let value: UInt64
     if let s = Int64(parts[1]) {
@@ -203,7 +203,9 @@ private func readBuiltin(_ t: InstructionText) throws(SILError) -> Instruction {
         }
         return .floatBuiltin(result: result, op: float, arguments: arguments)
     }
-    guard let op = S0Instance(builtinName: name) else { throw SILError.unsupported("builtin \(name)") }
+    guard let op = S0Instance(builtinName: name) else {
+        return try readWideBuiltin(name, result: result, arguments: arguments, type: type, line: line)
+    }
     guard arguments.count == op.arity else { throw SILError.invalid("wrong arity for \(name): \(line)") }
     let expected = op.resultWidths
     let typeOK =

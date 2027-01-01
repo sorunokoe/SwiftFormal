@@ -140,7 +140,7 @@ struct TypeContext: Sendable {
         }
         if let instance = try binaryEnumOrInstance(t, depth: depth) { return instance }
         if let instance = try iterationType(t, depth: depth) { return instance }
-        if let instance = standardFloatEnum(t) ?? cgFloatType(t) { return instance }
+        if let instance = standardFloatEnum(t) ?? standardValueType(t) { return instance }
         if let layout = try opaqueValueType(t) { return layout }
         if let package = packageType(t) { return try heldUnlessDeinitsRunCode(t, package) }
         if let kind = rejected[t] { throw SILError.unsupported("\(kind) \(t)\(SILError.supportedTypesNote)") }
@@ -170,9 +170,10 @@ struct TypeContext: Sendable {
         return (fields.map(\.name), .type(type))
     }
 
-    /// `t` as an enum of a binary module when nothing scanned declares it (`SILBinaryTypes.swift`), else as an
-    /// instance of a declared generic type.
-    private func binaryEnumOrInstance(_ t: String, depth: Int) throws(SILError) -> ValueType? {
+    /// `text` as an enum of a binary module when nothing scanned declares it (`SILBinaryTypes.swift`), else as an
+    /// instance of a declared generic type, named without sugar (`SILTypeSpelling.swift`).
+    private func binaryEnumOrInstance(_ text: String, depth: Int) throws(SILError) -> ValueType? {
+        let t = Self.desugared(text)
         if !declaresName(t), let binary = try binaryEnum(t, depth: depth) { return binary }
         return try instantiate(t, depth: depth)
     }

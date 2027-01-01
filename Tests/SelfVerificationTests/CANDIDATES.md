@@ -17,7 +17,7 @@ Tiers: **Walk** = `Prove` over a complete `Domain` (the real function runs, the 
 | `Sources/SFBV/BitVec*.swift` | the same operations at 64 bits | equal Swift's operators on seeded samples that include the boundary values | Walk (sampled) | `SampledCircuitSelfSlowTests` |
 | `Sources/SFBV/BitVec.swift` | `add`, `sub`, `negate`, comparisons at 32 bits | commutative, associative, carry-save identity, `a - b == a + ~b + 1`, `-a == ~a + 1`, comparison trichotomy, `slt` = `ult` on sign-flipped values | Prove | `ProofSelfTests` |
 | `Sources/SFBV/BitVecOps.swift` | `unsignedDivide` at 8 bits | `(a / b) * b + a % b == a` and `a % b < b` | Prove | `ProofSelfTests` |
-| `Sources/SFSAT/Solver.swift` | `internalLit`, `externalLit` (private) | round trip for every literal of a real formula | not testable directly (private); `sfverify` finds the one input outside the contract, see the dogfooding guide | Scan |
+| `Sources/SFSAT/Solver.swift` | `internalLit`, `externalLit` (private) | round trip for every literal of a real formula | not testable directly (private); `sfverify` found the inputs outside the contract, now refused by a `precondition` (tested through `solve`), see the dogfooding guide | Scan |
 | `Sources/SFCheck`, `Sources/SFSAT` | `LRATChecker`, `Solver` | not here: the solver is compared with a brute-force enumerator in `Tests/SoundnessZooTests` | — | `DifferentialTests` |
 
 Not candidates: anything with strings, classes, closures, floating point or dictionaries (`sfverify` reports them `unsupported`, so only Walk applies) and anything that calls the compiler (that is the oracle lane).

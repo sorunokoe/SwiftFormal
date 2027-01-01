@@ -209,7 +209,7 @@ package enum StdlibSummary: Sendable, Hashable {
             "$ss18EnumeratedSequenceV8IteratorV4nextSi6offset_7ElementQz7elementtSgyF", "EnumeratedSequence.Iterator.next()",
             iteration(.enumeratedNext), generic: true)
         addComposableArchitecture(to: &t)
-        addObjectIdentity(to: &t)
+        addValueTypeSummaries(to: &t)
         return t
     }()
 

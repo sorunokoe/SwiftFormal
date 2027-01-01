@@ -23,6 +23,7 @@ func readAddress(_ t: InstructionText) throws(SILError) -> Instruction? {
 func readReference(_ t: InstructionText) throws(SILError) -> Instruction? {
     switch t.head {
     case "upcast", "end_cow_mutation", "begin_dealloc_ref": try readUpcast(t)
+    case "unchecked_addr_cast": try readWideAddressCast(t)
     case "unchecked_ref_cast": try readUncheckedRefCast(t)
     case "alloc_ref": try readAllocRef(t)
     case "alloc_existential_box": try readAllocExistentialBox(t)

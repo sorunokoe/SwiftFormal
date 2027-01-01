@@ -168,3 +168,90 @@ public func rangesGeneric(_ a: Int, _ b: Int, _ x: Int) { use(rangeContains(a..<
 /// `===` (`SILForeign.swift`, plan item R6-1).
 public final class Ref {}
 public func identity(_ a: Ref, _ b: Ref?) { use(a === b) }
+
+/// `Int128` and `UInt128` conversions (`SILWideIntegers.swift`).
+@available(macOS 15.0, *)
+public func wideConversions(_ x: Int64) {
+    use(Int128(x))
+    use(UInt128(x))
+    use(Int128(truncatingIfNeeded: x))
+    use(UInt128(truncatingIfNeeded: x))
+}
+
+/// `Unicode.Scalar` calls (`SILUnicodeScalars.swift`).
+public func unicodeScalars(_ a: Unicode.Scalar, _ b: Unicode.Scalar, _ n: UInt32, _ i: Int, _ byte: UInt8) {
+    use(a.value)
+    use(a == b)
+    use(a < b)
+    use(a.isASCII)
+    use(Unicode.Scalar(byte))
+    use(Unicode.Scalar(n))
+    use(Unicode.Scalar(i))
+}
+
+/// `signum()`, `isMultiple(of:)` and integer tuple comparisons (`SILIntegerCalls.swift`).
+public func signums(_ a: Int, _ b: Int8, _ c: Int16, _ d: Int32, _ e: Int64) {
+    use(a.signum())
+    use(b.signum())
+    use(c.signum())
+    use(d.signum())
+    use(e.signum())
+}
+
+public func unsignedSignums(_ a: UInt, _ b: UInt8, _ c: UInt16, _ d: UInt32, _ e: UInt64) {
+    use(a.signum())
+    use(b.signum())
+    use(c.signum())
+    use(d.signum())
+    use(e.signum())
+}
+
+public func multiples(_ a: Int, _ b: UInt) {
+    use(a.isMultiple(of: a))
+    use(b.isMultiple(of: b))
+}
+
+public func tuples2(_ a: (Int, Int)) {
+    use(a == a)
+    use(a != a)
+    use(a < a)
+    use(a <= a)
+    use(a > a)
+    use(a >= a)
+}
+
+public func tuples3(_ a: (Int, Int, Int)) {
+    use(a == a)
+    use(a != a)
+    use(a < a)
+    use(a <= a)
+    use(a > a)
+    use(a >= a)
+}
+
+public func tuples4(_ a: (Int, Int, Int, Int)) {
+    use(a == a)
+    use(a != a)
+    use(a < a)
+    use(a <= a)
+    use(a > a)
+    use(a >= a)
+}
+
+public func tuples5(_ a: (Int, Int, Int, Int, Int)) {
+    use(a == a)
+    use(a != a)
+    use(a < a)
+    use(a <= a)
+    use(a > a)
+    use(a >= a)
+}
+
+public func tuples6(_ a: (Int, Int, Int, Int, Int, Int)) {
+    use(a == a)
+    use(a != a)
+    use(a < a)
+    use(a <= a)
+    use(a > a)
+    use(a >= a)
+}

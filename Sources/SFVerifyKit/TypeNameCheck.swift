@@ -93,9 +93,10 @@ enum TypeNameCheck {
         let file = directory + "/SFPackageProbe.swift"
         let header = imports.filter { $0 != "Builtin" }.map { "import \($0)" }
         let probes = candidates.enumerated().flatMap { index, candidate in
-            [
-                "typealias SFPackageProbe\(index) = \(candidate.name)",
-                "func sfPackageProbe\(index)(_ x: SFPackageProbe\(index)) -> \(candidate.module).\(candidate.name) { "
+            let type = SILModule.probeTypeName(candidate.name)
+            return [
+                "typealias SFPackageProbe\(index) = \(type)",
+                "func sfPackageProbe\(index)(_ x: SFPackageProbe\(index)) -> \(candidate.module).\(type) { "
                     + (SILModule.packageProbeBody(candidate.name) ?? "x") + " }",
             ]
         }

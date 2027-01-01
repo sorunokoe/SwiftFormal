@@ -41,6 +41,10 @@ enum Instruction {
     case builtin(result: String, op: S0Instance, arguments: [String])
     /// A floating-point builtin (`fadd_FPIEEE64`, `fcmp_olt_FPIEEE64`, ...), see `S0FloatInstance`.
     case floatBuiltin(result: String, op: S0FloatInstance, arguments: [String])
+    /// A literal or builtin on `Int128` values (`SILWideIntegers.swift`).
+    case wide(result: String, operation: WideOperation, arguments: [String])
+    /// `unchecked_addr_cast` of a `(UInt64, Int64)` stack slot to `Int128` or `UInt128`.
+    case wideAddressCast(result: String, source: String, type: ValueType)
     /// `struct $P (...)` and `tuple (...)`.
     case makeAggregate(result: String, type: ValueType?, operands: [String])
     /// `struct_extract` and `tuple_extract` of field `field`.

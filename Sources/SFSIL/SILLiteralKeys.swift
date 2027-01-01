@@ -143,7 +143,7 @@ extension Instruction {
             .makeEnum(let r, _, _, _),
             .enumPayload(let r, _, _), .selectEnum(let r, _, _, _, _), .enumPayloadAddress(let r, _, _, _),
             .stringLiteral(let r, _), .allocObject(let r, _), .enumTag(let r, _), .closure(let r, _, _, _), .globalAddress(let r, _, _),
-            .pointerToAddress(let r, _, _):
+            .pointerToAddress(let r, _, _), .wide(let r, _, _), .wideAddressCast(let r, _, _):
             return r
         case .beginApply(let address, _, _, _, _): return address
         case .beginCOW(_, let buffer, _): return buffer
