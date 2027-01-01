@@ -172,7 +172,8 @@ package enum Verifier {
         let reports =
             options.modular
             ? retryWithContracts(results.values, targets: targets, module: module, specs: specs, options: options) : results.values
-        return Demangler.improve(reports.map { notPaired($0, specs.unpaired(for: $0.symbol)) })
+        return Demangler.improve(
+            reports.map { notPaired($0, specs.unpaired(for: $0.symbol), unowned: specs.isUnowned($0.symbol)) })
     }
 
     /// The functions `run` verifies: those the user wrote (not compiler-synthesized, not contract functions) that
@@ -372,7 +373,8 @@ package enum Verifier {
             ("class field", "classes and objects"), ("returned object", "classes and objects"),
             ("parameter's object", "classes and objects"), ("passes an object", "classes and objects"),
             ("indirect enum", "enums"), ("loops in", "loops (need an invariant)"), ("recursion", "recursion"),
-            ("call depth", "deep call chain"), ("Objective-C", "Objective-C objects"),
+            ("call depth", "deep call chain"), ("does not assume it returns", "Apple calls that may trap"),
+            ("Objective-C", "Objective-C objects"),
             ("no body for", "calls a function without a body"), ("alloc_ref", "classes and objects"),
             ("generic", "generics"), ("existential", "existentials / protocols"), ("witness_method", "protocol dispatch"),
             ("class_method", "classes and objects"), ("indirect call", "closures and indirect calls"),

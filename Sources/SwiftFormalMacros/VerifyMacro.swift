@@ -158,7 +158,7 @@ package struct VerifyMacro: PeerMacro, BodyMacro {
                 + "the check in the body still runs. Return the new value instead"
             context.diagnose(Diagnostic(node: declaration, message: VerifyDiagnostic(message: message, severity: .warning)))
         }
-        var peers = specPeers(target, parsed)
+        var peers = specPeers(target, parsed, owner: ownerTag(target, in: context))
         if let walk = try walkPeer(node, target, parsed) { peers.insert(walk, at: 0) }
         return peers
     }
@@ -255,9 +255,10 @@ package struct VerifyMacro: PeerMacro, BodyMacro {
     /// are `<name>_requires()` and `<name>_ensures(_ result:)`. For a `mutating` method, `_ensures` also takes
     /// `old: Self` (the value before the call; `self` is the value after it), and a method that returns nothing has no
     /// result parameter. A function with an `inout` parameter gets no `_ensures`, as Scan would not pair it.
-    private static func specPeers(_ target: VerifyTarget, _ parsed: ParsedBody) -> [DeclSyntax] {
+    /// `owner` (`ownerTag`) goes on each, so Scan pairs them with this declaration only.
+    private static func specPeers(_ target: VerifyTarget, _ parsed: ParsedBody, owner: String) -> [DeclSyntax] {
         let list = target.parameters.map { "_ \($0.name): \($0.type)" }
-        let (name, prefix) = (target.name, target.peerPrefix)
+        let (name, prefix) = (target.name, owner + target.peerPrefix)
         var peers: [DeclSyntax] = []
         if !parsed.requires.isEmpty {
             let condition = parsed.requires.map { "(\($0.text))" }.joined(separator: " && ")
@@ -273,6 +274,21 @@ package struct VerifyMacro: PeerMacro, BodyMacro {
             peers.append("\(raw: prefix)func \(raw: name)_ensures(\(raw: all)) -> Bool { \(raw: check) }")
         }
         return peers
+    }
+
+    /// `@_semantics("swiftformal.contract:<line>:<column>:<file>")`: which declaration a `_requires` / `_ensures` is
+    /// the contract of. The compiler prints it on the peer in SIL, and Scan pairs the peer only with the function it
+    /// places there: overloads and `private` functions of other files can share a name and parameters. Empty when the
+    /// place is unknown; Scan then pairs the peer only when one function has its name.
+    private static func ownerTag(_ target: VerifyTarget, in context: some MacroExpansionContext) -> String {
+        guard let anchor = target.anchor,
+            let place = context.location(of: anchor, at: .afterLeadingTrivia, filePathMode: .fileID),
+            let line = place.line.as(IntegerLiteralExprSyntax.self)?.literal.text,
+            let column = place.column.as(IntegerLiteralExprSyntax.self)?.literal.text,
+            let path = place.file.as(StringLiteralExprSyntax.self)?.representedLiteralValue,
+            let file = path.split(separator: "/").last
+        else { return "" }
+        return "@_semantics(\(stringLiteral("swiftformal.contract:\(line):\(column):\(file)")))\n"
     }
 
     /// The generated `verify_<name>()` calls the function with values from a domain. Shapes it cannot call that way

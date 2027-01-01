@@ -60,6 +60,21 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Fixed
 
+- **False proof:** Apple APIs that raise or trap were assumed to return, so Scan said "cannot trap" (and the gate
+  counted it) for `s.substring(from: 100)` on an `NSString`, `removeObject(at:)` on an `NSMutableArray`,
+  `NSDecimalNumber` divided by zero, `components.port = -1` or `Decimal(Double.infinity)`. Known raising calls are now
+  `unsupported` (`Apple calls that may trap`; [list](docs/guides/scan.md#objective-c-and-kotlin-objects)). Cached proofs
+  are not reused.
+- **False proof:** a `@Verify` contract could be borrowed by another function of the same name (an overload by argument
+  label or return type, or a `private` function of another file). `ratio(raw:)` read "contract holds" under
+  `ratio(safe:)`'s `#requires`, though `ratio(raw: 0)` traps. A contract now attaches only to the declaration `@Verify`
+  is on. Peers written by an older `@Verify` pair only when one function has that name. Cached proofs are not reused.
+- **False proof:** "safe in debug and release" checked the release build with the debug build's `-D` flags, so a trap in
+  an `#if DEBUG … #else` branch read "cannot trap" and the release binary trapped. The release build now compiles without
+  `DEBUG` and with the manifest's release defines, and functions only it has are checked. Where the release flags are not
+  known (a custom `#if` condition in an Xcode project, for example), the function is `unsupported`
+  (`build configurations`), not proved ([Scan guide](docs/guides/scan.md#debug-and-release-builds)). Cached proofs are
+  not reused.
 - A failure in a function that takes no inputs no longer ends in a bare `when` (`traps: arithmetic overflow when `).
   This covers `check`, `--gate`, the editor, reports and `playback` tests.
 - Scan: a trap in a loop that did not depend on unknown values, such as `for i in 0...a.count { _ = a[i] }`, was

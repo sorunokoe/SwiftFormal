@@ -99,6 +99,8 @@ with one input. Arguments: the parameters, then the result (if any), then `self`
 - **Only `@Verify` counts.** Scan knows its functions by where the compiler puts them (the `@Verify` expansion). A
   function of the same name written by hand is not read: it is listed under `ignoredContracts`, the verdict is about
   traps only, and `check --gate` fails on it. Write the promise in place with `@Verify`, `#requires` and `#ensures`.
+- **One declaration only.** The promise belongs to the function or property `@Verify` is on. An overload or a `private`
+  function of another file with the same name does not share it.
 - The body checks `@Verify` adds exist only where `DEBUG` is defined (unless `checks: .always`); the verdict does not
   depend on them. A broken promise shows as `ensures failed: …` with them, `ensures is false: …_ensures …` without.
 - **`mutating` methods:** `#ensures { old in altitudeText == old.altitudeText }` (`self` is after the call, `old`
@@ -272,14 +274,42 @@ references: held, passed, stored, released, compared with `===`.
   SKIE enums of the framework ([below](#types-from-binary-frameworks)).
 - Refused: types your classes subclass or conform to, member names your modules implement for Objective-C, creating
   objects, casts (`as?`), blocks, and printing.
+- Refused too: Apple APIs known to raise or trap, instead of assumed to return (`Apple calls that may trap`):
+  - on `NSString`, `NSArray`, `NSData`, `NSAttributedString`, `NSOrderedSet`, `NSIndexSet` (and their mutable classes),
+    `NSPointerArray`, `NSDecimalNumber`, `FileHandle` and `Process`: setters and methods, except a few that cannot
+    fail (`hasPrefix`, `contains`, `isEqual`, …); getters are assumed, except `Process.terminationStatus` and
+    `terminationReason` and `FileHandle.availableData` and `offsetInFile`;
+  - key-value coding, `perform`, `copy` and `removeObserver` on `NSObject`, `NSException.raise`, `Thread.start`,
+    `NSLayoutConstraint.isActive =`, and a few UIKit, AppKit and AVFoundation calls such as `performSegue` and
+    `dequeueReusableCell`;
+  - the `URLComponents` setters `port`, `scheme`, `encodedHost` and `percentEncoded…`, and `Decimal(_: Double)`.
+
+  The list holds the known ones, not every Apple API that can fail.
 
 Assumptions: [TRUST.md](../TRUST.md).
 
 ## Debug and release builds
 
-A release build removes `assert` and the side effects of its condition, so a function can be safe in one build and trap
-in the other. By default a `-Onone` scan also compiles with `-assert-config Release` and re-checks functions whose code
-differs: `safe` means safe in both, and a release-only trap says `in a release build (-assert-config Release): …`.
+A release build removes `assert` and the side effects of its condition, and it compiles other `#if` branches, so a
+function can be safe in one build and trap in the other. By default a `-Onone` scan also compiles a release build and
+re-checks functions whose code differs (all of them when a type or constant table differs): `safe` means safe in both,
+and a release-only trap says `in a release build (-assert-config Release): …`. Functions only the release build has are
+checked too.
+
+The release build is the debug build's flags with `-assert-config Release`, without `-D DEBUG`, and, for a package
+target, with the `swiftSettings` defines of its `Package.swift` for each configuration
+(`.define("X", .when(configuration: .release))`). Where a condition's value in the other build is not known, nothing is
+proved: every function that would be `safe` or `contractHolds` is `unsupported` (category `build configurations`). That
+is when the code tests a custom `#if` condition and
+
+- the flags come from a build but no package manifest holds the files (an Xcode project),
+- the manifest sets the condition for one configuration on some platforms or traits only,
+- or the debug flags do not define `DEBUG` though the code tests it.
+
+So is it when the release flags do not compile. Not modelled: release-only settings other than `define` (such as
+`unsafeFlags`), and declarations of other modules, which come from the debug build's `.swiftmodule` files (their
+function bodies are compiled like yours). Flags you pass yourself (`sfverify` on plain files) apply to both builds,
+except `DEBUG`.
 
 ## The proof cache
 
@@ -398,7 +428,8 @@ bodies. Scan reads its types anyway:
   are opaque.
 - **Calls with no body** (getters and methods of the binary module, `onEnum(of:)`, SKIE's `name`/`ordinal`, bridging
   calls, `Double(truncating:)`, Objective-C methods, `==` through `isEqual:`) return any value of their type, a fresh
-  one at each call, and are assumed not to trap. Each is an **assumption**, listed per function and on every caller
+  one at each call, and are assumed not to trap (Apple calls known to raise or trap are
+  [refused](#objective-c-and-kotlin-objects) instead). Each is an **assumption**, listed per function and on every caller
   whose proof uses it (`assumptions` in the JSON, `assumes:` in text, a `note:` in `check --gate`). The summary counts
   proofs that assume (`Proved safe …: 12 (3 with assumptions)`).
 - **Where the call goes:** `no body: binary module M`; `no body: not scanned (module M)` for a module the build

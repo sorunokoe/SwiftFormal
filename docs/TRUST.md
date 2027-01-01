@@ -55,6 +55,9 @@ Scan models Swift and library code itself, so its list is the longest.
   parameters, result, `self`. SIL passing (`@out`, `@in_guaranteed`) is ignored and tuples are split. A `mutating`
   method's `ensures` gets the value before the call as `old` and after it as `self`. A getter pairs with
   `<property>_ensures(_ result:)`. A function with any other `inout` parameter gets no `ensures`.
+- A peer belongs to one declaration: `@Verify` tags it with that declaration's place (`@_semantics`), and it pairs only
+  with the function the compiler puts there, never with an overload or a `private` function of another file. A peer
+  without the tag (an older `@Verify`) pairs only when one function has that name.
 - A type name declared more than once in scope is refused: SIL does not say which one it means. The compiler is
   trusted to say whether an imported module declares a name.
 
@@ -290,6 +293,9 @@ literal's handle is a hash of its bytes; a collision between two texts in one ru
   read module declares. Trusted for a foreign object:
   1. Each getter, setter or method returns normally. An Objective-C exception, a Kotlin exception (a Kotlin function
      without `@Throws` ends the process) or a crash in foreign code is not a Swift trap and not covered by `safe`.
+     Apple APIs known to raise or trap are the exception: Scan refuses them instead (`SILRaisingCalls.swift`), such as
+     `substring(from:)` of an `NSString`, `removeObject(at:)` of an `NSMutableArray` or `NSDecimalNumber` arithmetic.
+     The list holds the known ones; any other Apple method that raises is still assumed to return.
   2. It changes nothing Scan reads and calls back into no code of the read modules. Checked: no read class subclasses
      or conforms to the type, directly or through a foreign supertype (compiler probe, `ForeignTypeCheck`); no read
      module implements a same-named member for Objective-C, swaps methods (`method_exchangeImplementations`,
@@ -322,7 +328,8 @@ framework; `SILBinaryTypes.swift`, `SILOpaqueCalls.swift`, `BinaryTypeCheck`).
   `ordinal`, the bridging calls, `Double(truncating:)`, an Objective-C method, `==` through `isEqual:`, a Foundation
   call not listed above, a localization call) gives any value of its type, a fresh one each call, and is assumed to
   (1) return: not trap, throw or stop the process; (2) change nothing Scan reads and call no code of the read modules;
-  (3) return a valid value. Its arguments must hold no code of the read modules; a closure, an existential, a value of
+  (3) return a valid value. Apple calls known to raise or trap (`SILRaisingCalls.swift`) are refused, not assumed.
+  Its arguments must hold no code of the read modules; a closure, an existential, a value of
   a read package type or an `inout` is refused. Localization is assumed deterministic: the same key, table, bundle and
   locale give the same text during one call ([KNOWN-ISSUES](KNOWN-ISSUES.md) 21).
 - **Listed:** each call is in the function's `assumptions` (JSON), an `assumes:` line (text) or a `note:` (gate), also
@@ -391,7 +398,11 @@ Foundation values are read only in part: see [KNOWN-ISSUES](KNOWN-ISSUES.md) 6 t
   which LLVM may pass on), so a trap that depends on them is `undecided`. Square roots and other math functions,
   `truncatingRemainder`, fused multiply-add and IEEE `minimum`/`maximum` give unknown results.
 - **Configurations:** by default a verdict holds in debug and release: a failed `assert` is a trap, and so is a trap
-  that appears once release removes an `assert` and its condition's side effects. `-Ounchecked` is not covered.
+  that appears once release removes an `assert` and its condition's side effects, or compiles other `#if` branches. The
+  release build is the debug build's flags without `DEBUG`, with `-assert-config Release` and the manifest's defines for
+  each configuration; where that is not known, nothing is proved
+  ([Debug and release builds](guides/scan.md#debug-and-release-builds), also what is not modelled). Trusted: release
+  differs from debug in no other way. `-Ounchecked` is not covered.
 - **Fit:** bit, index and numeric kernels (about a quarter to a third of swift-collections' low-level targets), not
   app plumbing (0 to 2%).
 

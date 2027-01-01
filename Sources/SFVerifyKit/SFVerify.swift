@@ -50,11 +50,27 @@ package enum SFVerify {
             var functions = Verifier.run(compiled, options: options, symbols: selected?.symbols)
             var (compileSeconds, parseSeconds) = (compiled.compileSeconds, compiled.parseSeconds)
             var unlinked = Set(compiled.unlinkedModules.keys)
+            var unknown = compiled.unknownConditions
+            var second: CompiledModule?
+            var releaseFailure: String?
             if let other {
-                let second = try other.value()
-                unlinked.formUnion(second.unlinkedModules.keys)
-                (compileSeconds, parseSeconds) = (compileSeconds + second.compileSeconds, parseSeconds + second.parseSeconds)
-                functions = recheck(functions, first: compiled, second: second, configuration: configurations[1], options: options)
+                var configured = first
+                configured.configuration = configurations[1]
+                let differs = BuildConditions.arguments(configured) != BuildConditions.arguments(first)
+                do {
+                    second = try other.value()
+                } catch  where differs {
+                    // The debug flags without `DEBUG` may not be what the release build compiles: say so, not fail.
+                    releaseFailure = "\(error)"
+                }
+                if let second {
+                    unlinked.formUnion(second.unlinkedModules.keys)
+                    unknown.formUnion(second.unknownConditions)
+                    (compileSeconds, parseSeconds) = (compileSeconds + second.compileSeconds, parseSeconds + second.parseSeconds)
+                    functions = recheck(
+                        functions, first: compiled, second: second, configuration: configurations[1], options: options,
+                        differentConditions: differs, addingOnlyInSecond: selected == nil)
+                }
             }
             if let crossCheck = options.crossCheck {
                 var first = compile
@@ -63,13 +79,18 @@ package enum SFVerify {
             }
             functions = UnlinkedModules.explained(functions, compiled: compiled)
             if options.mutate { functions = ContractStrength.check(functions, compiled: compiled.reading(options)) }
+            // A claim about the debug build alone does not depend on the conditions of the release build.
+            if configurations == [.debug] { unknown = [] }
+            functions = BuildConditions.unproved(functions, unknown: unknown, failure: releaseFailure)
             var report = Self.report(
                 functions, compile: compile, compiled: compiled, options: options,
                 timing: .init(
                     compileSeconds: compileSeconds, parseSeconds: parseSeconds,
                     verifySeconds: Date().timeIntervalSince(started), silBytes: compiled.silBytes))
-            report.relational = try Verifier.proveRelational(options, first: compiled, second: other?.value(), compile: compile)
-            report.configurations = (other == nil ? [configurations[0]] : configurations).map(\.rawValue)
+            report.relational = BuildConditions.unproved(
+                Verifier.proveRelational(options, first: compiled, second: second, compile: compile), unknown: unknown,
+                failure: releaseFailure)
+            report.configurations = (second == nil ? [configurations[0]] : configurations).map(\.rawValue)
             report.describe(toolchain: toolchain, options: options, selected: selected)
             (report.proofCache, report.unlinkedModules) = (options.proofCache?.use, unlinked.sorted())
             return report
@@ -113,32 +134,40 @@ package enum SFVerify {
     }
 
     /// Verifies again, in `second`, every function that `first` did not refute or refuse and whose code differs there,
-    /// and keeps the worse verdict.
+    /// and keeps the worse verdict. With `differentConditions` (`#if` code may differ), a function only `first` has is
+    /// not part of that build, and `addingOnlyInSecond` verifies and reports the functions only `second` has.
     static func recheck(
         _ reports: [FunctionReport], first: CompiledModule, second: CompiledModule, configuration: BuildConfiguration,
-        options: VerifyOptions
+        options: VerifyOptions, differentConditions: Bool, addingOnlyInSecond: Bool
     ) -> [FunctionReport] {
         func isOpen(_ status: ScanStatus) -> Bool { status.isProved || status == .undecided }
         var comparison = ClosureComparison(first: first.module, second: second.module)
         comparison.prepare(reports.filter { isOpen($0.status) }.map(\.symbol))
+        // A `#if` can change types or constant tables that no function body shows: then all are verified again.
+        let sameTables = !differentConditions || first.module.tablesText == second.module.tablesText
         var changed: Set<String> = []
-        for report in reports where isOpen(report.status) && !comparison.isUnchanged(report.symbol) {
+        for report in reports where isOpen(report.status) && !(sameTables && comparison.isUnchanged(report.symbol)) {
             changed.insert(report.symbol)
         }
-        guard !changed.isEmpty else { return reports }
-        let again = Dictionary(
-            Verifier.run(second, options: options, symbols: changed).map { ($0.symbol, $0) }, uniquingKeysWith: { a, _ in a })
-        return reports.map { report in
+        let inFirst = Set(first.functions.map(\.symbol))
+        let inSecond = Set(second.functions.map(\.symbol))
+        let onlySecond = differentConditions && addingOnlyInSecond ? inSecond.subtracting(inFirst) : []
+        guard !changed.isEmpty || !onlySecond.isEmpty else { return reports }
+        let again = Verifier.run(second, options: options, symbols: changed.union(onlySecond))
+        let bySymbol = Dictionary(again.map { ($0.symbol, $0) }, uniquingKeysWith: { a, _ in a })
+        let merged = reports.map { report in
             guard changed.contains(report.symbol) else { return report }
-            guard let other = again[report.symbol] else {
+            guard let other = bySymbol[report.symbol] else {
+                if differentConditions, !inSecond.contains(report.symbol) { return report }
                 var missing = report
                 missing.status = .unsupported
-                missing.category = "build configurations"
+                missing.category = BuildConditions.category
                 missing.detail = "not found in the \(configuration.rawValue) build (-assert-config \(configuration.rawValue.capitalized))"
                 return missing
             }
             return worse(report, other, configuration: configuration)
         }
+        return merged + again.filter { onlySecond.contains($0.symbol) }.map { inBuild($0, configuration: configuration) }
     }
 
     /// The verdict that holds in both builds: a refutation in either wins, then a refusal, then `undecided`.
@@ -165,6 +194,12 @@ package enum SFVerify {
         result.name = a.name
         result.location = a.location
         result.seconds = a.seconds + b.seconds
+        return inBuild(result, configuration: configuration)
+    }
+
+    /// `report` of a verdict that only the `configuration` build gives, saying so.
+    private static func inBuild(_ report: FunctionReport, configuration: BuildConfiguration) -> FunctionReport {
+        var result = report
         let build = "in a \(configuration.rawValue) build (-assert-config \(configuration.rawValue.capitalized))"
         if var counterexample = result.counterexample {
             counterexample.failure = build + ": " + counterexample.failure

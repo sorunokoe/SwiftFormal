@@ -29,6 +29,9 @@ struct VerifyTarget {
     let body: CodeBlockSyntax
     /// The function itself, for the shape checks of a walk; nil for a getter.
     let function: FunctionDeclSyntax?
+    /// Where the compiler places what `@Verify` is on: a function's name, the `{` of a computed property. Nil in the
+    /// body role of a `get`, which writes no peers.
+    let anchor: Syntax?
 
     var returnsValue: Bool { !["Void", "()"].contains(returnType) }
 
@@ -94,7 +97,7 @@ struct VerifyTarget {
             returnType: function.signature.returnClause?.type.trimmedDescription ?? "Void",
             throwsClause: effects?.throwsClause?.trimmedDescription,
             isMutating: function.modifiers.contains { $0.name.tokenKind == .keyword(.mutating) },
-            peerPrefix: peerPrefix(function.modifiers), body: body, function: function)
+            peerPrefix: peerPrefix(function.modifiers), body: body, function: function, anchor: Syntax(function.name))
     }
 
     /// The getter of `variable`: `accessor` is the `get` (nil for a property whose braces hold the getter's code).
@@ -118,7 +121,8 @@ struct VerifyTarget {
         return Self(
             kind: .getter, name: name, parameters: [], returnType: type,
             throwsClause: accessor?.effectSpecifiers?.throwsClause?.trimmedDescription, isMutating: false,
-            peerPrefix: peerPrefix(variable.modifiers), body: body, function: nil)
+            peerPrefix: peerPrefix(variable.modifiers), body: body, function: nil,
+            anchor: binding.accessorBlock.map { Syntax($0.leftBrace) })
     }
 
     private static func onlyBinding(of variable: VariableDeclSyntax) throws -> PatternBindingSyntax {

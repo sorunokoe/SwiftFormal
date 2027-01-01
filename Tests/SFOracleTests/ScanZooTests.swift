@@ -192,6 +192,11 @@ enum ScanZoo {
             while let i = it.next() { precondition(i < 10); if first && c != 0 { it = (0..<100).makeIterator() }; first = false }
         }
         public func loopTooFar() { for i in 0..<20 { precondition(i < 10) } }
+        public func appleSubstring(_ s: NSString) -> String { s.substring(from: 4) }
+        public func appleRemoveAt(_ a: NSMutableArray) { a.removeObject(at: 4) }
+        public func appleDivide(_ n: NSDecimalNumber) -> NSDecimalNumber { n.dividing(by: .zero) }
+        public func applePort(_ p: Int) -> URLComponents { var c = URLComponents(); c.port = p; return c }
+        public func appleDecimal(_ x: Double) -> Decimal { Decimal(x) }
         """
 
     static let baseEntries: [Entry] = [
@@ -280,6 +285,12 @@ enum ScanZoo {
         Entry(name: "loopRebound", parameterTypes: ["UInt8"], expectation: .traps),
         Entry(name: "loopReassigned", parameterTypes: ["UInt8"], expectation: .undecided, trapsAt: ["1"]),
         Entry(name: "loopTooFar", parameterTypes: [], expectation: .undecided, trapsAt: []),
+        // Apple APIs that raise or trap (`SILRaisingCalls.swift`) are refused, never assumed to return.
+        Entry(name: "appleSubstring", parameterTypes: ["NSString"], expectation: .unsupported),
+        Entry(name: "appleRemoveAt", parameterTypes: ["NSMutableArray"], expectation: .unsupported),
+        Entry(name: "appleDivide", parameterTypes: ["NSDecimalNumber"], expectation: .unsupported),
+        Entry(name: "applePort", parameterTypes: ["Int"], expectation: .unsupported),
+        Entry(name: "appleDecimal", parameterTypes: ["Double"], expectation: .unsupported),
     ]
 
     static let workDirectory = FileManager.default.currentDirectoryPath + "/.build/scan-zoo-\(UUID().uuidString)"

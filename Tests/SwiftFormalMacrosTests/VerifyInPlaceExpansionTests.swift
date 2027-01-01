@@ -49,10 +49,12 @@ private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro
                         return __sf_result
                     }
 
+                    @_semantics("swiftformal.contract:4:22:test.swift")
                     func body_requires() -> Bool {
                         (!title.isEmpty)
                     }
 
+                    @_semantics("swiftformal.contract:4:22:test.swift")
                     func body_ensures(_ __sf_result: String) -> Bool {
                         ({ result in
                                 result.hasPrefix(title)
@@ -89,6 +91,7 @@ private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro
                         return __sf_result
                     }
 
+                    @_semantics("swiftformal.contract:3:37:test.swift")
                     public static func maximum_ensures(_ __sf_result: Int8) -> Bool {
                         ({
                                 $0 > 0
@@ -207,10 +210,12 @@ private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro
                     return __sf_result
                 }
 
+                @_semantics("swiftformal.contract:2:6:test.swift")
                 func greeting_requires(_ name: String?, _ visits: Int) -> Bool {
                     (visits >= 0)
                 }
 
+                @_semantics("swiftformal.contract:2:6:test.swift")
                 func greeting_ensures(_ name: String?, _ visits: Int, _ __sf_result: String) -> Bool {
                     ({
                             !$0.isEmpty
@@ -245,6 +250,7 @@ private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro
                     return __sf_result
                 }
 
+                @_semantics("swiftformal.contract:2:6:test.swift")
                 func answer_ensures(_ __sf_result: Int8) -> Bool {
                     ({
                             $0 == 42
@@ -311,6 +317,7 @@ private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro
                     return __sf_result
                 }
 
+                @_semantics("swiftformal.contract:2:6:test.swift")
                 func bump_requires(_ x: inout Int8, _ step: Int8) -> Bool {
                     (step > 0)
                 }
@@ -372,6 +379,7 @@ private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro
                     )
                 }
 
+                @_semantics("swiftformal.contract:2:6:test.swift")
                 func score_ensures(_ a: Bool, _ b: Bool?, _ c: Int8, _ d: UInt8, _ e: Club, _ __sf_result: Bool) -> Bool {
                     ({ _ in
                             true

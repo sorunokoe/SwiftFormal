@@ -143,8 +143,7 @@ private func gate(_ name: String, request: GateRequest, packageLog: inout String
         let plan = try fromPackage ?? SwiftPMBuild.plan(root: request.package, target: name)
         // Before a stamp is read: an unpinned compiler passes nothing, not even a replay.
         if refusesCompiler(plan.compiler) { return .failed }
-        var compile = CompileOptions(files: plan.files, moduleName: name, extraArguments: plan.arguments)
-        compile.compiler = plan.compiler
+        let compile = SwiftPMBuild.options(plan, module: name)
         let resolve: (String) throws -> CompileOptions? = { try SwiftPMBuild.localDependency($0, root: request.package) }
         // Hashed before anything reads the sources: the promises come from the bytes hashed, and an edit saved after
         // that is seen when the stamp would be written.
@@ -183,8 +182,7 @@ private func gateFromLog(_ name: String, log: String, request: GateRequest) -> G
         let plan = try SwiftPMBuild.plan(log: logText, target: name, scratch: scratch, cacheDirectory: request.cacheDirectory)
         // The compiler of the log's build, which is the one that reads the code.
         if refusesCompiler(plan.compiler) { return .failed }
-        var compile = CompileOptions(files: plan.files, moduleName: name, extraArguments: plan.arguments)
-        compile.compiler = plan.compiler
+        let compile = SwiftPMBuild.options(plan, module: name)
         let otherLogs = SwiftPMBuild.ActivityLogs(folder: log)
         let arguments = plan.arguments
         let cacheDirectory = request.cacheDirectory

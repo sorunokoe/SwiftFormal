@@ -84,4 +84,89 @@ import Testing
         #expect(handy.status == .safe && !handy.hasContract && handy.ignoredContracts == ["handy_ensures(_:_:)"])
         #expect(!report.functions.contains { $0.name.hasPrefix("clamp_") || $0.name.hasPrefix("bump_") }, "peers pair, never stand alone")
     }
+
+    /// Soundness (P0): a contract attaches only to the function `@Verify` is written on. Another function of the same
+    /// name and parameters (other labels, another result type, a `private` one in another file) must not borrow it,
+    /// nor may two `@Verify` overloads borrow each other's half.
+    static let sameNames = [
+        "Labels.swift": """
+        import SwiftFormal
+
+        @Verify
+        func ratio(safe x: Int) -> Int {
+            #requires(x > 0)
+            return 100 / x
+        }
+        func ratio(raw x: Int) -> Int { 100 / x }
+
+        func pick(_ x: Int) -> Int8 { Int8(truncatingIfNeeded: 100 / x) }
+        @Verify
+        func pick(_ x: Int) -> Int {
+            #requires(x > 0)
+            return 100 / x
+        }
+
+        @Verify
+        func split(low x: Int) -> Int {
+            #requires(x > 0)
+            return 100 / x
+        }
+        @Verify
+        func split(high x: Int) -> Int {
+            #ensures { $0 <= 100 }
+            return 100 / x
+        }
+        """,
+        "Owner.swift": """
+        import SwiftFormal
+
+        @Verify
+        private func secret(_ x: Int) -> Int {
+            #requires(x > 0)
+            return 100 / x
+        }
+        """,
+        "Borrower.swift": """
+        import SwiftFormal
+
+
+        private func secret(_ x: Int) -> Int {
+
+            return 100 / x
+        }
+        """,
+    ]
+
+    @Test func aContractAttachesOnlyToTheFunctionVerifyIsOn() throws {
+        let directory = NSTemporaryDirectory() + "sfv-macro-names-\(UUID().uuidString)"
+        try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: directory) }
+        var files: [String] = []
+        for (name, source) in Self.sameNames.sorted(by: { $0.key < $1.key }) {
+            files.append(directory + "/" + name)
+            try source.write(toFile: directory + "/" + name, atomically: true, encoding: .utf8)
+        }
+        var options = VerifyOptions()
+        options.configurations = [.debug]
+        let report = try SFVerify.run(
+            CompileOptions(files: files, moduleName: "Names", extraArguments: try Self.macroArguments()), options)
+        func function(_ name: String, _ file: String, line: Int) throws -> FunctionReport {
+            try #require(
+                report.functions.first { $0.name == name && $0.location?.file.hasSuffix(file) == true && $0.location?.line == line },
+                "\(name) at \(file):\(line): \(report.functions.map { "\($0.name) \($0.location?.description ?? "")" })")
+        }
+        func borrowsNothing(_ report: FunctionReport) {
+            #expect([.mayTrap, .contractFails].contains(report.status), "\(report.name): \(report.status) \(report.detail ?? "")")
+        }
+
+        #expect(try function("ratio(safe:)", "Labels.swift", line: 4).status == .contractHolds)
+        borrowsNothing(try function("ratio(raw:)", "Labels.swift", line: 8))
+        borrowsNothing(try function("pick(_:)", "Labels.swift", line: 10))
+        #expect(try function("pick(_:)", "Labels.swift", line: 12).status == .contractHolds)
+        #expect(try function("split(low:)", "Labels.swift", line: 18).status == .contractHolds)
+        borrowsNothing(try function("split(high:)", "Labels.swift", line: 23))
+        #expect(try function("secret(_:)", "Owner.swift", line: 4).status == .contractHolds)
+        borrowsNothing(try function("secret(_:)", "Borrower.swift", line: 4))
+        #expect(!report.functions.contains { $0.name.contains("_requires") || $0.name.contains("_ensures") }, "every peer pairs")
+    }
 }

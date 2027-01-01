@@ -209,7 +209,10 @@ package enum Gate {
         else { return nil }
         let target = String(shortName.dropLast(suffix.count))
         let place = BuildCheck.inSource(function.location) ?? declaration(of: target, in: files)
-        return error(place, "\(function.name) checks nothing: no \(target) in the same type takes the parameters it expects")
+        return error(
+            place,
+            "\(function.name) checks nothing: no \(target) in the same type takes the parameters it expects, "
+                + "or Scan cannot tell which function its @Verify is on")
     }
 
     static func sameFile(_ a: String, _ b: String) -> Bool {

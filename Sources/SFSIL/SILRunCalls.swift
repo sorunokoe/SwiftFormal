@@ -31,6 +31,7 @@ extension FunctionRun {
                 throw SILError.unsupported(
                     "Objective-C call \(ForeignCall.memberLabel(target)) on \(ForeignCall.owner(target)) \(OpaqueCallMode.strictNote)")
             }
+            if let reason = RaisingCalls.refusal(objectiveC: target) { throw SILError.unsupported(reason) }
             let operands = try names.map { (name: $0, type: valueType(try lookup($0)), leaves: try flat($0)) }
             let result = try encoder.foreignCall(target, type, operands.map { ($0.name, $0.type) }, reached: live, in: function.symbol)
             if result.approximate { out.approximations.insert(ForeignCall.approximation) }
