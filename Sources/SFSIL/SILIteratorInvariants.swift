@@ -31,7 +31,7 @@ extension SILVerifier {
 
 /// What every state of a `for-in` iterator satisfies when only `makeIterator()` and `next()` made it (`SILIterators.swift`).
 struct IteratorWellFormedness {
-    enum Kind {
+    indirect enum Kind {
         /// `IndexingIterator<Range<B>>`, leaves `[lowerBound, upperBound, position]`: `lowerBound <= position <=
         /// upperBound`.
         case range(signed: Bool)
@@ -42,12 +42,18 @@ struct IteratorWellFormedness {
         case array
         /// `EnumeratedSequence<Array<X>>.Iterator`, leaves `[count, position, offset]`: as `array`, and `offset == position`.
         case enumerated
+        /// `IndexingIterator<ArraySlice<X>>`, leaves `[count, start, position]`: `count, start < 2^48` and `position` in
+        /// `start...start + count`.
+        case slice
+        /// `Zip2Sequence<A, B>.Iterator`: both iterators' leaves, each as above, then `_reachedEnd`.
+        case zip(Self, Self)
 
         var leafCount: Int {
             switch self {
-            case .range, .enumerated: 3
+            case .range, .enumerated, .slice: 3
             case .closedRange: 4
             case .array: 2
+            case .zip(let first, let second): first.leafCount + second.leafCount + 1
             }
         }
     }
@@ -56,24 +62,39 @@ struct IteratorWellFormedness {
     let leafCount: Int
 
     init?(_ type: ValueType) {
-        guard case .aggregate(let name, _) = type else { return nil }
-        if name.hasPrefix("EnumeratedSequence<"), name.hasSuffix(">.Iterator") {
-            kind = .enumerated
-        } else if let argument = Iterated.argument(of: "IndexingIterator", in: name) {
-            switch Iterated(argument) {
-            case .range(let b): kind = .range(signed: StdlibSummary.integerKind(b) == .signed)
-            case .closedRange(let b): kind = .closedRange(signed: StdlibSummary.integerKind(b) == .signed)
-            case .array: kind = .array
-            case .integer, nil: return nil
-            }
-        } else {
-            return nil
-        }
+        guard case .aggregate(let name, let fields) = type, let kind = Self.kind(name, fields) else { return nil }
+        self.kind = kind
         leafCount = type.leafWidths.count
         guard leafCount == kind.leafCount else { return nil }
     }
 
-    func holds(_ c: CNFBuilder, _ leaves: [BV]) -> Int32 {
+    private static func kind(_ name: String, _ fields: [ValueType.Field]) -> Kind? {
+        if let argument = Iterated.argument(of: "IndexingIterator", in: name) { return indexingKind(Iterated(argument)) }
+        // `Set` and `Dictionary` iterators have leaves `[count, position]`, like an array's iterator.
+        if name == CollectionIteration.iteratorName(.set) || name == CollectionIteration.iteratorName(.dictionary) { return .array }
+        guard name.hasSuffix(">.Iterator") else { return nil }
+        if name.hasPrefix("EnumeratedSequence<") { return .enumerated }
+        // Leaves `[count, position]`, like an array's iterator: `position` goes from `count` down to 0.
+        if name.hasPrefix("ReversedCollection<") { return .array }
+        guard name.hasPrefix("Zip2Sequence<"), fields.count == 3, let first = Self(fields[0].type), let second = Self(fields[1].type)
+        else { return nil }
+        return .zip(first.kind, second.kind)
+    }
+
+    private static func indexingKind(_ elements: Iterated?) -> Kind? {
+        switch elements {
+        case .range(let b): .range(signed: StdlibSummary.integerKind(b) == .signed)
+        case .closedRange(let b): .closedRange(signed: StdlibSummary.integerKind(b) == .signed)
+        case .array: .array
+        case .slice: .slice
+        case .integer, nil: nil
+        }
+    }
+
+    func holds(_ c: CNFBuilder, _ leaves: [BV]) -> Int32 { Self.holds(kind, c, leaves[...]) }
+
+    private static func holds(_ kind: Kind, _ c: CNFBuilder, _ slice: ArraySlice<BV>) -> Int32 {
+        let leaves = Array(slice)
         func lessOrEqual(_ a: BV, _ b: BV, _ signed: Bool) -> Int32 { signed ? c.sle(a, b) : -c.ult(b, a) }
         switch kind {
         case .range(let signed):
@@ -86,6 +107,15 @@ struct IteratorWellFormedness {
             let valid = c.and(c.ult(count, c.constant(1 << 48, width: 64)), -c.ult(count, position))
             guard case .enumerated = kind else { return valid }
             return c.and(valid, c.eq(leaves[2], position))
+        case .slice:
+            let (count, start, position) = (leaves[0], leaves[1], leaves[2])
+            let limit = c.constant(1 << 48, width: 64)
+            let bounded = c.and(c.ult(count, limit), c.ult(start, limit))
+            // `position - start <= count`, unsigned, which also says `position >= start`.
+            return c.and(bounded, -c.ult(count, c.sub(position, start).difference))
+        case .zip(let first, let second):
+            let n = first.leafCount
+            return c.and(holds(first, c, leaves[0..<n]), holds(second, c, leaves[n..<n + second.leafCount]))
         }
     }
 }

@@ -57,15 +57,17 @@ extension Verifier {
     private static func arguments(_ values: [UInt64], info: FunctionInfo, function: SILFunction, writer: inout LiteralWriter) -> String? {
         let labels = info.argumentLabels
         var offset = 0
-        var arguments: [String] = []
+        var texts: [String?] = []
         for (index, type) in function.parameterTypes.dropLast().enumerated() {
             let count = type.leafWidths.count
             defer { offset += count }
             let text = index < info.parameterTypes.count ? declaredType(info.parameterTypes[index]) : type.description
             guard let argument = writer.literal(type, text: text, values[offset..<(offset + count)], omittable: false) else { return nil }
-            arguments.append(index < labels.count && labels[index] != "_" ? "\(labels[index]): \(argument)" : argument)
+            texts.append(argument)
         }
-        return arguments.joined(separator: ", ")
+        return Verifier.sourceParameters(texts, info: info, function: function).map { index, text in
+            index < labels.count && labels[index] != "_" ? "\(labels[index]): \(text)" : text
+        }.joined(separator: ", ")
     }
 
     /// Whether the function traps for every valid value of the leaves `free`, the others fixed to `values`: then a test
@@ -195,6 +197,7 @@ struct LiteralWriter {
     }
 
     private mutating func structLiteral(_ name: String, _ type: ValueType, _ values: ArraySlice<UInt64>, omittable: Bool) -> String? {
+        if let text = undeclaredLiteral(name, type, values) { return text }
         if let why = Self.privacy(of: name, in: module) { return omittable ? nil : setProblem(why) }
         guard case .aggregate(_, let fields) = type, let declaration = module.declaration(of: name),
             let stored = module.storedProperties(of: name), stored.count == fields.count
@@ -228,6 +231,15 @@ struct LiteralWriter {
             leftOut.append("\(name).\(stored[i].name)")
         }
         return "\(name)(\(arguments.joined(separator: ", ")))"
+    }
+
+    /// A value of a type logic reads without a declaration: `Unicode.Scalar`, `Int128`, `CGFloat` and the geometry
+    /// structs, written with their initializers. Nil for any other type, or one a scanned module declares.
+    private func undeclaredLiteral(_ name: String, _ type: ValueType, _ values: ArraySlice<UInt64>) -> String? {
+        if name == UnicodeScalarLayout.name { return "Unicode.Scalar(\(UnicodeScalarLayout.literal(values[values.startIndex])))" }
+        guard module.declaration(of: name) == nil else { return nil }
+        if let integer = WideOperation.decimal(type, values) { return integer }
+        return SILModule.coreGraphicsNames.contains(name) ? ValueRenderer.render(type, values) : nil
     }
 
     private mutating func setProblem(_ why: String) -> String? {

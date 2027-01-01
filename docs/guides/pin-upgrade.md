@@ -102,9 +102,9 @@ The steps of [compilers](compilers.md#adding-a-compiler), with the candidate com
    cost on `Examples/Metrics`).
 4. Compare every verdict with the pinned compiler's run.
 5. Run `SF_FOLDER_ORACLE=full Scripts/test-lane.sh oracle` (constant-folder oracle for S0).
-6. Run `python3 Scripts/check-summary-pin.py`. It fails on a pinned compiler that is not the one the pin was recorded
-   with. `--update` records the new compiler's standard-library code behind every summary and writes the changed code
-   to `.build/summary-pin/`. Review each changed function against its summary in `Sources/SFSIL/SILSummaries.swift`
+6. Run `python3 Scripts/check-summary-pin.py`. It fails on a pinned compiler that has no recorded entry. `--update`
+   records the new compiler's standard-library code behind every summary (entries of the other pinned compilers stay)
+   and writes the changed code to `.build/summary-pin/`. Review each changed function against its summary in `Sources/SFSIL/SILSummaries.swift`
    before you commit the baseline.
 7. Run `python3 Scripts/corpus-lane.py` (Scan on the compiler's own `test/SIL` and `test/SILOptimizer`). It fails on
    the candidate until its baseline is recorded. Run it first with the old compiler on the new tag's corpus (change

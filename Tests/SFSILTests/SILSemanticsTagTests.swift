@@ -66,6 +66,7 @@ import Testing
         #expect(tagged["$sSa6remove2atxSi_tF"] == ["array.mutate_unknown"])
         #expect(tagged["$sSD17dictionaryLiteralSDyxq_Gx_q_td_tcfC"] == ["optimize.sil.specialize.generic.size.never"])
         #expect(tagged["$ss21_findStringSwitchCase5cases6stringSiSays06StaticB0VG_SStF"] == ["findStringSwitchCase"])
-        #expect(tagged.count == 16)
+        #expect(tagged["$ss17FixedWidthIntegerPsE8clampingxqd___tcSzRd__lufC"] == ["optimize.sil.specialize.generic.partial.never"])
+        #expect(tagged.count == 17)
     }
 }

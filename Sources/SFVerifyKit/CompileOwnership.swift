@@ -27,7 +27,7 @@ extension SILText {
             symbol: open.symbol, displayName: open.name, location: open.location, isGenerated: open.generated,
             parameterTypes: open.parameterTypes, resultType: open.resultType,
             condFails: collected.condFails, calls: collected.calls, failureBlocks: collected.failureBlocks,
-            parameterNames: collected.parameterNames, valueLocations: collected.values
+            parameterNames: collected.parameterNames, argumentPlaces: collected.argumentPlaces, valueLocations: collected.values
         )
     }
 

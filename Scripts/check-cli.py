@@ -9,6 +9,7 @@ guarded by Scripts/check-golden.sh. Output is recorded as its first line plus a 
 the help text shows up without the baseline holding all of it.
 """
 import hashlib
+import os
 import pathlib
 import re
 import subprocess
@@ -74,6 +75,12 @@ CASES = [
     ("swiftformal", ["check", "--gate", "--no-proof-cache", "--proof-cache", "out"]),
     ("swiftformal", ["check", "--gate", "--package", "Examples/does-not-exist"]),
     ("swiftformal", ["check", "--gate", "--no-opaque-calls", "--package", "Examples/does-not-exist"]),
+    # The gate fails closed on an unpinned compiler before it builds anything.
+    ("swiftformal", ["check", "--gate", "--package", "Examples/GatedPackage", "--target", "Kernels"],
+     {"SWIFT_EXEC": "Scripts/fixtures/unpinned-swiftc"}),
+    ("swiftformal", ["check", "--gate", "--trap-baseline", "traps.json", "--package", "Examples/does-not-exist"]),
+    ("swiftformal", ["check", "--gate", "--workspace", "Examples/does-not-exist"]),
+    ("swiftformal", ["check", "--gate", "--workspace", "Examples", "--target", "Kernels"]),
     ("swiftformal", ["check", "--format", "sarif", "--json", "--scan", "Examples/does-not-exist:X"]),
     ("swiftformal", ["check", "--emit-tests"]),
     ("swiftformal", ["check", "--build-log", "build.log"]),
@@ -105,6 +112,8 @@ def summary(text):
     # What follows is the compiler's own wording, which differs between Swift versions (CI's runner is not the pinned one).
     if COMPILER_FAILED in text:
         text = text[: text.index(COMPILER_FAILED) + len(COMPILER_FAILED)]
+    # The pinned compilers change with a pin upgrade, not with the command line.
+    text = re.sub(r"validated against \(.*?\)\. The gate", "validated against (PINS). The gate", text)
     first = text.strip().splitlines()[0] if text.strip() else ""
     return f"{first[:100]!r} sha={hashlib.sha256(text.encode()).hexdigest()[:12]}"
 
@@ -113,9 +122,14 @@ def run_all():
     for product in ("sfverify", "sfgen", "swiftformal"):
         subprocess.run(["swift", "build", "--product", product], cwd=ROOT, check=True, capture_output=True)
     lines = []
-    for product, argv in CASES:
-        result = subprocess.run([str(ROOT / ".build/debug" / product), *argv], cwd=ROOT, capture_output=True, text=True, timeout=60)
-        lines.append(f"{product} {' '.join(argv) or '(no arguments)'}")
+    for product, argv, *environment in CASES:
+        # A case's variables hold paths under the repository; they are made absolute.
+        extra = environment[0] if environment else {}
+        env = {**os.environ, **{name: str(ROOT / value) for name, value in extra.items()}}
+        result = subprocess.run(
+            [str(ROOT / ".build/debug" / product), *argv], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+        prefix = "".join(f"{name}={value} " for name, value in extra.items())
+        lines.append(f"{prefix}{product} {' '.join(argv) or '(no arguments)'}")
         lines.append(f"  exit {result.returncode}")
         lines.append(f"  stdout {summary(result.stdout)}")
         lines.append(f"  stderr {summary(result.stderr)}")

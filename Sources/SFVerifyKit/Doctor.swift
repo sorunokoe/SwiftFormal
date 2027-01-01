@@ -49,6 +49,12 @@ package struct PackageFacts: Sendable, Equatable {
     package var gated: [GatedTarget]
     /// `.sfgate` stamps that a build copied into a resource bundle (an older SwiftFormal's gate).
     package var stampsInBundles: [String]
+    /// The swift-syntax pin of Package.resolved, when the manifest names SwiftFormal.
+    package var syntaxPin: SyntaxPin?
+    /// Targets whose sources import SwiftFormal without depending on it.
+    package var undeclaredImporters: [String] = []
+    /// Why `undeclaredImporters` could not be told.
+    package var manifestProblem: String?
 }
 
 /// The result of one doctor check.
@@ -165,6 +171,7 @@ package enum Doctor {
                         + "accessor is added to the target and Scan counts it",
                     fix: "remove the SwiftFormalGate plugin, then rm -rf .build"))
         }
+        checks += dependencyChecks(package)
         if checks.isEmpty {
             checks.append(
                 DoctorCheck(
@@ -230,7 +237,7 @@ package enum Doctor {
         let names = Set(targets.map(\.name))
         let gated = targets.filter { $0.body.contains("SwiftFormalGate") }.map { target in
             let directory = root + "/" + (target.path ?? "Sources/\(target.name)")
-            let files = swiftFiles(in: directory)
+            let files = SourceTree.swiftFiles(under: directory)
             let imports = files.flatMap(importedModules).filter { names.contains($0) && $0 != target.name }
             return PackageFacts.GatedTarget(
                 name: target.name, verifyFunctions: BuildCheck.promises(in: files).promises.count,
@@ -238,9 +245,12 @@ package enum Doctor {
                 contracts: Gate.contractNames(in: files).count,
                 importedTargets: Array(Set(imports)).sorted())
         }
+        let undeclared = undeclaredImporters(root: root)
         return PackageFacts(
             root: root, removed: removedNames(in: manifest), gated: gated,
-            stampsInBundles: stampsInBundles(root + "/.build"))
+            stampsInBundles: stampsInBundles(root + "/.build"),
+            syntaxPin: manifest.contains("SwiftFormal") ? syntaxPin(root: root) : nil,
+            undeclaredImporters: undeclared.targets, manifestProblem: undeclared.problem)
     }
 
     /// The removed products and plugins a manifest names: `.product(name: "SFProve", …)`, `.plugin(name:
@@ -302,23 +312,6 @@ package enum Doctor {
         return String(text[text.index(after: open)..<close])
     }
 
-    private static func swiftFiles(in directory: String) -> [String] {
-        let found = FileManager.default.enumerator(atPath: directory)?.compactMap { $0 as? String } ?? []
-        return found.filter { $0.hasSuffix(".swift") }.sorted().map { directory + "/" + $0 }
-    }
-
-    /// `X` for each `import X` (with or without an access level or attribute) at the start of a line.
-    private static func importedModules(_ file: String) -> [String] {
-        guard let text = try? String(contentsOfFile: file, encoding: .utf8) else { return [] }
-        return text.split(separator: "\n").compactMap { line in
-            let words = line.split(separator: " ").filter { !$0.hasPrefix("@") }
-            guard let at = words.firstIndex(of: "import"), at + 1 < words.count,
-                words[..<at].allSatisfy({ ["public", "package", "internal", "private", "fileprivate"].contains($0) })
-            else { return nil }
-            return String(words[at + 1].prefix { $0 != "." })
-        }
-    }
-
     /// `.sfgate` files inside `*.bundle` folders of a build folder, at most 6 levels down: `.build/<triple>/<config>/`
     /// (the native build system) and `.build/out/Products/<Config>/` (swiftbuild). Module and index caches are skipped.
     private static func stampsInBundles(_ build: String) -> [String] {
@@ -328,7 +321,8 @@ package enum Doctor {
                 at: URL(fileURLWithPath: build), includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsPackageDescendants])
         else { return [] }
         var found: [String] = []
-        for case let url as URL in walk {
+        // Folders only: `skipDescendants()` on a file (a `.swiftmodule` can be one) skips the rest of its folder.
+        for case let url as URL in walk where url.hasDirectoryPath {
             let name = url.lastPathComponent
             if walk.level > 6 || name.hasSuffix(".noindex") || name.hasSuffix(".swiftmodule") || name == "checkouts" {
                 walk.skipDescendants()

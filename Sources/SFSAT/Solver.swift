@@ -90,7 +90,7 @@ package struct Solver {
     private var conflictsSeen = 0
 
     package init(cnf: CNF) {
-        numVars = cnf.numVars
+        numVars = cnf.checkedNumVars
         watches = Array(repeating: [], count: 2 * cnf.numVars)
         values = ContiguousArray(repeating: 0, count: 2 * cnf.numVars)
         level = ContiguousArray(repeating: 0, count: cnf.numVars)
@@ -147,10 +147,11 @@ package struct Solver {
 
     private static func internalLit(_ lit: Int32) -> Int32 { lit > 0 ? 2 * (lit - 1) : 2 * (-lit - 1) + 1 }
     private static func externalLit(_ lit: Int32) -> Int32 { lit & 1 == 0 ? (lit >> 1) + 1 : -((lit >> 1) + 1) }
-    private var decisionLevel: Int { trailLimits.count }
+    // Debug builds: hot-path methods are `mutating` (else `self` is copied per call) and hot loops avoid slices.
+    private var decisionLevel: Int { mutating get { trailLimits.count } }
 
     private mutating func enqueue(_ lit: Int32, reason r: Int32) {
-        let v = Int(lit >> 1)
+        let v = Int(lit &>> 1)
         values[Int(lit)] = 1
         values[Int(lit ^ 1)] = -1
         level[v] = Int32(decisionLevel)
@@ -279,7 +280,7 @@ package struct Solver {
                                     j += 1
                                 }
                             } else {
-                                let v = Int(other >> 1)
+                                let v = Int(other &>> 1)
                                 vals[Int(other)] = 1
                                 vals[Int(other ^ 1)] = -1
                                 levels[v] = currentLevel
@@ -321,7 +322,7 @@ package struct Solver {
                                 j += 1
                             }
                         } else {
-                            let v = Int(first >> 1)
+                            let v = Int(first &>> 1)
                             vals[Int(first)] = 1
                             vals[Int(first ^ 1)] = -1
                             levels[v] = currentLevel
@@ -342,7 +343,7 @@ package struct Solver {
 
     // MARK: variable order
 
-    private func heapBefore(_ a: Int32, _ b: Int32) -> Bool {
+    private mutating func heapBefore(_ a: Int32, _ b: Int32) -> Bool {
         let x = activity[Int(a)]
         let y = activity[Int(b)]
         return x > y || (x == y && a < b)
@@ -352,7 +353,7 @@ package struct Solver {
         var i = start
         let x = heap[i]
         while i > 0 {
-            let parent = (i - 1) >> 1
+            let parent = (i - 1) &>> 1
             let px = heap[parent]
             if !heapBefore(x, px) { break }
             heap[i] = px
@@ -422,7 +423,7 @@ package struct Solver {
         stampCounter &+= 1
         var count = 0
         for lit in lits {
-            let l = Int(level[Int(lit >> 1)])
+            let l = Int(level[Int(lit &>> 1)])
             if levelStamp[l] != stampCounter {
                 levelStamp[l] = stampCounter
                 count += 1
@@ -437,16 +438,16 @@ package struct Solver {
         let flags = arena[c + 1]
         guard flags & Self.learntFlag != 0 else { return }
         var newFlags = flags
-        let oldLBD = Int(flags >> Self.lbdShift)
+        let oldLBD = Int(flags &>> Self.lbdShift)
         if oldLBD > 2 {
             let size = Int(arena[c])
             let fresh = lbd(of: arena[(c + Self.headerSize)..<(c + Self.headerSize + size)])
             if fresh < oldLBD {
-                newFlags = (newFlags & Self.lbdShiftMask) | (Int32(fresh) << Self.lbdShift)
+                newFlags = (newFlags & Self.lbdShiftMask) | (Int32(fresh) &<< Self.lbdShift)
             }
         }
-        let usedLevel: Int32 = Int(newFlags >> Self.lbdShift) <= 6 ? 2 : 1
-        newFlags = (newFlags & ~Self.usedMask) | (usedLevel << Self.usedShift)
+        let usedLevel: Int32 = Int(newFlags &>> Self.lbdShift) <= 6 ? 2 : 1
+        newFlags = (newFlags & ~Self.usedMask) | (usedLevel &<< Self.usedShift)
         arena[c + 1] = newFlags
     }
 
@@ -467,31 +468,30 @@ package struct Solver {
         let top = toClear.count
         let hintTop = minimizedVars.count
         let zeroTop = zeroVars.count
-        while let q = stack.popLast() {
-            let c = Int(reason[Int(q >> 1)])
-            minimizedVars.append(q >> 1)
+        while !stack.isEmpty {
+            let q = stack.removeLast()
+            let c = Int(reason[Int(q &>> 1)])
+            minimizedVars.append(q &>> 1)
             let size = Int(arena[c])
             var k = Self.headerSize
             while k < Self.headerSize + size {
                 let l = arena[c + k]
                 k += 1
-                let v = Int(l >> 1)
-                if v == Int(q >> 1) { continue }
+                let v = Int(l &>> 1)
+                if v == Int(q &>> 1) { continue }
                 if level[v] == 0 {
                     recordLevelZero(v)
                     continue
                 }
                 if seen[v] != 0 { continue }
-                if reason[v] >= 0, (1 << UInt32(level[v] & 31)) & abstractLevels != 0 {
+                if reason[v] >= 0, (1 &<< UInt32(level[v] & 31)) & abstractLevels != 0 {
                     seen[v] = 1
                     stack.append(l)
                     toClear.append(l)
                 } else {
-                    for m in top..<toClear.count { seen[Int(toClear[m] >> 1)] = 0 }
-                    for z in zeroVars[zeroTop...] { nodeStamp[Int(z)] = 0 }
-                    zeroVars.removeSubrange(zeroTop...)
-                    minimizedVars.removeSubrange(hintTop...)
-                    toClear.removeSubrange(top...)
+                    while toClear.count > top { seen[Int(toClear.removeLast() &>> 1)] = 0 }
+                    while zeroVars.count > zeroTop { nodeStamp[Int(zeroVars.removeLast())] = 0 }
+                    while minimizedVars.count > hintTop { minimizedVars.removeLast() }
                     return false
                 }
             }
@@ -518,12 +518,12 @@ package struct Solver {
             let c = Int(current)
             let size = Int(arena[c])
             var k = Self.headerSize
-            let skipVar = p < 0 ? -1 : Int(p >> 1)
-            if p >= 0 { hintVars.append(p >> 1) }
+            let skipVar = p < 0 ? -1 : Int(p &>> 1)
+            if p >= 0 { hintVars.append(p &>> 1) }
             while k < Self.headerSize + size {
                 let q = arena[c + k]
                 k += 1
-                let v = Int(q >> 1)
+                let v = Int(q &>> 1)
                 if v == skipVar { continue }
                 if level[v] == 0 {
                     recordLevelZero(v)
@@ -533,11 +533,11 @@ package struct Solver {
                     if level[v] >= currentLevel { pathCount += 1 } else { learnt.append(q) }
                 }
             }
-            while seen[Int(trail[cursor] >> 1)] == 0 { cursor -= 1 }
+            while seen[Int(trail[cursor] &>> 1)] == 0 { cursor -= 1 }
             p = trail[cursor]
             cursor -= 1
-            current = reason[Int(p >> 1)]
-            seen[Int(p >> 1)] = 0
+            current = reason[Int(p &>> 1)]
+            seen[Int(p &>> 1)] = 0
             pathCount -= 1
         } while pathCount > 0
         learnt[0] = p ^ 1
@@ -546,16 +546,16 @@ package struct Solver {
         toClear = learnt
         var kept = 1
         var abstractLevels: UInt32 = 0
-        for i in 1..<learnt.count { abstractLevels |= 1 << UInt32(level[Int(learnt[i] >> 1)] & 31) }
+        for i in 1..<learnt.count { abstractLevels |= 1 &<< UInt32(level[Int(learnt[i] &>> 1)] & 31) }
         for i in 1..<learnt.count {
             let lit = learnt[i]
-            if reason[Int(lit >> 1)] < 0 || !isRedundant(lit, abstractLevels: abstractLevels) {
+            if reason[Int(lit &>> 1)] < 0 || !isRedundant(lit, abstractLevels: abstractLevels) {
                 learnt[kept] = lit
                 kept += 1
             }
         }
         learnt.removeLast(learnt.count - kept)
-        for lit in toClear { seen[Int(lit >> 1)] = 0 }
+        for lit in toClear { seen[Int(lit &>> 1)] = 0 }
 
         hints.removeAll(keepingCapacity: true)
         for z in zeroVars { hints.append(unitID[Int(z)]) }
@@ -565,11 +565,11 @@ package struct Solver {
         var backjump = 0
         if learnt.count > 1 {
             var best = 1
-            for i in 2..<learnt.count where level[Int(learnt[i] >> 1)] > level[Int(learnt[best] >> 1)] {
+            for i in 2..<learnt.count where level[Int(learnt[i] &>> 1)] > level[Int(learnt[best] &>> 1)] {
                 best = i
             }
             learnt.swapAt(1, best)
-            backjump = Int(level[Int(learnt[1] >> 1)])
+            backjump = Int(level[Int(learnt[1] &>> 1)])
         }
         let glue = lbd(of: learnt[...])
         activityIncrement /= decay
@@ -582,14 +582,14 @@ package struct Solver {
     private mutating func appendReasonsInTrailOrder(to hints: inout [Int32]) {
         hintKeys.removeAll(keepingCapacity: true)
         for v in minimizedVars {
-            hintKeys.append(UInt64(trailPos[Int(v)]) << 32 | UInt64(UInt32(bitPattern: arena[Int(reason[Int(v)]) + 2])))
+            hintKeys.append(UInt64(trailPos[Int(v)]) &<< 32 | UInt64(UInt32(bitPattern: arena[Int(reason[Int(v)]) + 2])))
         }
         hintKeys.sort()
         var walked = hintVars.count - 1
         var minimized = 0
         while walked >= 0 || minimized < hintKeys.count {
             let next = walked >= 0 ? Int(hintVars[walked]) : -1
-            if minimized < hintKeys.count, next < 0 || hintKeys[minimized] >> 32 < UInt64(trailPos[next]) {
+            if minimized < hintKeys.count, next < 0 || hintKeys[minimized] &>> 32 < UInt64(trailPos[next]) {
                 hints.append(Int32(truncatingIfNeeded: hintKeys[minimized]))
                 minimized += 1
             } else {
@@ -605,7 +605,7 @@ package struct Solver {
         var i = trailSize - 1
         while i >= limit {
             let lit = trail[i]
-            let v = Int(lit >> 1)
+            let v = Int(lit &>> 1)
             phase[v] = lit & 1 == 0
             values[Int(lit)] = 0
             values[Int(lit ^ 1)] = 0
@@ -620,7 +620,7 @@ package struct Solver {
 
     // MARK: database maintenance
 
-    private func isLocked(_ cref: Int32) -> Bool {
+    private mutating func isLocked(_ cref: Int32) -> Bool {
         // Binary clauses may propagate either of their two literals.
         let first = arena[Int(cref) + Self.headerSize]
         let second = arena[Int(cref) + Self.headerSize + 1]

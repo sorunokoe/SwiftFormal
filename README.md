@@ -113,7 +113,11 @@ command:
 dependencies: [.package(url: "https://github.com/sorunokoe/SwiftFormal.git", from: "0.2.0")],
 targets: [
     .target(name: "Shop", dependencies: [.product(name: "SwiftFormal", package: "SwiftFormal")]),
-    .testTarget(name: "ShopTests", dependencies: ["Shop", .product(name: "SwiftFormalTesting", package: "SwiftFormal")]),
+    .testTarget(name: "ShopTests", dependencies: [
+        "Shop",
+        .product(name: "SwiftFormal", package: "SwiftFormal"),
+        .product(name: "SwiftFormalTesting", package: "SwiftFormal"),
+    ]),
 ]
 ```
 
@@ -186,6 +190,20 @@ For mappers and rules (an enum in, text out), list what each case must give
 
 More: the [Walk guide](docs/guides/walk.md).
 
+## Check the laws of your types
+
+The compiler checks that a type has `==`, `<` or `Codable`, not that they behave. One line checks their laws on the
+values you list ([`Examples/Walk`](Examples/Walk)):
+
+```swift
+@Test func deliveryDateKeepsTheLaws() {
+    let dates = Domain.product(Domain.int(1...3), Domain.int(1...3)).map { DeliveryDate(month: $0.0, day: $0.1) }
+    Prove(laws: .hashable, .comparable, .codable, over: dates)
+}
+```
+
+A broken law names itself and the values that break it ([laws](docs/guides/walk.md#the-laws-of-your-types-provelaws)).
+
 ## Find crashes in code with no promises
 
 ```sh
@@ -199,7 +217,8 @@ them to scripts, and `--at File.swift:42` checks one function. More: the [Scan g
 ## Where it fits
 
 - **Xcode and CI:** `swiftformal check --gate` as a build step, also for an app target from its build log
-  (`--build-log`; [Gate guide](docs/guides/gate.md)).
+  (`--build-log`). `--no-new-traps` also fails it on a new function that may trap
+  ([Gate guide](docs/guides/gate.md)).
 - **VS Code and Neovim:** `swiftformal lsp` shows `✓ proved` or `✗ counterexample` above each function as you save ([Editor guide](docs/guides/editor.md)).
 - **AI agents:** copy [`skills/swiftformal`](skills/swiftformal/SKILL.md) into your agent's skills folder. The agent
   then checks its own code and fixes what is broken. To change SwiftFormal itself, read [AGENTS.md](AGENTS.md).

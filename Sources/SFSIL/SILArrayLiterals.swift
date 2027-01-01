@@ -52,7 +52,9 @@ extension SILEncoder {
     /// `n` without the identity of an array literal: the same value in plain constants and gates. Every `Int` read out of
     /// an array's count, and every count made from an `Int`, goes through this, so that a literal's count bits stay in
     /// copies of that literal only (see the top of this file).
-    func plainCount(_ n: BV) -> BV { BV(bits: n.bits.map { c.and($0, c.trueLit) }) }
+    func plainCount(_ n: BV) -> BV { Self.plainCount(n, in: c) }
+
+    static func plainCount(_ n: BV, in c: CNFBuilder) -> BV { BV(bits: n.bits.map { c.and($0, c.trueLit) }) }
 
     /// The length of an array with this count, when it is known: a constant, or the length of a literal.
     func knownCount(_ count: BV) -> UInt64? {

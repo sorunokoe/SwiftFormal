@@ -62,7 +62,7 @@ package enum ProofDigest {
 package struct CompilerToolchain: Codable, Sendable, Equatable {
     /// Full output of `xcrun swiftc -version` (trimmed).
     package var swiftcVersion: String
-    /// Output of `xcrun --show-sdk-version`.
+    /// The version of the SDK (`SDKQuery`).
     package var sdkVersion: String
 
     package init(swiftcVersion: String, sdkVersion: String) {
@@ -78,7 +78,7 @@ package struct CompilerToolchain: Codable, Sendable, Equatable {
 
     private static let detected = Result {
         try Self(
-            swiftcVersion: runTool(["swiftc", "-version"]), sdkVersion: runTool(["--show-sdk-version"]))
+            swiftcVersion: runTool(["swiftc", "-version"]), sdkVersion: runTool(SDKQuery.arguments("--show-sdk-version")))
     }
 
     /// The installed toolchain. Detected once per process.

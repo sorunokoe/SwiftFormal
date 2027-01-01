@@ -45,7 +45,7 @@ extension FunctionRun {
         }
         if let access = try module.globalAccess(target) {
             let value = try encoder.globalValue(access, stack: stack + [function.symbol])
-            trap(value.trap, site: .call(id: id, callee: access.initializer, inner: value.trapSites))
+            trap(value.trap, site: .call(id: id, callee: access.initializerName, inner: value.trapSites))
             undefined(value.undefined)
             out.approximations.formUnion(value.approximations)
             let slot = SILEncoder.globalSlot(access.global)

@@ -123,18 +123,28 @@ replaced by its promise; `swiftformal check` does not.
 | Reads | Notes |
 |---|---|
 | Integers, `Bool`, enums, `Optional`, structs, tuples | Also types nested in extensions. |
+| `signum()`, `isMultiple(of:)`, `==`/`<` on tuples | Exact on integers and tuples of 2 to 6 integers. Tuples holding other types are not read. |
+| `init(clamping:)` | Exact for the integer types, `Int128` and `UInt128` included. In generic code (`T(clamping:)`) it is not read. |
+| `Int128`, `UInt128` | Exact. Some calls (`exactly:`, `min`/`max`) are not read. |
+| `Unicode.Scalar` | An input is always a scalar value. `.value`, comparisons, `isASCII` and the integer initializers are exact. |
+| `CGPoint`, `CGSize`, `CGRect`, `CGVector` | Stored fields, memberwise initializers, `.zero`. Fields are `CGFloat`, or `Double` with Foundation alone. Computed members (`CGRect.width`) are not read. |
 | Integer ranges | `Range`, `ClosedRange`, partial ranges; `contains`, `~=`, `case lo...hi:`, `isEmpty`. |
+| `random(in:)`, `Bool.random()` | Any value of the range. Traps when it is empty or, for floating point, its width is not finite. |
 | Arrays | Count exact, `indices` is `0 ..< count`. Elements unknown, except an array literal your code builds, while unchanged. |
+| `min()`, `max()`, `sorted()` | On arrays and sets of standard types (not `Bool`). Nil exactly when empty; `sorted()` keeps the count. The value is known only for `min`/`max` of an integer array literal. |
+| `reversed()`, `Array(…)` | `reversed()` of an array, and `Array(…)` of an array, a set, a reversed array or a slice: the count is exact, elements unknown. |
+| `dropFirst`, `dropLast`, `prefix`, `suffix`, `ArraySlice` | On arrays and their slices. Counts and indices are exact (a slice keeps the base's indices); a negative argument and an index outside `startIndex ..< endIndex` trap; elements unknown. |
 | Dictionaries, sets | Count exact; keys and values unknown. |
 | Strings | [Text](#text). |
 | `UUID`, `URL`, `Locale`, `Date`, `Decimal`, `Color`, … | [Foundation values](#foundation-values). |
 | `Double`, `Float`, `Float16`, `CGFloat` | [Exact IEEE 754](#floating-point). |
 | Generic functions of your modules | At the types they are called with. |
-| `for-in` | Over integer ranges, arrays, `enumerated()`, `indices`, `Int` strides ([Loops](#loops)). |
+| `#available`, `#unavailable` | Either answer: the code must be safe both ways. A trap on one side only is `undecided`. |
+| `for-in` | Over integer ranges, arrays, slices, reversed arrays, `enumerated()`, `indices`, sets, dictionaries, `zip` of arrays or slices, `Int` strides ([Loops](#loops)). |
 | Classes | [Simple ones](#classes); [Objective-C and Kotlin](#objective-c-and-kotlin-objects) as opaque references. |
 | `static let`, global `let` | The value its one-time initializer stores. `static var` is not read. |
 | Closures | A closure literal that cannot throw, passed to `Optional.map`/`flatMap` or to a helper of your module that calls it. |
-| `map`, `filter`, `compactMap`, `first(where:)`, `contains(where:)`, `allSatisfy`, `count(where:)` | With such a closure: exact when the count is known (a literal) or at most 64 by a `#requires`; otherwise solved for up to 8 elements and reported *bounded (n ≤ 8)*, never proved ([issue 20](../KNOWN-ISSUES.md#20-closures-over-arrays-unrolled-up-to-a-bound-by-design-for-now)). |
+| `map`, `filter`, `compactMap`, `first(where:)`, `contains(where:)`, `allSatisfy`, `count(where:)`, `reduce`, `reduce(into:)`, `forEach` | With such a closure, which may here change a captured `var`: exact when the count is known (a literal) or at most 64 by a `#requires`; otherwise solved for up to 8 elements and reported *bounded (n ≤ 8)*, never proved ([issue 20](../KNOWN-ISSUES.md#20-closures-over-arrays-unrolled-up-to-a-bound-by-design-for-now)). |
 | Types and calls of binary frameworks | [Read with assumptions](#types-from-binary-frameworks). |
 
 **Not read** (*unsupported*, with the reason, never guessed): calling other closures, opening protocols, other classes,
@@ -188,7 +198,8 @@ initializers, synthesized `==` and `hash(into:)` of a state holding them are rea
 - Values a call makes (`UUID()`, `URL(string:)`, `uuidString`, `hashValue`) are unknown; a getter gives the same
   result for the same value.
 - A `Date` is the `Double` it wraps: `addingTimeInterval`, `+`, `-`, `timeIntervalSince`, comparisons are IEEE
-  arithmetic on it (a due date one day early is found; a NaN date is not equal to itself).
+  arithmetic on it (a due date one day early is found; a NaN date is not equal to itself). Through `T: Comparable`,
+  `<=` and `>=` of a NaN date may answer either way, because the answer depends on the OS version.
 - `Decimal`, `Calendar`, `TimeZone`, `DateComponents`, `URLComponents`, `CharacterSet`, `Image` and `Font` are held like
   a `URL`. `Decimal` arithmetic is `unsupported` (reading it as `Double` would prove what is false).
 - Calls listed in [KNOWN-ISSUES](../KNOWN-ISSUES.md#14-scan-holds-foundation-values-but-reads-only-a-few-calls-on-them-by-design-for-now)
@@ -205,7 +216,10 @@ subnormals, signed zero, overflow to infinity (`x / 0` is an infinity, not a tra
 
 - Open on purpose: sign and payload of a NaN result (hardware and constant folder disagree). A trap that depends on them
   is `undecided`, never `may trap`.
-- Not read yet (unknown result): `squareRoot()`, `truncatingRemainder(dividingBy:)`, `addingProduct`.
+- Not read yet (unknown result): `truncatingRemainder(dividingBy:)`, `addingProduct`.
+- C math functions (`sqrt`, `squareRoot()`, `pow`, `exp`, `log`, `sin`, `atan2`, `hypot`, `fmod`, ...) never trap.
+  `floor`, `ceil`, `trunc`, `round`, `rint` and `fabs` are exact. Every other value is unknown, so a trap that depends on
+  it (`guard x.squareRoot() >= 0 else { fatalError() }`) is `undecided`.
 - A NaN input other than `Double.nan` is replayed with its bits (`Double(bitPattern: 0x...)`).
 - **`CGFloat`** is the `Double` it wraps on 64-bit Apple platforms (shown as `CGFloat(1.5)`). It is used only after a
   compile probe confirms that `CGFloat` is CoreFoundation's and wraps a `Double`; on 32-bit targets (a `Float`) it stays

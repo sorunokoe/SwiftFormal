@@ -6,14 +6,15 @@ Problems found while testing, with the reason and the status today. None changes
 Today there is none: the soundness zoo, the differential and metamorphic SAT tests and the fuzzing found no wrong
 verdict. Numbers never change, so older references stay valid.
 
-## 1. `Solver.internalLit` overflows on out-of-contract literals (low, input validation)
+## 1. Fixed: `Solver.internalLit` overflowed on out-of-contract literals
 
-- **Symptom:** in `Sources/SFSAT/Solver.swift`, `static func internalLit(_ lit: Int32) -> Int` traps for
-  `lit = Int32.min` (negation), and for literals above about 2³⁰ (`2 * (lit - 1)` in 32-bit arithmetic). Found by
-  Scan (`sfverify`, the internal engine command) on the `SFSAT` target ([dogfooding](guides/dogfooding.md)).
-- **Workaround:** none needed. DIMACS variable numbers are bounded by the formula and `CNFBuilder` allocates from 1, so
-  no package path reaches this range. A trap is a crash, never a wrong answer.
-- **Status:** open. Options: `precondition(lit != 0)` with a clear message, or widen the arithmetic to `Int`.
+- **Symptom (was):** in `Sources/SFSAT/Solver.swift`, `internalLit` overflowed for `lit = Int32.min` (negation) and
+  for literals above about 2³⁰, and a literal above the variable count (or `0`) trapped later with "Index out of
+  range". Found by Scan (`sfverify`, the internal engine command) on the `SFSAT` target
+  ([dogfooding](guides/dogfooding.md)). No package path reaches it: `CNFBuilder` allocates variables from 1. A trap is a
+  crash, never a wrong answer.
+- **Fixed:** a literal that names no variable of the formula (`0`, or beyond `1...numVars`, at most 2³⁰) stops with
+  a `precondition` message saying so.
 
 ## 2. Scan and macros defined in your own packages (tool limitation, mostly fixed)
 
@@ -92,9 +93,9 @@ verdict. Numbers never change, so older references stay valid.
   count change (`append`, `remove…`, `+`) gives unknown elements. Otherwise `a[i]` checks the index exactly but returns
   an unknown element: `a[0] + 1` on an array parameter is `undecided`. `Array.==`, `contains` and `firstIndex(of:)` are
   unknown when both sides are non-empty (for your element types they also run `==` on unknown elements, so its traps
-  are not hidden). `map`, `filter`, `compactMap`, `first(where:)`, `contains(where:)`, `allSatisfy` and
-  `count(where:)` with a closure literal are read as issue 20 says; `for x in array`, `reduce` and other closure calls
-  are `unsupported`. A `-O` build supports only constant tables.
+  are not hidden). `map`, `filter`, `compactMap`, `first(where:)`, `contains(where:)`, `allSatisfy`, `count(where:)`,
+  `reduce` and `forEach` with a closure literal are read as issue 20 says; other closure calls are `unsupported`. A
+  `-O` build supports only constant tables.
 - **Workaround:** none. A trap that depends on an element value is `undecided`, never `mayTrap` or `safe`.
 - **Status:** by design for now. Not done: elements of non-literal or changed arrays, element values in iteration,
   arrays of classes or existentials.
@@ -106,8 +107,8 @@ verdict. Numbers never change, so older references stay valid.
   parameter or a stored property) is `unsupported` ("closures and indirect calls").
 - **Read:** `Optional.map` and `Optional.flatMap`, a helper of the module that calls its closure parameter
   (`apply(x) { $0 + 1 }`), and the `Array` calls of issue 20, each with a closure literal written in the same function
-  (or a function named in its place) that cannot throw and captures only values (not a `var`): the closure's body
-  runs, inlined with its traps.
+  (or a function named in its place) that cannot throw and captures only values: the closure's body runs, inlined
+  with its traps. In the `Array` calls of issue 20 it may also capture a `var`.
 - **`deinit`:** destroying an escaping closure (or an existential, a key path, an object) may run the `deinit` of any
   object it captured. A `deinit` that only releases, reads, branches and calls its superclass's runs no code when that
   superclass is a class of the read modules (its `deinit` is inspected too) or `NSObject`. A superclass of an SDK or
@@ -139,7 +140,7 @@ verdict. Numbers never change, so older references stay valid.
   `as!`) or boxing a value into one (`let t: any P = Named()`) is `unsupported`. Existentials are refused in a build
   where some `deinit` of a read module runs code, because destroying one destroys the value inside. `Any`,
   `AnyObject` and existential metatypes (`any P.Type`) are `unsupported`. A thrown `any Error` is held, not opened;
-  throwing calls into the standard library and `rethrows` closures are `unsupported`.
+  throwing calls into the standard library and `rethrows` closures are `unsupported`, except the calls of issue 20.
 - **Workaround:** none. What is inside is never assumed; a function that depends on it is not read.
 - **Status:** by design for now. Not done: calling a requirement (needs the set of conforming types, or an honest rule
   for "the witness might trap"), boxing, casts, reading a thrown error.
@@ -148,13 +149,14 @@ verdict. Numbers never change, so older references stay valid.
 
 - **Symptom:** a `static let` or global `let` of a type Scan reads (`Self.inputHelper`, `Limits.bounds`) is read as
   the value its one-time initializer stores; an initializer that traps makes every read trap. Still `unsupported`: a
-  `static var` or global `var`, a global read while its own initializer runs, an initializer with a loop, and a global
-  initialized another way (a constant table in a `-O` build is read separately).
+  `static var` or global `var`, a global read while its own initializer runs, an initializer with a loop, a value the
+  compiler computed statically that names code or other data (a closure), and a global initialized another way (a
+  constant table in a `-O` build is read separately).
 - **Workaround:** none. A mutable global is not read at all. A `let` global is stored only by its initializer, which
   runs once, before any read returns.
-- **Symptom (also):** a function that reads the same `static let` twice in one expression
-  (`x > Limits.maxValue ? Limits.maxValue : x`: `other: address_to_pointer`) is `unsupported`; reading it once, or into
-  a local first, is read.
+- **Fixed:** a `static let` of a literal (`static let maxValue: Int = 10`, a tuple, an optional) read twice in one
+  function (`x > Limits.maxValue ? Limits.maxValue : x`) was `unsupported` (`address_to_pointer`). Its value is now
+  read from the SIL (`sil_global … = {…}`).
 - **Status:** partly fixed. Not done: global and static `var`s (need a model of state shared between functions).
 
 ## 13. Objective-C objects: every call returns its own value (by design, for now)
@@ -288,8 +290,10 @@ verdict. Numbers never change, so older references stay valid.
 
 ## 20. Closures over arrays: unrolled up to a bound (by design, for now)
 
-- **Symptom:** `map`, `filter`, `compactMap`, `first(where:)`, `contains(where:)`, `allSatisfy` and `count(where:)` with
-  a closure literal (issue 9) run the closure on each element in order, the searches stopping at the first match.
+- **Symptom:** `map`, `filter`, `compactMap`, `first(where:)`, `contains(where:)`, `allSatisfy`, `count(where:)`,
+  `reduce`, `reduce(into:)` and `forEach` with a closure literal (issue 9) run the closure on each element in order, the
+  searches stopping at the first match. The closure may change a `var` it captures (`total += $0`): each element
+  reached changes it.
   With a known count (a literal, up to 64 elements, or a count built of constants) this is exact, and `map` makes a
   literal whose elements are the closure's results. An array of unknown length is run on its first 8 elements; being
   longer is never a counterexample and never a proof. A claim whose `#requires` bounds the length (`xs.count == 18`,
@@ -301,9 +305,10 @@ verdict. Numbers never change, so older references stay valid.
 - **Still unknown:** the elements of an array that is not a literal, and of the results of `filter` and `compactMap`
   (their count is exact), so a claim that needs them is `undecided`. `sfverify --modular` does not prove a `bounded`
   function again.
-- **Not read:** `reduce`, `forEach`, `sorted(by:)`, `firstIndex(where:)` and other closure-taking calls; key-path
-  closures (`map(\.value)`); a closure that can throw, captures a `var`, or is generic (a closure passed on to a
-  generic helper). An array whose elements may hold a closure, an existential or an object is read as issue 9 says:
+- **Not read:** `sorted(by:)`, `min(by:)`, `firstIndex(where:)`, `flatMap` and other closure-taking calls, `reduce` and
+  `forEach` on anything but an `Array`; key-path closures (`map(\.value)`); a closure that can throw, captures an
+  object, or is generic (a closure passed on to a generic helper). An unread call that may rethrow is named in the
+  reason. An array whose elements may hold a closure, an existential or an object is read as issue 9 says:
   with an assumption per `deinit` that runs code, or refused with `--no-opaque-calls`; its elements are still not
   read when they are objects.
 - **Workaround:** none needed: a proof for every input needs every length the claim allows to be run; for the

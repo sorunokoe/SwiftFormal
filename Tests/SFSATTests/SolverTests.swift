@@ -70,6 +70,16 @@ private func bruteForceSatisfiable(_ cnf: CNF) -> Bool {
         #expect(RUPChecker.check(cnf: cnf, proof: proof))
     }
 
+    /// A literal that names no variable of the formula stops with a message saying so (KNOWN-ISSUES 1).
+    @Test(arguments: [0, 3, -3, Int32.max, Int32.min] as [Int32])
+    func aLiteralOutsideTheFormulaStopsWithAMessage(_ literal: Int32) async {
+        let child = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) { [literal = literal as Int32] in
+            _ = Solver.solve(CNF(numVars: 2, clauses: [[1, literal]]))
+        }
+        let message = String(bytes: child?.standardErrorContent ?? [], encoding: .utf8) ?? ""
+        #expect(message.contains("names no variable"))
+    }
+
     @Test func randomThreeSatAgreesWithBruteForce() {
         var rng = SplitMix64(state: 42)
         var satCount = 0

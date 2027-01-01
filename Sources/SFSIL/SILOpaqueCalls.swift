@@ -77,7 +77,8 @@ extension FunctionRun {
         }
         guard let declaration = module.externalDeclaration(of: target) else { return false }
         if module.semanticsTags(of: target).contains("derived_enum_equals"), try derivedEnumEquals(target, request) { return true }
-        guard let call = module.binary.calls[target] else { return false }
+        // A C function is never "assumed not to trap": only the math functions with a summary are read.
+        guard let call = module.binary.calls[target], !declaration.contains("$@convention(c)") else { return false }
         let origin = module.binary.origin(of: call.module)
         guard module.opaqueCalls == .all else {
             guard module.opaqueCalls == .none else { return false }

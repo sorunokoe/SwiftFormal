@@ -29,9 +29,7 @@ extension Check {
     /// The relational claims of the walks in the `.swift` files under `testSources`, with forwarders resolved from
     /// the targets under `packages` that the tests or the `scanned` targets import.
     package static func relationalRequests(testSources: String, packages: [String], scanned: [String]) -> [RelationalRequest] {
-        let files =
-            (FileManager.default.enumerator(atPath: testSources)?.compactMap { $0 as? String } ?? [])
-            .filter { $0.hasSuffix(".swift") }.map { testSources + "/" + $0 }.sorted()
+        let files = SourceTree.swiftFiles(under: testSources)
         var texts: [String] = []
         for file in files {
             guard let text = try? String(contentsOfFile: file, encoding: .utf8) else { return [] }

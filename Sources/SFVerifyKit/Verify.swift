@@ -112,6 +112,9 @@ package struct VerifyOptions: Sendable {
     /// After a `mayTrap`, how many other trap sites to look for (each one extra solve, only for exact encodings);
     /// 0 turns the search off.
     package var moreTraps = 4
+    /// Set to search every trap site, also behind calls logic only summarizes (a site is listed only when it fires
+    /// whatever they return), and to learn which functions had all of them listed (`--no-new-traps`).
+    package var trapSearch: TrapSiteSearch?
     /// A second encoder that checks each proved verdict (plan item V4); nil (the default) checks none.
     package var crossCheck: CrossCheck?
     /// Retry what the inlined run left undecided or too deep with the proved contracts of callees (plan item H4).
@@ -197,8 +200,7 @@ package enum Verifier {
         do {
             let function = try module.function(info.symbol)
             try checkSpecShapes(info, function, specs, module: module)
-            // A function the loop planner cannot read goes on below, where the refusal gets its location.
-            if let loops = try? SILVerifier.loops(of: info.symbol, in: module), !loops.isEmpty {
+            if try !loopsLocated(of: info.symbol, in: module).isEmpty {
                 let subject = RefutedFunction(info: info, function: function, module: module, specs: specs, functions: [:])
                 try verifyLoops(&report, subject, options: options)
                 return report
@@ -232,9 +234,12 @@ package enum Verifier {
     ) {
         report.status = report.hasContract ? .contractFails : .mayTrap
         report.counterexample = refuted.explain(values)
-        guard !report.hasContract, exact, options.moreTraps > 0 else { return }
-        let more = moreTraps(first: values, of: refuted, budget: options.conflictBudget, limit: options.moreTraps)
-        if !more.isEmpty { report.moreTraps = more }
+        let listing = options.trapSearch
+        guard !report.hasContract, exact || listing != nil, options.moreTraps > 0 else { return }
+        let more = moreTraps(
+            first: values, of: refuted, budget: options.conflictBudget, limit: options.moreTraps, listing: listing != nil)
+        if !more.found.isEmpty { report.moreTraps = more.found }
+        if more.complete { listing?.finished(refuted.info.symbol) }
     }
 
     /// `f_requires` takes exactly `f`'s parameters, `f_ensures` the parameters, the result (and `self`).
@@ -339,7 +344,7 @@ package enum Verifier {
         ({ $0 == "Double" || $0 == "Float" || $0 == "CGFloat" || $0.contains("Builtin.FPIEEE") }, "floating point"),
         ({ $0.hasPrefix("any ") || $0.hasPrefix("some ") }, "existentials / protocols"),
         ({ $0.contains("@_opaqueReturnTypeOf") }, "opaque result types (some …)"),
-        ({ $0.hasPrefix("@") || $0.contains("->") }, "closures"),
+        ({ $0.hasPrefix("@callee") || $0.hasPrefix("@noescape") || $0.contains("->") }, "closures"),
     ]
 
     /// A short, stable category for an unsupported construct, so the coverage table is readable.
@@ -347,7 +352,7 @@ package enum Verifier {
         let text = error.description
         if text.contains(SILError.ambiguousTypeKind) { return "ambiguous type names" }
         if let r = text.range(of: "type "), let end = text.range(of: SILError.supportedTypesNote) {
-            var type = String(text[r.upperBound..<end.lowerBound])
+            var type = String(text[r.upperBound..<end.lowerBound]).replacing(#/@lifetime\([^)]*\) /#, with: "")
             for prefix in ["@guaranteed ", "@owned ", "@in_guaranteed ", "@inout ", "@thick ", "@thin ", "@out "] {
                 type = type.replacingOccurrences(of: prefix, with: "")
             }
@@ -355,6 +360,7 @@ package enum Verifier {
         }
         let reason = text.replacingOccurrences(of: SILError.supportedTypesNote, with: "")
         let table: [(String, String)] = [
+            ("rethrow a closure", "closures"),
             ("array of ", "arrays"), ("destroying a closure", "closures"), ("UNSUPPORTED: class ", "classes and objects"),
             ("UNSUPPORTED: protocol ", "existentials / protocols"), ("class parameter", "classes and objects"),
             ("class field", "classes and objects"), ("returned object", "classes and objects"),

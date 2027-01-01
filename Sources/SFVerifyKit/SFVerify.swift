@@ -234,12 +234,9 @@ package enum SFVerify {
             throw ScanUsageError("pick a target with --target: \(targets.sorted().joined(separator: ", "))")
         }
         guard targets.contains(name) else { throw ScanUsageError.unknownTarget(name, root: root, known: targets) }
-        var files: [String] = []
-        if let walker = fm.enumerator(atPath: sources + "/" + name) {
-            for case let path as String in walker where path.hasSuffix(".swift") { files.append(sources + "/" + name + "/" + path) }
-        }
+        let files = SourceTree.swiftFiles(under: sources + "/" + name)
         guard !files.isEmpty else { throw SILError.invalid("target \(name) has no Swift files") }
-        return (files.sorted(), name)
+        return (files, name)
     }
 }
 

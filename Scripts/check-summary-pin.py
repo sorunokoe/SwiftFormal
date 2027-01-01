@@ -18,8 +18,8 @@ of code or of a message or condition counts.
 The pin is keyed to the compiler (`swiftc --version`), the SDK and the target. With a compiler outside
 `SILFrontendVersion.verifiedCompilers` the check is skipped with a warning (CI runners); with a pinned compiler whose
 line is not the baseline's, or another SDK, it fails until `--update` is run and reviewed. The Composable
-Architecture rows are not standard library and are not pinned. `--update` writes the normalized bodies that changed
-to .build/summary-pin/ for review.
+Architecture rows and the C math functions are not standard library and are not pinned. `--update` writes the
+normalized bodies that changed to .build/summary-pin/ for review.
 """
 import hashlib
 import json
@@ -33,10 +33,17 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "Scripts/baseline/stdlib-summaries.json"
 PROBE = ROOT / "tools/summary-probe/probe.swift"
 # The files that add rows to `StdlibSummary.table`.
-TABLES = [ROOT / "Sources/SFSIL" / name for name in ("SILSummaries.swift", "SILDictionaryTable.swift", "SILRanges.swift", "SILStrings.swift", "SILFloatSummaries.swift", "SILForeign.swift")]
+TABLES = [
+    ROOT / "Sources/SFSIL" / name
+    for name in (
+        "SILSummaries.swift", "SILDictionaryTable.swift", "SILRanges.swift", "SILStrings.swift", "SILFloatSummaries.swift",
+        "SILForeign.swift", "SILWideIntegers.swift", "SILUnicodeScalars.swift", "SILIntegerCalls.swift",
+        "SILIterators.swift", "SILRandom.swift", "SILSequenceMembers.swift", "SILSequenceViews.swift", "SILSlices.swift",
+        "SILCollectionIterators.swift",
+    )
+]
 PIN = ROOT / "Sources/SFSIL/ProofCacheVersions.swift"
 DUMP = ROOT / ".build/summary-pin"
-TAG = "swift-6.4.0-RELEASE"
 
 
 def run(arguments):
@@ -54,11 +61,50 @@ def verified_compilers():
 
 
 def toolchain():
+    def sdk(option):
+        return run(["xcrun", "--sdk", "macosx", option]).stdout.strip()
+
+    compiler = compiler_line()
+    version = re.search(r"Swift version (\d+\.\d+(?:\.\d+)?)", compiler)
+    parts = (version.group(1).split(".") + ["0"])[:3] if version else []
     return {
-        "compiler": compiler_line(),
-        "sdk": run(["xcrun", "--show-sdk-version"]).stdout.strip() + " (" + run(["xcrun", "--show-sdk-build-version"]).stdout.strip() + ")",
+        "compiler": compiler,
+        "sdk": sdk("--show-sdk-version") + " (" + sdk("--show-sdk-build-version") + ")",
         "target": json.loads(run(["xcrun", "swiftc", "-print-target-info"]).stdout)["target"]["triple"],
+        "tag": f"swift-{'.'.join(parts)}-RELEASE" if parts else "",
     }
+
+
+def reviewed_entries(baseline, compiler):
+    """What was reviewed for `compiler`: the shared entries, with the ones whose code differs on it."""
+    return baseline["entries"] | baseline.get("overrides", {}).get(compiler, {})
+
+
+def recorded(baseline, found, entries):
+    """`baseline` with `entries` recorded for the toolchain `found`. The first toolchain owns the shared entries; a
+    later one keeps them and stores only what differs, as `overrides`."""
+    toolchains = [t for t in baseline.get("toolchains", [])]
+    index = next((i for i, t in enumerate(toolchains) if t["compiler"] == found["compiler"]), None)
+    if index is None:
+        toolchains.append(found)
+        index = len(toolchains) - 1
+    else:
+        toolchains[index] = found
+    overrides = dict(baseline.get("overrides", {}))
+    if index == 0:
+        shared = entries
+        overrides.pop(found["compiler"], None)
+    else:
+        shared = {s: baseline.get("entries", {}).get(s, e) for s, e in entries.items()}
+        different = {s: e for s, e in entries.items() if shared[s] != e}
+        if different:
+            overrides[found["compiler"]] = different
+        else:
+            overrides.pop(found["compiler"], None)
+    result = {"entries": shared, "toolchains": toolchains}
+    if overrides:
+        result["overrides"] = overrides
+    return result
 
 
 def table():
@@ -215,12 +261,13 @@ def main():
         for symbol in missing:
             print(f"  {entries[symbol]['name']}  {symbol}")
         return 1
-    measured = {**found, "tag": TAG, "probe": str(PROBE.relative_to(ROOT)), "entries": entries}
     if update:
-        changed = [s for s in entries if not baseline or baseline["entries"].get(s) != entries[s]]
+        reviewed = reviewed_entries(baseline, found["compiler"]) if baseline else {}
+        changed = [s for s in entries if reviewed.get(s) != entries[s]]
         DUMP.mkdir(parents=True, exist_ok=True)
         for symbol in changed:
             (DUMP / (re.sub(r"[^A-Za-z0-9_]", "_", symbol) + ".sil")).write_text(texts[symbol])
+        measured = {**recorded(baseline or {}, found, entries), "probe": str(PROBE.relative_to(ROOT))}
         BASELINE.write_text(json.dumps(measured, indent=1, sort_keys=True) + "\n")
         print(f"recorded {BASELINE.relative_to(ROOT)}: {len(entries)} entries, {len(changed)} new or changed")
         if changed:
@@ -231,9 +278,14 @@ def main():
     if baseline is None:
         print(f"no {BASELINE.relative_to(ROOT)}: run with --update")
         return 1
-    problems = [f"{key}: baseline '{baseline.get(key)}', here '{found[key]}'" for key in ("compiler", "sdk", "target") if baseline.get(key) != found[key]]
-    for symbol in sorted(set(entries) | set(baseline["entries"])):
-        old, new = baseline["entries"].get(symbol), entries.get(symbol)
+    record = next((t for t in baseline["toolchains"] if t["compiler"] == found["compiler"]), None)
+    if record is None:
+        problems = [f"compiler: no review recorded for '{found['compiler']}'"]
+    else:
+        problems = [f"{key}: baseline '{record.get(key)}', here '{found[key]}'" for key in ("sdk", "target") if record.get(key) != found[key]]
+    reviewed = reviewed_entries(baseline, found["compiler"])
+    for symbol in sorted(set(entries) | set(reviewed)):
+        old, new = reviewed.get(symbol), entries.get(symbol)
         if old != new:
             name = (new or old)["name"]
             problems.append(f"{name} ({symbol}): " + ("not pinned" if old is None else "no longer summarized" if new is None else "its code changed"))

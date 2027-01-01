@@ -17,13 +17,7 @@ extension StringsLint {
                 if keep(path) { out.append(path) }
                 continue
             }
-            guard let walker = fm.enumerator(atPath: path) else { continue }
-            while let relative = walker.nextObject() as? String {
-                let name = (relative as NSString).lastPathComponent
-                if name.hasPrefix(".") || skippedFolders.contains(name) {
-                    walker.skipDescendants()
-                    continue
-                }
+            for relative in SourceTree.files(under: path, skippedFolders: skippedFolders) {
                 let full = (path as NSString).appendingPathComponent(relative)
                 if keep(full) { out.append(full) }
             }

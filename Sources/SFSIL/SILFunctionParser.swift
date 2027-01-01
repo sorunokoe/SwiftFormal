@@ -78,8 +78,22 @@ func parseEdge(_ text: String) throws(SILError) -> Edge {
 private let failureFunctions = ["assertionFailure", "fatalErrorMessage", "preconditionFailure"]
 
 /// Standard-library functions known to terminate the program. Only these may stand behind an `unreachable`.
+/// `swift_unexpectedError` is what `try!` calls when the callee throws.
 private func isFailureSymbol(_ symbol: String) -> Bool {
-    symbol.hasPrefix("$ss") && failureFunctions.contains { symbol.contains($0) }
+    symbol == "swift_unexpectedError" || symbol.hasPrefix("$ss") && failureFunctions.contains { symbol.contains($0) }
+}
+
+/// The call a `try_apply` whose error goes to block `id` makes, as SIL names it (`Sequence.sorted(by:)`); nil when no
+/// `try_apply` reaches the block. `body` is the function's text with SIL's comments.
+private func unreadThrowingCall(_ id: String, _ lines: [String], _ body: [String]) -> String? {
+    guard let call = lines.first(where: { $0.hasPrefix("try_apply ") && $0.hasSuffix(", error \(id)") }) else { return nil }
+    let callee = String(call.dropFirst("try_apply ".count).prefix { $0 != "<" && $0 != "(" })
+    guard let at = body.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("\(callee) = function_ref @") }),
+        at > 0
+    else { return "a closure" }
+    let comment = body[at - 1].trimmingCharacters(in: .whitespaces)
+    let prefix = "// function_ref "
+    return comment.hasPrefix(prefix) ? "`\(comment.dropFirst(prefix.count))`" : "a function"
 }
 
 /// `@Verify`'s contract checks: `if !condition { Contract.requiresFailed("...") }`. Outside a walk the call is an
@@ -111,6 +125,15 @@ private func failsUnconditionally(_ lines: [String]) -> Bool {
         guard line.hasPrefix("cond_fail ") else { return false }
         return alwaysTrue.contains(String(line.dropFirst("cond_fail ".count).prefix { $0 != "," && $0 != " " }))
     }
+}
+
+/// Why block `id`, which ends in `unreachable` and is no known trap, is not read. `lines` are the function's
+/// instructions, `body` its text with SIL's comments.
+private func unknownTrapBlock(_ id: String, of symbol: String, lines: [String], body: [String]) -> SILError {
+    if let call = unreadThrowingCall(id, lines, body) {
+        return .unsupported("the call to \(call), which may throw or rethrow a closure's error, is not read (\(id) of \(symbol))")
+    }
+    return .unsupported("unreachable without a known failure call in \(id) of \(symbol)")
 }
 
 func parseFunction(symbol: String, header given: String, body: [String], types: TypeContext) throws(SILError) -> SILFunction {
@@ -163,7 +186,7 @@ func parseFunction(symbol: String, header given: String, body: [String], types: 
                     return isFailureSymbol(String(sym))
                 }) || failsUnconditionally(group.lines) || receivesUnthrownError(id, groups.flatMap(\.lines))
             else {
-                throw SILError.unsupported("unreachable without a known failure call in \(id) of \(symbol)")
+                throw unknownTrapBlock(id, of: symbol, lines: groups.flatMap(\.lines), body: body)
             }
             blocks.append(Block(id: id, parameters: parameters, instructions: [], terminator: .trap))
             continue

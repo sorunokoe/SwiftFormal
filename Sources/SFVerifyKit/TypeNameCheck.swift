@@ -60,7 +60,8 @@ enum TypeNameCheck {
             ]
                 + sdk.arguments + ModuleCompiler.withModuleCache(arguments) + ["-no-color-diagnostics", file])
         var cleared: Set<Int> = []
-        let failed = SILError.compilerFailed("could not check that type names are unique:\n" + result.errors.prefix(4000))
+        let failed = SILError.compilerFailed(
+            "could not check that type names are unique:\n" + ModuleCompiler.failureText(result.errors, limit: 4000))
         for line in result.errors.replacing(/\u{1B}\[[0-9;]*m/, with: "").split(separator: "\n") {
             guard let diagnostic = parse(line, file: file) else {
                 if line.contains("error:") { throw failed }  // compiler output: a line swiftc printed
@@ -92,9 +93,10 @@ enum TypeNameCheck {
         let file = directory + "/SFPackageProbe.swift"
         let header = imports.filter { $0 != "Builtin" }.map { "import \($0)" }
         let probes = candidates.enumerated().flatMap { index, candidate in
-            [
-                "typealias SFPackageProbe\(index) = \(candidate.name)",
-                "func sfPackageProbe\(index)(_ x: SFPackageProbe\(index)) -> \(candidate.module).\(candidate.name) { "
+            let type = SILModule.probeTypeName(candidate.name)
+            return [
+                "typealias SFPackageProbe\(index) = \(type)",
+                "func sfPackageProbe\(index)(_ x: SFPackageProbe\(index)) -> \(candidate.module).\(type) { "
                     + (SILModule.packageProbeBody(candidate.name) ?? "x") + " }",
             ]
         }

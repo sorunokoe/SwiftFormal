@@ -60,7 +60,7 @@ private func readIntegerLiteral(_ t: InstructionText) throws(SILError) -> Instru
     let (result, rest, line) = (t.result, t.rest, t.line)
     let parts = splitTopLevel(rest)
     guard parts.count == 2, parts[0].hasPrefix("$Builtin."), let w = scalarWidth(parts[0]) else {
-        throw SILError.unsupported("integer literal: \(line)")
+        return try readWideLiteral(result: result, parts: parts, line: line)
     }
     let value: UInt64
     if let s = Int64(parts[1]) {
@@ -203,7 +203,9 @@ private func readBuiltin(_ t: InstructionText) throws(SILError) -> Instruction {
         }
         return .floatBuiltin(result: result, op: float, arguments: arguments)
     }
-    guard let op = S0Instance(builtinName: name) else { throw SILError.unsupported("builtin \(name)") }
+    guard let op = S0Instance(builtinName: name) else {
+        return try readWideBuiltin(name, result: result, arguments: arguments, type: type, line: line)
+    }
     guard arguments.count == op.arity else { throw SILError.invalid("wrong arity for \(name): \(line)") }
     let expected = op.resultWidths
     let typeOK =
@@ -245,6 +247,7 @@ private func readApply(_ t: InstructionText) throws(SILError) -> Instruction {
     guard let close = rest.range(of: ") : $"),
         let signature = FunctionSignature(String(rest[close.upperBound...]))
             ?? thickSignature(String(rest[close.upperBound...])).flatMap(FunctionSignature.init)
+            ?? mathSignature(String(rest[close.upperBound...])).flatMap(FunctionSignature.init)
     else {
         // A callee without `@convention(...)` that `thickSignature` cannot read: a generic or `@substituted` closure.
         let thick = rest.range(of: ") : $").map { !rest[$0.upperBound...].hasPrefix("@convention(") } ?? false
@@ -260,6 +263,14 @@ private func readApply(_ t: InstructionText) throws(SILError) -> Instruction {
     let type = try types.resolveObjectOrValue(signature.result)
     return .apply(
         result: result, callee: callee, arguments: arguments, type: type, substitutions: substitutions, conventions: conventions)
+}
+
+/// `@convention(c) (Double, Double) -> Double`, the type of a C math function (`FloatSummary`), read as `thin` for an
+/// `apply`. The encoder takes only symbols it has a summary for; any other `@convention(c)` type stays unread.
+private func mathSignature(_ type: String) -> String? {
+    let math = /@convention\(c\) (\((?:Double|Float)(?:, (?:Double|Float))*\) -> (?:Double|Float))/
+    guard let match = type.trimmingCharacters(in: .whitespaces).wholeMatch(of: math) else { return nil }
+    return "@convention(thin) " + match.1
 }
 
 /// `end_apply`, `abort_apply`.

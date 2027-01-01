@@ -76,7 +76,7 @@ swiftformal check --gate --build-log build.log --target App
 
 - **Which functions:** functions and computed properties marked `@Verify` (also `mutating` methods, and a `get`
   marked `@Verify`). In every target of the package (`Sources/<Target>/`), or only the `--target` ones. Functions
-  without a promise are not reported.
+  without a promise are not reported, unless you add [`--no-new-traps`](#no-new-traps---no-new-traps).
 - **Not read:** a hand-written `f_requires` / `f_ensures` and a `// sf:verify` comment. Each is an **error** that says
   to write the promise in place with `@Verify`, `#requires` and `#ensures` (`@Verify` alone asks for a proof that
   the function cannot trap).
@@ -93,12 +93,77 @@ swiftformal check --gate --build-log build.log --target App
   walk at File.swift:12"); one without a walk is an **error**, as is a promise that no compiled function has. With
   `--strict --tests`, every promise is then proved by logic or covered by a walk. The gate links walks; it does not
   run them (`swift test` does), and it cannot tell that a walk checks the promise itself.
+- **Compiler:** only a [pinned compiler](compilers.md) passes. With any other one the gate is an error, before it
+  builds anything or reads a stamp. There is no override.
 - **Assumptions:** a proof that trusts calls with no body (a binary framework, a module that was not scanned) lists
   them in a note, and the summary counts such proofs: `3 of 4 promises proved by logic (1 assuming calls with no
   body), …` ([types from binary frameworks](scan.md#types-from-binary-frameworks)). `--no-opaque-calls` refuses such
   calls instead: the function is unsupported, and the gate fails.
-- **Exit codes:** 0 no error; 1 an error, or a target that could not be built; 2 a usage error. A `check` option that
-  does not apply to the gate (`--scan`, `--at`, `--json`, …) is a usage error, not ignored.
+- **Exit codes:** 0 no error; 1 an error, a target that could not be built, or a trap baseline that cannot be read
+  or written; 2 a usage error. A `check` option that does not apply to the gate (`--scan`, `--at`, `--json`, …) is a
+  usage error, not ignored. [`--workspace`](#several-packages---workspace) has its own codes.
+
+### No new traps: `--no-new-traps`
+
+An app has functions that may trap today. This option lets you keep them, and fails the gate on a new one. It checks
+every function without a promise, in every target with code, and compares with a baseline file that you commit:
+
+```sh
+swiftformal check --gate --no-new-traps --update-trap-baseline   # writes <package>/swiftformal-traps.json
+swiftformal check --gate --no-new-traps                          # in CI and on build
+```
+
+```
+Shop.swift:12:46: error: [SwiftFormal] Shop.subscript.getter may trap, and the trap baseline does not list it: traps: Index out of range when i = 0, self = Shop(items: [0 elements of Int])
+swiftformal: gate: Shop: 9 functions without a promise may trap, 1 new, 0 fixed, 0 not checked
+```
+
+- The baseline lists each module, each function that may trap, and each place: why it traps, and the text of its
+  line. It has no line numbers, so moving code changes nothing. Functions with the same name (two private helpers) are
+  listed together.
+- **New:** a place that is not listed is an error at its `file:line:col`. Editing or renaming something on a
+  trapping line makes it a new place: run `--update-trap-baseline` again.
+- **Fixed:** a listed place that is not found any more is a note. Run `--update-trap-baseline` again and commit the
+  file.
+- **`--update-trap-baseline`** records what may trap now; new traps are then notes, not errors. Promises are still
+  checked. It writes nothing when a target could not be checked.
+- **`--trap-baseline <file>`** names another file. It is read from the current folder. Without a file, every trap is
+  new. A file that cannot be read is an error.
+- **A list, not a proof:** a function that logic cannot read (`unsupported`, `undecided`) is counted as "not
+  checked": a new trap in it is not seen, and its entry is kept. For a function that logic could not search for every
+  place it may trap (loops, results that logic does not model), only the number of places is compared, and the gate
+  says so. Closures and local functions count for the function that calls them or under their own name.
+- A function with a promise is not in the baseline: the gate checks it itself.
+- `deinit` bodies are not checked. The initial value of a global, `static` or stored property, and a default argument,
+  are checked where code of the module uses them; a trap in one that only another module uses is not seen.
+- Changing the baseline file checks the target again, even when nothing else changed.
+- It reads and searches every function, so it takes longer than the plain gate. The first run takes longest.
+
+### Several packages: `--workspace`
+
+A repository with more than one package needs one command, not one per package:
+
+```sh
+swiftformal check --gate --workspace .
+```
+
+```
+swiftformal: gate: --workspace: App: no errors
+swiftformal: gate: --workspace: Tools: could not be built or read
+swiftformal: gate: --workspace: 2 packages: 1 with no errors, 0 failed, 1 not checked, 0 with nothing to check
+```
+
+- Every folder with a `Package.swift` under `<dir>` is checked, `<dir>` too. `.build`, `checkouts` and hidden folders
+  are not searched. Symlinks are followed; a package also reached through a link is checked once. It is not an Xcode
+  workspace (`.xcworkspace`).
+- Each package is checked like `--package <dir>`, with its own `.build`, proof cache and
+  [trap baseline](#no-new-traps---no-new-traps). Targets are read from its `Package.swift`, so a target with a custom
+  `path:` is checked too.
+- The other gate options apply to every package. `--package`, `--target`, `--build-log` and `--trap-baseline` do not.
+- With `--tests`, a walk counts only for the package whose folder it is in.
+- **Exit codes:** 0 no error; 1 an error in some package; 3 no error, but a package could not be built or read; 2 a
+  usage error, also when there is no `Package.swift` under `<dir>`. A package with nothing to check is listed as such,
+  not as passed.
 
 ### Speed: the same `.build`, a stamp and the proof cache
 
@@ -114,6 +179,17 @@ swiftformal check --gate --build-log build.log --target App
 - A checked target reuses answers for the same code, promises, callees, compiler and flags from the proof cache in
   `<package>/.build/swiftformal/proofs`.
 - `--force` checks every target. `--no-proof-cache` also proves everything again.
+
+### Setup problems: `swiftformal doctor`
+
+`swiftformal doctor` (with `--package <dir>`, or in the package folder) checks the setup the gate needs and says how to
+fix each problem. It exits 1 when a check needs attention. About the package, it also names:
+
+- **swift-syntax.** A `Package.resolved` that pins a version outside the range SwiftFormal accepts (600 up to 700).
+  A branch, revision or prerelease pin is a warning.
+- **Dependencies.** A target whose sources `import SwiftFormal` while its `dependencies` do not list the product. It
+  builds only while another dependency brings SwiftFormal in. If `Package.swift` cannot be read, this is reported as
+  not checked.
 
 ## Limits
 

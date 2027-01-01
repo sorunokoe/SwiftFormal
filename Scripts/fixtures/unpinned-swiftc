@@ -1,0 +1,8 @@
+#!/bin/sh
+# A stand-in for an unpinned compiler, for Scripts/check-cli.py: it answers `-print-target-info` and nothing else.
+if [ "$1" = "-print-target-info" ]; then
+    printf '%s\n' '{"compilerVersion":"Apple Swift version 0.0 (unpinned test compiler)","target":{"triple":"arm64-apple-macosx15.0","unversionedTriple":"arm64-apple-macosx","platform":"macosx"},"paths":{}}'
+    exit 0
+fi
+echo "unpinned-swiftc: the gate must not compile with this compiler" >&2
+exit 1

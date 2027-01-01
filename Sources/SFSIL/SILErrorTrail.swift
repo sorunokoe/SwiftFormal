@@ -49,7 +49,7 @@ extension Instruction {
             .globalValue(let r, _), .refTailAddress(let r, _, _), .arrayStorage(let r, _), .indexAddress(let r, _, _),
             .headerAddress(let r), .makeEnum(let r, _, _, _), .enumPayload(let r, _, _), .selectEnum(let r, _, _, _, _),
             .enumPayloadAddress(let r, _, _, _), .existentialBox(let r, _), .boxedValueAddress(let r), .existentialAddress(let r, _, _),
-            .stringLiteral(let r, _),
+            .stringLiteral(let r, _), .wide(let r, _, _), .wideAddressCast(let r, _, _),
             .allocObject(let r, _), .enumTag(let r, _), .closure(let r, _, _, _), .globalAddress(let r, _, _),
             .pointerToAddress(let r, _, _):
             r

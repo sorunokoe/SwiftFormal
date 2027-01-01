@@ -167,7 +167,9 @@ package enum SwiftPMBuild {
                 throw ScanUsageError.unknownTarget(target, root: root, known: known.filter { !$0.hasPrefix(".") })
             }
             throw SILError.compilerFailed(
-                "swift build --target \(target) failed:\n" + log.split(separator: "\n").suffix(30).joined(separator: "\n"))
+                "swift build --target \(target) failed:\n"
+                    + (ModuleCompiler.errorDiagnostics(in: log).map { String($0.prefix(8000)) }
+                        ?? log.split(separator: "\n").suffix(30).joined(separator: "\n")))
         }
         saveCompileCommands(in: log, scratch: scratch)
         return log

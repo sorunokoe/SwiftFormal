@@ -97,7 +97,7 @@ extension SILModule {
     /// the package's type and nothing else.
     package mutating func confirmPackageTypes(_ names: some Sequence<String>) {
         types.confirmedPackageTypes = Set(names).intersection(
-            Set(TypeContext.packageTypes.keys).union(OpaqueValues.types.keys).union(["CGFloat"]))
+            Set(TypeContext.packageTypes.keys).union(OpaqueValues.types.keys).union(Self.coreGraphicsKeys))
     }
 
     /// True when some read body mentions IssueReporting's reporters (`IssueReporters.current`, `withIssueReporters`,

@@ -4,6 +4,97 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+### Added
+
+- `swiftformal doctor` names a Package.resolved that pins a swift-syntax version SwiftFormal cannot build with, and
+  targets that `import SwiftFormal` but get it only through another dependency.
+- `swiftformal check --gate --workspace <dir>` gates every SwiftPM package under a folder and sums up. Exit code 3
+  means no error, but a package could not be built or read ([gate](docs/guides/gate.md#several-packages---workspace)).
+- `swiftformal check --gate --no-new-traps` checks every function without a promise, too, and fails on a new trap:
+  the committed baseline lists each trap by its reason and its line of code. `--update-trap-baseline` writes the
+  baseline, `--trap-baseline <file>` names it ([gate](docs/guides/gate.md#no-new-traps---no-new-traps)).
+- Apple Swift 6.4.4 (Xcode 27.3) is a pinned compiler ([compilers](docs/guides/compilers.md)).
+- Law walks in `SwiftFormalTesting`: `Prove(laws: .hashable, .comparable, .codable, over: domain)` checks that a type
+  keeps the laws of `Equatable` (`.equatable`, and `.equatable(notEqual: !=)` for a type's own `!=`), `Hashable`,
+  `Comparable` and `Codable` (`.codable`, or `.codable(encoder:decoder:)`). A broken law names itself and the values
+  that break it. Pairs and triples too many for the budget are sampled, so the law is `bounded`, never `proved`
+  ([Walk guide](docs/guides/walk.md#the-laws-of-your-types-provelaws)).
+- The property `Idempotent()` (`Property.idempotent()`): `f(f(x)) == f(x)`.
+- Scan reads `Int128` and `UInt128`, exact: arithmetic, comparisons, division, shifts, conversions from and to the other
+  integers. Counterexamples show them as decimal numbers. Code with them was `unsupported` before.
+- Scan reads `Unicode.Scalar`: an input is always a scalar value, and `.value`, `==`, `<`, `isASCII` and the integer
+  initializers are exact. Code with it was `unsupported` before.
+- Scan reads `CGPoint`, `CGSize`, `CGRect` and `CGVector`: their stored fields and memberwise initializers, with the
+  fields `CGFloat` or `Double` as your imports make them. Code with them was `unsupported` before.
+- Scan reads the C math functions (`sqrt`, `squareRoot()`, `pow`, `sin`, `exp`, `log`, ...): they never trap. `floor`,
+  `ceil`, `trunc`, `round`, `rint` and `fabs` are exact; other values are unknown, so code that depends on one is
+  `undecided`. Code with them was `unsupported` before.
+- Scan reads `signum()`, `isMultiple(of:)`, `init(clamping:)` and `==`, `!=`, `<`, `<=`, `>`, `>=` on tuples of two to
+  six integers, exactly. Code with them was `unsupported` before.
+- Scan reads `#available` and `#unavailable`. The answer depends on the machine, so both branches are checked. Code with
+  them was `unsupported` before.
+- Scan reads `reduce`, `reduce(into:)` and `forEach` on arrays with a closure literal, by the rules of `map` and
+  `filter` ([issue 20](docs/KNOWN-ISSUES.md#20-closures-over-arrays-unrolled-up-to-a-bound-by-design-for-now)). Their
+  closures, and the closures of the other array calls, may capture and change a local `var`.
+- Scan reads `try!`: it traps exactly when the callee throws.
+- Scan reads `random(in:)` on integers and floating point, and `Bool.random()`: any value of the range, a trap
+  exactly when the range is empty or (floating point) too wide. `random(in:using:)` is not read.
+- Scan reads `min()`, `max()` and `sorted()` on arrays and sets of standard types: nil exactly when empty, the count
+  kept, a value only for an integer array literal.
+- Scan reads `reversed()` of an array (also in `for-in`) and `Array(…)` of an array, a set or a reversed array: exact
+  counts, unknown elements.
+- Scan reads `dropFirst`, `dropLast`, `prefix` and `suffix` of arrays and slices, and `ArraySlice`'s `count`,
+  `startIndex`, `endIndex`, subscript and `for-in`: exact counts and indices (a slice keeps the base's indices),
+  unknown elements.
+- Scan reads `for-in` over a `Set`, a `Dictionary`, and `zip` of two arrays or slices: exact counts, unknown
+  elements. Such loops were `unsupported` before.
+
+### Fixed
+
+- `check`, the gate's `--no-new-traps` and the editor skipped, without a word, handwritten `init()`s of structs and enums,
+  and functions whose names begin like compiler-written ones (`mainWidth`, `thunkSize`, `mergedCount`, `outlinedTotal`,
+  `specializedSum`), since 0.1.0. A trap in one was never reported. They are checked now, so new traps may appear: fix
+  them, or record them with `--update-trap-baseline`.
+- A hidden file such as `.DS_Store` could make the gate, `--workspace`, `swiftformal doctor` and `strings` skip the rest
+  of its folder, and symlinked files and folders were not read. Every source folder is now read the same way: links are
+  followed, hidden files and folders are not read. The editor could keep showing ✓ after a symlinked file changed.
+  With `--tests`, the gate could repeat an old pass after a symlinked test file changed.
+- A target's `sources` and `exclude` paths are read however they are written (`.`, `./Models/`). With `sources: ["."]`,
+  `--workspace` and `--no-new-traps` saw no files in the target.
+- `swiftformal check --gate` did not refuse an unpinned compiler, though [TRUST](docs/TRUST.md) said it fails closed:
+  it proved, stamped and replayed with any compiler. It now exits 1 with an error, before it builds or reads a stamp.
+  There is no override. It also reads the code with the compiler SwiftPM built it with.
+- With both Xcode and the Command Line Tools installed, and `SDKROOT` unset, `xcrun` can answer with the Command Line
+  Tools' SDK while SwiftPM builds with Xcode's. The gate then never wrote a stamp, so every unchanged target was checked
+  again (over 20 s for a two-function package in a debug build). The SDK is now asked the way SwiftPM asks
+  (`xcrun --sdk macosx`) unless `SDKROOT` names one.
+- `Date`'s `<=` and `>=` are read as the IEEE comparisons `Date` declares (SDK 27.3 back-deploys them). Through
+  `T: Comparable`, a NaN date may now answer either way: the OS's own conformance says `true` before macOS 27.2.
+- A file or package that does not compile shows its errors. Many warnings could push the error past the part of the
+  compiler's output that was shown, and `--package` showed the end of the build log instead of the errors.
+- Debug builds (`swift run`, `swift test`) solve and check proofs faster: about 20% less time on hard multiplication
+  claims. Proofs are the same.
+- Scan: a `static let` of a literal value read twice in one function (`x > Limits.maxValue ? Limits.maxValue : x`) is
+  read; it was `unsupported` (`address_to_pointer`).
+- Scan: a generic type written with sugar in a declaration (`var list: Box<[Int]>`, `Box<Int?>`) is the same type as
+  `Box<Array<Int>>` in the code. Its initializer and setters were `unsupported` ("INVALID SIL: store type mismatch").
+- The internal SAT solver refuses a literal that names no variable with a clear message instead of an overflow or
+  "Index out of range" trap (KNOWN-ISSUES 1). No package path produced one.
+- A throwing or `rethrows` call Scan does not read is named in the `unsupported` reason, not reported as "unreachable
+  without a known failure call".
+- A `Span` (or another type with a lifetime attribute) was reported as a closure, with advice about closures. It is
+  now named by its type.
+- In a function with many blocks, a closure call's error path could be refused because another block's name starts with
+  its name (`bb2`, `bb20`).
+- Scan: an unproved loop could say "no input traps within 8 iterations" when the search for a failing input had not
+  answered (it needed array elements logic does not know, or the solver gave up). It now says the search gave no answer.
+- Scan: a counterexample for a tuple parameter read `x = -128, arg1 = -128`, with later names shifted, and its replay
+  did not compile. It now reads `x = (-128, -128)` and the replay compiles. In a `-O` check, a function could also
+  show the parameter names of a function inlined into it.
+- Scan: a function with a loop that also used something Scan does not read was reported as `verify with
+  SILVerifier.proveLoopFunction and loop invariants`, an internal name. It now names what Scan could not read, with its
+  line.
+
 ## [0.2.0] - 2026-12-17
 
 ### Removed

@@ -20,7 +20,7 @@ package struct ScanToolchain: Sendable, Equatable {
     package var platform = ""
     /// `<toolchain>/usr/lib/swift`, the compiler's resource directory.
     package var resourceDirectory: String?
-    /// The SDK (`xcrun --show-sdk-path`); nil where there is no `xcrun`, and the frontend then uses none.
+    /// The SDK (`SDKQuery`); nil where there is no `xcrun`, and the frontend then uses none.
     package var sdk: String?
     /// How `swiftc` was picked: `SwiftPM build log`, `xcrun (DEVELOPER_DIR=…)`, `SWIFT_EXEC`, `PATH`, ...
     package var origin = "given"
@@ -83,11 +83,13 @@ package struct ScanToolchain: Sendable, Equatable {
             throw ProofCacheError.toolFailed(reason)
         }
         _ = try TargetInfo(json: probe.output)
-        let xcrun = Locator.current.hasXcrun
+        let sdk: (String) -> String? = { question in
+            guard Locator.current.hasXcrun else { return nil }
+            return try? Spawn.xcrunLine(SDKQuery.arguments(question, environment: environment))  // miss: no SDK to name
+        }
         let answers = ToolchainInfoCache.Answers(
-            targetInfo: probe.output,
-            sdkVersion: xcrun ? (try? Spawn.xcrunLine(["--show-sdk-version"])) ?? "" : "",
-            sdkPath: xcrun ? (try? Spawn.xcrunLine(["--show-sdk-path"])).flatMap { $0.hasPrefix("/") ? $0 : nil } : nil)
+            targetInfo: probe.output, sdkVersion: sdk("--show-sdk-version") ?? "",
+            sdkPath: sdk("--show-sdk-path").flatMap { $0.hasPrefix("/") ? $0 : nil })
         if let key { ToolchainInfoCache.write(answers, key: key, roots: roots) }
         return answers
     }
@@ -103,7 +105,23 @@ package struct ScanToolchain: Sendable, Equatable {
     /// Why a gate must not pass with this compiler, or nil when it is pinned.
     package func gateRefusal(_ pin: CompilerPin = .verified) -> String? {
         guard !isPinned(pin) else { return nil }
-        return "sfverify: error: [sfverify] the compiler '\(versionLine)' (\(swiftc)) is not one this sfverify was validated against "
+        return "sfverify: error: [sfverify] " + refusal(by: "sfverify", pin)
+    }
+
+    /// The error line of `swiftformal check --gate` when `swiftc` (nil: the located compiler) is not one the reader was
+    /// validated against, or cannot be run; nil when it is pinned. There is no override (K2).
+    package static func publicGateRefusal(swiftc: String?, pin: CompilerPin = .verified) -> String? {
+        let tag = "swiftformal: error: [SwiftFormal] "
+        do {
+            let toolchain = try resolve(swiftc: swiftc)
+            return toolchain.isPinned(pin) ? nil : tag + toolchain.refusal(by: "swiftformal", pin)
+        } catch {
+            return tag + "could not run the Swift compiler, so the gate fails closed: \(error)"
+        }
+    }
+
+    private func refusal(by tool: String, _ pin: CompilerPin) -> String {
+        "the compiler '\(versionLine)' (\(swiftc)) is not one this \(tool) was validated against "
             + "(\(pin.acceptedVersions.joined(separator: "; "))). The gate fails closed with an unpinned compiler: use a pinned "
             + "Xcode, or update the pin (docs/guides/pin-upgrade.md)."
     }

@@ -148,6 +148,95 @@ import Testing
         #expect(Doctor.removedNames(in: ".plugin(name: \"SwiftFormalScan\", package: \"SwiftFormal\")") == ["SwiftFormalScan"])
     }
 
+    /// A package at a new folder under the checkout's `.build`, holding `files` (path: text).
+    private static func package(_ files: [String: String]) throws -> String {
+        let checkout = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let root = checkout.appendingPathComponent(".build/test-doctor/\(UUID().uuidString)").path
+        for (path, text) in files {
+            let file = root + "/" + path
+            try FileManager.default.createDirectory(
+                atPath: URL(fileURLWithPath: file).deletingLastPathComponent().path, withIntermediateDirectories: true)
+            try text.write(toFile: file, atomically: true, encoding: .utf8)
+        }
+        return root
+    }
+
+    private static func syntaxChecks(_ resolved: String, manifest: String = "// SwiftFormal") throws -> [DoctorCheck] {
+        let root = try package(["Package.swift": manifest, "Package.resolved": resolved])
+        defer { try? FileManager.default.removeItem(atPath: root) }
+        var facts = healthy()
+        facts.package = try #require(Doctor.packageFacts(root: root))
+        return Doctor.checks(facts).filter { $0.name == "swift-syntax" }
+    }
+
+    private static func resolved(_ state: String) -> String {
+        #"{"pins": [{"identity": "swift-syntax", "location": "https://github.com/swiftlang/swift-syntax.git", "state": {\#(state)}}], "version": 3}"#
+    }
+
+    @Test func aSwiftSyntaxPinThatSwiftFormalCannotUseIsNamed() throws {
+        let old = try Self.syntaxChecks(Self.resolved(#""version": "509.1.1""#))
+        #expect(old.map(\.outcome) == [.failure])
+        #expect(old.first?.message.contains("509.1.1") == true && old.first?.fix?.contains("swift package update") == true)
+        let v1 = #"""
+            {"object": {"pins": [{"package": "SwiftSyntax", "repositoryURL": "https://github.com/apple/swift-syntax.git",
+             "state": {"version": "700.0.0"}}]}, "version": 1}
+            """#
+        #expect(try Self.syntaxChecks(v1).map(\.outcome) == [.failure])
+        #expect(try Self.syntaxChecks(Self.resolved(#""version": "601.0.1""#)).isEmpty)
+        #expect(try Self.syntaxChecks(Self.resolved(#""branch": "main", "revision": "0123456789""#)).map(\.outcome) == [.warning])
+        #expect(try Self.syntaxChecks(Self.resolved(#""version": "601.0.0-prerelease""#)).map(\.outcome) == [.warning])
+        // A package that does not use SwiftFormal may pin what it likes.
+        #expect(try Self.syntaxChecks(Self.resolved(#""version": "509.1.1""#), manifest: "// no dependency").isEmpty)
+    }
+
+    @Test func theSwiftSyntaxRangeIsPackageSwiftsRange() throws {
+        let checkout = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let manifest = try String(contentsOf: checkout.appendingPathComponent("Package.swift"), encoding: .utf8)
+        let range = Doctor.syntaxMajors
+        #expect(manifest.contains("swift-syntax.git\", \"\(range.lowerBound).0.0\"..<\"\(range.upperBound).0.0\""))
+    }
+
+    @Test func aTargetThatImportsSwiftFormalWithoutDependingOnItIsNamed() throws {
+        let manifest = """
+            // swift-tools-version: 6.0
+            import PackageDescription
+            let package = Package(
+                name: "P",
+                dependencies: [.package(url: "https://example.com/SwiftFormal.git", from: "0.1.0")],
+                targets: [
+                    .target(name: "Kit", dependencies: [.product(name: "SwiftFormal", package: "SwiftFormal")]),
+                    .target(name: "App", dependencies: ["Kit"]),
+                    .target(name: "Plain", dependencies: ["Kit"]),
+                    .testTarget(name: "KitTests", dependencies: ["Kit"]),
+                ]
+            )
+            """
+        let root = try Self.package([
+            "Package.swift": manifest, "Sources/Kit/K.swift": "import SwiftFormal\n",
+            "Sources/App/A.swift": "// import SwiftFormal\n@preconcurrency public import struct SwiftFormal.Walk\n",
+            // Imports in comments and string literals (macro test fixtures) are not imports.
+            "Sources/Plain/P.swift":
+                "import SwiftFormalTesting\n/*\nimport SwiftFormal\n*/\nlet fixture = \"\"\"\n    import SwiftFormal\n    \"\"\"\n",
+            "Tests/KitTests/T.swift": "@testable import Kit\r\nimport SwiftFormal\r\n",
+        ])
+        defer { try? FileManager.default.removeItem(atPath: root) }
+        var facts = Self.healthy()
+        facts.package = try #require(Doctor.packageFacts(root: root))
+        let checks = Doctor.checks(facts).filter { $0.name.hasPrefix("dependency ") }
+        #expect(checks.map(\.name) == ["dependency App", "dependency KitTests"])
+        #expect(checks.allSatisfy { $0.outcome == .warning && $0.fix?.contains(".product(name: \"SwiftFormal\"") == true })
+    }
+
+    @Test func dependenciesThatCannotBeReadAreNotCalledFine() throws {
+        let root = try Self.package(["Package.swift": "let package = 1 +\n", "Sources/App/A.swift": "import SwiftFormal\n"])
+        defer { try? FileManager.default.removeItem(atPath: root) }
+        var facts = Self.healthy()
+        facts.package = try #require(Doctor.packageFacts(root: root))
+        let checks = Doctor.checks(facts)
+        #expect(checks.contains { $0.name == "dependencies" && $0.outcome == .warning && $0.message.contains("not checked") }, "\(checks)")
+        #expect(!checks.contains { $0.name == "package" && $0.outcome == .ok }, "\(checks)")
+    }
+
     @Test func aPackageWithoutTheGateIsNotAProblem() throws {
         let root = NSTemporaryDirectory() + "sfv-u9-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: root) }

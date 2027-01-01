@@ -35,9 +35,15 @@ Plain words, one sentence each. For the big picture, read [MENTAL-MODEL.md](MENT
 
 **gate**: `swiftformal check --gate`, the build step that makes the build fail unless every `@Verify` promise is proved.
 
+**workspace**: a folder whose SwiftPM packages `swiftformal check --gate --workspace <dir>` checks, one by one. Not an Xcode workspace (`.xcworkspace`).
+
+**trap baseline**: the committed file of `swiftformal check --gate --no-new-traps`: the functions without a promise that may trap, and each place (why, and the text of its line). The gate fails on a new one.
+
 **independent checker**: separate code (`SFCheck`) that re-checks the solver's proof and shares no code with the solver.
 
 **known issue**: a failure a test expects and keeps on purpose (`knownIssue:`, `KnownFailure`, Swift Testing's `withKnownIssue`); the test passes while it fails and fails once it is fixed, and it is never a proof.
+
+**law**: a rule a protocol's operators must keep and the compiler does not check, such as "`==` is transitive" or "equal values hash equally". `Prove(laws: .comparable, over: domain)` walks every value, pair or triple of the domain and checks it.
 
 **logic**: the README's word for **Scan**: proving from what the compiler made of the code, for every input, without running it.
 
@@ -51,7 +57,7 @@ Plain words, one sentence each. For the big picture, read [MENTAL-MODEL.md](MENT
 
 **Property**: one statement about a function's result that Walk checks on every input, such as "never blank" or "matches this table".
 
-**`Prove(…)`** (the walk in a test): the one way to walk, from `SwiftFormalTesting`: `Prove(it: f, over: domain) { properties }`, `Prove(it: step, over: .sessions(…))`, `await Prove(neverTraps: W.self)`. `Prove` always means this test API; the SAT engine is called **symbolic proofs**.
+**`Prove(…)`** (the walk in a test): the one way to walk, from `SwiftFormalTesting`: `Prove(it: f, over: domain) { properties }`, `Prove(it: step, over: .sessions(…))`, `await Prove(neverTraps: W.self)`, `Prove(laws: .hashable, over: domain)`. `Prove` always means this test API; the SAT engine is called **symbolic proofs**.
 
 **proved**: the claim holds for every input in the domain (Walk), or every value of the stated integer widths (symbolic proofs), or every input at all (Scan), and the evidence says how it was checked.
 

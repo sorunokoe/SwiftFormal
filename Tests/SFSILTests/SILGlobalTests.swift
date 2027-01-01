@@ -16,10 +16,16 @@ enum GlobalFixture {
             public static var counter = Helper(a: 1, b: 2)
             public static let failing = Helper(a: Limits.helper.a + Limits.helper.a, b: 0)
             public static let shared = Config(scale: 3)
+            public static let literal: Int8 = 100
+            public static let pair: (Int8, Int8) = (3, 4)
+            public static let maybe: Int8? = 5
         }
         public struct Config { public var scale: Int8; public init(scale: Int8) { self.scale = scale } }
         public let topLevel = Helper(a: 7, b: 8)
 
+        public func twiceLiteral(_ x: Int8) -> Int8 { x > Limits.literal ? Limits.literal : x }
+        public func twicePair(_ x: Int8) -> Int8 { x > Limits.pair.1 ? Limits.pair.1 : x }
+        public func twiceMaybe(_ x: Int8) -> Int8 { x > (Limits.maybe ?? 0) ? (Limits.maybe ?? 1) : x }
         public func plusA(_ x: Int8) -> Int8 { x > 20 ? 0 : x + Limits.helper.a }
         public func plusAOver(_ x: Int8) -> Int8 { x > 30 ? 0 : x + Limits.helper.a }
         public func minusB(_ x: Int8) -> Int8 { x < -20 ? 0 : x + Limits.helper.b }
@@ -59,5 +65,56 @@ enum GlobalFixture {
 
     @Test func aStaticVarIsNotRead() throws {
         #expect(throws: SILError.self) { try GlobalFixture.verdict("mutable") }
+    }
+
+    /// A literal initializer is a `sil_global … = {…}` value, and its addressor has no `builtin "once"`.
+    @Test func aStaticallyInitializedLetReadTwiceIsRead() throws {
+        for name in ["twiceLiteral", "twicePair", "twiceMaybe"] {
+            #expect(try GlobalFixture.verdict(name) == .proved, "\(name)")
+        }
+    }
+
+    /// A read from another module loads the value through the addressor; it must be the initializer's value.
+    @Test func aStaticallyInitializedLetOfAnotherModuleIsItsValue() throws {
+        let lib = """
+            public enum Limits {
+                public static let literal: Int8 = 100
+                public static let pair: (Int8, Int8) = (3, 4)
+            }
+            """
+        let client = """
+            import Lib
+            public func add(_ x: Int8) -> Int8 { x > 27 ? 0 : x + Limits.literal }
+            public func addOver(_ x: Int8) -> Int8 { x > 28 ? 0 : x + Limits.literal }
+            public func second(_ x: Int8) -> Int8 { x > 123 ? 0 : x + Limits.pair.1 }
+            public func secondOver(_ x: Int8) -> Int8 { x > 124 ? 0 : x + Limits.pair.1 }
+            """
+        let directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent(".build/sf-global-lib-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("Lib.swift")
+        try lib.write(to: file, atomically: true, encoding: .utf8)
+        let swiftc = Process()
+        swiftc.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
+        swiftc.arguments = [
+            "swiftc", "-emit-module", "-parse-as-library", "-module-name", "Lib", "-emit-module-path",
+            directory.appendingPathComponent("Lib.swiftmodule").path, file.path,
+        ]
+        try swiftc.run()
+        swiftc.waitUntilExit()
+        try #require(swiftc.terminationStatus == 0)
+        var module = try SILCompiler.module(source: client, name: "Cl", optimization: .none, extraArguments: ["-I", directory.path])
+        module.link(try SILCompiler.module(source: lib, name: "Lib", optimization: .none))
+        func verdict(_ name: String) throws -> ProofVerdict {
+            try SILVerifier.proveAggregate(try module.symbol(module: "Cl", name: name), in: module)
+        }
+        for name in ["add", "second"] { #expect(try verdict(name) == .proved, "\(name)") }
+        for name in ["addOver", "secondOver"] {
+            guard case .counterexample = try verdict(name) else {
+                Issue.record("\(name) overflows")
+                continue
+            }
+        }
     }
 }

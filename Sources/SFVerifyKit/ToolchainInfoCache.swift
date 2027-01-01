@@ -28,7 +28,7 @@ enum ToolchainInfoCache {
         let selected = (try? FileManager.default.destinationOfSymbolicLink(atPath: "/var/db/xcode_select_link")) ?? ""
         let nanoseconds = Int64((modified.timeIntervalSince1970 * 1_000_000_000).rounded())
         return [
-            "format 1", "swiftc \(real)", "file \(inode):\(size):\(nanoseconds)", "xcode-select \(selected)",
+            "format 2", "swiftc \(real)", "file \(inode):\(size):\(nanoseconds)", "xcode-select \(selected)",
             "DEVELOPER_DIR \(environment["DEVELOPER_DIR"] ?? "")", "SDKROOT \(environment["SDKROOT"] ?? "")",
             "TOOLCHAINS \(environment["TOOLCHAINS"] ?? "")",
         ].joined(separator: "\n")

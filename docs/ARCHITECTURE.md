@@ -86,7 +86,9 @@ edge in `Package.swift`.
 - **Build gate** (`swiftformal check --gate`, `Sources/SwiftFormalCLI/GateCommand.swift` with `BuildCheck` in
   `Sources/SFVerifyKit`): the same flow for the `@Verify` functions of each target, planned from a SwiftPM build or a
   build log (`--build-log`). Every result that is not proved becomes a compiler error or warning.
-  `Sources/SFVerifyKit/Gate.swift` is the same rule for the internal `sfverify --gate`.
+  With `--no-new-traps`, every function is verified and `TrapBaseline.swift` compares what may trap with the committed
+  baseline. With `--workspace`, `Workspace.swift` finds the packages under a folder and `GateWorkspace.swift` runs the
+  gate on each. `Sources/SFVerifyKit/Gate.swift` is the same rule for the internal `sfverify --gate`.
 - **`swiftformal check`** runs steps 1–6 per `--scan` target (`Check.scan` in `Sources/SFVerifyKit/CheckScans.swift`,
   scheduled by `ScanSchedule.swift`). Different packages run at the same time (`--jobs`). Targets of one package run in
   order: they share its `.build`, SwiftPM's lock and the saved build commands. Parallel targets share one compiler
@@ -94,8 +96,8 @@ edge in `Package.swift`.
 - **Walks.** `Check.findWalks` reads every `Prove(` in the test sources and names the function each one calls
   (`WalkSubjects.swift`): the subject written first, or the first call of the `it:` closure, or the `call` of an
   `ExitTestWalk` type for `Prove(neverTraps:)`, with the one type a name is declared with in the test sources
-  (`WalkSources.swift`). What cannot be read stays unlinked. `Check.plan` runs only the walks whose function logic did
-  not prove.
+  (`WalkSources.swift`). What cannot be read stays unlinked. A law walk (`Prove(laws:)`) calls no function, so it is
+  not listed. `Check.plan` runs only the walks whose function logic did not prove.
 
 ### The Scan proof cache
 

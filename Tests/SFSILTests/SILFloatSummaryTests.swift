@@ -184,7 +184,7 @@ enum FloatFixture {
                     inputs: [[c.constant(UInt64(tag), width: 3)], [c.constant(x.bitPattern, width: 64)]],
                     conventions: [.indirect, .inout], substitutions: [], writtenTypes: [.scalar(64)],
                     resultType: .aggregate(name: "", fields: []))
-                let effect = try FloatSummary.roundSlowPath.encode(call, in: c)
+                let effect = try FloatSummary.roundSlowPath.encode(call, in: c, fresh: { _ in [] })
                 #expect(effect.traps.isEmpty)
                 let got: Outcome = c.constantValue(effect.writtenBack[0]).map { .bits($0) } ?? .nan
                 #expect(got == SILFloatArithmeticTests.expected(x.rounded(rule)), "\(x).rounded(.\(rule))")
@@ -198,10 +198,10 @@ enum FloatFixture {
         let call = ComputedCall(
             name: "abs(_:)", inputs: [[], [c.constant(0, width: 64)]], conventions: [.out, .indirect], substitutions: ["Money"],
             writtenTypes: [.scalar(64)], resultType: .aggregate(name: "", fields: []))
-        #expect(throws: SILError.self) { try FloatSummary.absolute.encode(call, in: c) }
+        #expect(throws: SILError.self) { try FloatSummary.absolute.encode(call, in: c, fresh: { _ in [] }) }
         let unsigned = ComputedCall(
             name: "Double.init(_:) of an integer", inputs: [[c.constant(0, width: 1)]], conventions: [.indirect], substitutions: ["Bool"],
             writtenTypes: [], resultType: .scalar(64))
-        #expect(throws: SILError.self) { try FloatSummary.fromInteger.encode(unsigned, in: c) }
+        #expect(throws: SILError.self) { try FloatSummary.fromInteger.encode(unsigned, in: c, fresh: { _ in [] }) }
     }
 }

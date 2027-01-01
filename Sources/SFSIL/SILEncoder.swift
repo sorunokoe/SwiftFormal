@@ -289,7 +289,7 @@ package final class SILEncoder {
         let cfg = try CFG(function)
         guard cfg.headers.isEmpty else {
             throw SILError.unsupported(
-                "loops in \(symbol) (blocks \(cfg.headers.map { function.blocks[$0].id })): verify with SILVerifier.proveLoopFunction and loop invariants"
+                "loops in \(symbol): a loop is read only in the function being checked, not in one it calls or in a contract"
             )
         }
         let out = try run(

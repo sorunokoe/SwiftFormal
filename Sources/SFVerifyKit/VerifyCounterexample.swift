@@ -40,6 +40,9 @@ extension Verifier {
             values = next
         }
         let names = approximations.sorted().joined(separator: ", ")
+        if approximations.isSubset(of: RandomSummary.names) {
+            return (.unknown, "can fail only for some values \(names) draws, which the inputs do not fix")
+        }
         // A floating-point result is exact except when it is NaN: then its sign and payload are left open.
         let examples =
             (approximations.contains("floating point") ? "the sign and payload of a NaN, " : "") + "string contents, hashes, array elements"
@@ -57,7 +60,7 @@ extension Verifier {
         let types = leafTypes(info, function)
         ValueRenderer.StandIns.$current.withValue(ValueRenderer.StandIns(module: module)) {
             example.inputs = renderInputs(values, info: info, function: function, types: types)
-            example.replay = replay(values, info: info, types: types)
+            example.replay = replay(values, info: info, function: function, types: types)
             if example.replay == nil, info.isMethod, replaysMethods {
                 if specs.requires != nil || specs.ensures != nil {
                     example.noReplay = "a method with a contract (playback replays the traps of methods, not their contracts)"
@@ -72,7 +75,11 @@ extension Verifier {
             }
             if let result { example.result = renderResult(result, info: info, function: function) }
             if let spec = specs.ensures, example.failure.hasPrefix("ensures is false") {
-                example.ensuresCall = ensuresCall(values, spec: spec, types: types, call: example.replay)
+                let texts = zip(values, types).map { value, type in
+                    type.map { render(value, type: $0, width: bitWidth($0)) }
+                }
+                example.ensuresCall = ensuresCall(
+                    sourceParameters(texts, info: info, function: function).map(\.text), spec: spec, call: example.replay)
             }
             example.addForeignResults()
         }
@@ -223,26 +230,46 @@ extension Verifier {
     }
 
     static func renderInputs(_ values: [UInt64], info: FunctionInfo, function: SILFunction, types: [String?]) -> [String] {
-        let labels = info.argumentLabels
+        let texts: [String?]
         if types.contains(where: { $0 == nil }) {
-            // Structs, tuples and enums: one entry per parameter, rendered from its layout.
-            var out: [String] = []
+            // Structs, tuples and enums: rendered from their layouts.
             var offset = 0
-            for (i, type) in function.parameterTypes.enumerated() {
+            texts = function.parameterTypes.enumerated().map { i, type in
                 let n = type.leafWidths.count
                 defer { offset += n }
-                if n == 0 { continue }  // a metatype (`self` of a static method)
+                if n == 0 { return nil }  // a metatype (`self` of a static method)
                 let name = i < info.parameterTypes.count ? info.parameterTypes[i].split(separator: " ").last.map(String.init) : nil
-                out.append(
-                    "\(parameterName(i, info: info, labels: labels)) = \(ValueRenderer.render(type, values[offset..<(offset + n)], scalarName: name))"
-                )
+                return ValueRenderer.render(type, values[offset..<(offset + n)], scalarName: name)
             }
-            return out
+        } else {
+            texts = values.enumerated().map { i, v in render(v, type: types[i], width: types[i].map(bitWidth) ?? 64) }
         }
-        return values.enumerated().map { i, v in
-            let width = types[i].map(bitWidth) ?? 64
-            return "\(parameterName(i, info: info, labels: labels)) = \(render(v, type: types[i], width: width))"
+        let labels = info.argumentLabels
+        return sourceParameters(texts, info: info, function: function).map { input in
+            "\(parameterName(input.parameter, info: info, labels: labels)) = \(input.text)"
         }
+    }
+
+    /// One text per source parameter from one per SIL argument (nil: nothing to write). The elements of a tuple
+    /// parameter are written as a tuple.
+    static func sourceParameters(_ texts: [String?], info: FunctionInfo, function: SILFunction) -> [(parameter: Int, text: String)] {
+        let first = function.indirectResult == nil ? 0 : 1  // the `@out` result takes the first value number
+        var next = 0
+        var parts: [(place: ArgumentPlace, text: String)] = []
+        for (i, text) in texts.enumerated() {
+            let place = info.argumentPlaces[i + first] ?? ArgumentPlace(parameter: next, path: [])
+            next = place.parameter + 1
+            if let text { parts.append((place, text)) }
+        }
+        return Dictionary(grouping: parts, by: \.place.parameter).sorted { $0.key < $1.key }.map { parameter, elements in
+            (parameter, tupleLiteral(elements.map { ($0.place.path[...], $0.text) }))
+        }
+    }
+
+    private static func tupleLiteral(_ parts: [(path: ArraySlice<Int>, text: String)]) -> String {
+        if parts.allSatisfy(\.path.isEmpty) { return parts.map(\.text).joined(separator: ", ") }
+        let elements = Dictionary(grouping: parts) { $0.path.first ?? 0 }.sorted { $0.key < $1.key }
+        return "(" + elements.map { tupleLiteral($0.value.map { ($0.path.dropFirst(), $0.text) }) }.joined(separator: ", ") + ")"
     }
 
     static func parameterName(_ i: Int, info: FunctionInfo, labels: [String]) -> String {
@@ -295,13 +322,14 @@ extension Verifier {
         return values.map { "0x" + String($0, radix: 16) }.joined(separator: ", ")
     }
 
-    static func replay(_ values: [UInt64], info: FunctionInfo, types: [String?]) -> String? {
-        guard !info.isMethod, !info.baseName.contains("."), types.allSatisfy({ $0 != nil }), values.count == types.count else { return nil }
+    static func replay(_ values: [UInt64], info: FunctionInfo, function: SILFunction, types: [String?]) -> String? {
+        let known = types.compactMap(\.self)
+        guard !info.isMethod, !info.baseName.contains("."), known.count == types.count, values.count == types.count else { return nil }
         let labels = info.argumentLabels
-        let args = values.enumerated().map { i, v -> String in
-            let text = render(v, type: types[i], width: bitWidth(types[i]!))
-            return i < labels.count && labels[i] != "_" ? "\(labels[i]): \(text)" : text
-        }
+        let texts = zip(values, known).map { render($0, type: $1, width: bitWidth($1)) }
+        let parameters = sourceParameters(texts, info: info, function: function)
+        guard parameters.count == labels.count else { return nil }  // the call would not compile
+        let args = parameters.map { i, text in i < labels.count && labels[i] != "_" ? "\(labels[i]): \(text)" : text }
         return "\(info.baseName)(\(args.joined(separator: ", ")))"
     }
 }

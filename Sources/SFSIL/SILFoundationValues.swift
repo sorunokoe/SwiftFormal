@@ -35,8 +35,10 @@ extension OpaqueValues {
         case shiftInPlace(date: Int, subtract: Bool)
         /// `a.timeIntervalSince(b)`, called as `(b, a)`: `a - b`.
         case since
-        /// `==`, `<`, `>`, and `Comparable`'s `<=` and `>=`.
+        /// `==`, `<`, `>`, `<=` and `>=`: `Date`'s own operators, IEEE comparisons of the two `Double`s.
         case compare(String)
+        /// `<=` and `>=` through `Comparable`'s witness: as `compare`, except that a NaN operand may answer either way.
+        case comparableWitness(String)
         /// `distantPast`, `distantFuture`.
         case constant(Double)
 
@@ -44,7 +46,7 @@ extension OpaqueValues {
         var arity: Int {
             switch self {
             case .make, .interval: 1
-            case .shift, .shiftInPlace, .since, .compare: 2
+            case .shift, .shiftInPlace, .since, .compare, .comparableWitness: 2
             case .constant: 0
             }
         }
@@ -65,9 +67,11 @@ extension OpaqueValues {
         "Font": Kind(module: "SwiftUI", prefix: "$s7SwiftUI4FontV", identity: .none, holdsAppObjects: true),
     ]
 
-    /// `<=` and `>=` of `Date`: `Comparable`'s defaults, reached only through `witness_method`. These keys name no
-    /// function (Foundation declares neither); they only let the witness find its entry.
-    package static let witnessOnly: Set<String> = ["$s10Foundation4DateV2leoiySbAC_ACtFZ", "$s10Foundation4DateV2geoiySbAC_ACtFZ"]
+    /// Keys that name no function, for `<=` and `>=` of `Date` through `T: Comparable` (`witness_method`). The witness
+    /// lives in the OS: before macOS 27.2 it is `!(b < a)`, true for a NaN; later it may be `Date`'s own operator.
+    package static let witnessOnly: Set<String> = [
+        "$s10Foundation4DateV2leoiySbAC_ACtFZ#Comparable", "$s10Foundation4DateV2geoiySbAC_ACtFZ#Comparable",
+    ]
 
     /// The calls this file adds to `table` (`add(type, suffix, member, operation)`).
     static func addMoreCalls(_ add: (String, String, String, Operation) -> Void) {
@@ -84,8 +88,10 @@ extension OpaqueValues {
         add("Date", "15addTimeIntervalyySdF", "addTimeInterval(_:)", .date(.shiftInPlace(date: 1, subtract: false)))
         add("Date", "17timeIntervalSinceySdACF", "timeIntervalSince(_:)", .date(.since))
         add("Date", "1goiySbAC_ACtFZ", ">", .date(.compare("ogt")))
-        add("Date", "2leoiySbAC_ACtFZ", "<=", .date(.compare("le")))
-        add("Date", "2geoiySbAC_ACtFZ", ">=", .date(.compare("ge")))
+        add("Date", "2leoiySbAC_ACtFZ", "<=", .date(.compare("ole")))
+        add("Date", "2geoiySbAC_ACtFZ", ">=", .date(.compare("oge")))
+        add("Date", "2leoiySbAC_ACtFZ#Comparable", "Comparable.<=", .date(.comparableWitness("ole")))
+        add("Date", "2geoiySbAC_ACtFZ#Comparable", "Comparable.>=", .date(.comparableWitness("oge")))
         for type in ["Calendar", "TimeZone", "DateComponents", "URLComponents", "CharacterSet"] {
             add(type, "2eeoiySbAC_ACtFZ", "==", .equals)
             add(type, "4hash4intoys6HasherVz_tF", "hash(into:)", .unknown)
@@ -158,24 +164,21 @@ extension ComputedSummary {
             return circuit.add(values[1], values[0], subtract: true)
         case .compare(let predicate):
             return (BV(bits: [try dateComparison(predicate, values[0], values[1], in: c, call: call)]), c.falseLit)
+        case .comparableWitness(let predicate):
+            let holds = try dateComparison(predicate, values[0], values[1], in: c, call: call)
+            let unordered = try dateComparison("uno", values[0], values[1], in: c, call: call)
+            return (BV(bits: [c.mux(unordered, c.input(width: 1).bits[0], holds)]), unordered)
         case .constant(let seconds):
             return (c.constant(seconds.bitPattern, width: 64), c.falseLit)
         }
     }
 
-    /// `a predicate b` on two dates; `le` and `ge` as `Comparable`'s defaults, `!(b < a)` and `!(a < b)`.
+    /// `a predicate b` on two dates, an IEEE comparison of their `Double`s.
     private static func dateComparison(_ predicate: String, _ a: BV, _ b: BV, in c: CNFBuilder, call: ComputedCall) throws -> Int32 {
-        let (name, operands, negated) =
-            switch predicate {
-            case "le": ("olt", [b, a], true)
-            case "ge": ("olt", [a, b], true)
-            default: (predicate, [a, b], false)
-            }
-        guard let compare = S0FloatInstance(builtinName: "fcmp_\(name)_FPIEEE64") else {
-            throw SILError.invalid("\(call.name): no comparison \(name)")
+        guard let compare = S0FloatInstance(builtinName: "fcmp_\(predicate)_FPIEEE64") else {
+            throw SILError.invalid("\(call.name): no comparison \(predicate)")
         }
-        let holds = compare.encode(c, operands).value.bits[0]
-        return negated ? -holds : holds
+        return compare.encode(c, [a, b]).value.bits[0]
     }
 
     /// `OpaqueValues.Operation.assumed`: any value of the result, any value for every `inout` argument, no trap; an

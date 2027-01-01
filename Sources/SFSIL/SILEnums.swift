@@ -44,7 +44,8 @@ extension ValueType {
                 ok = c.and(ok, field.type.validity(c, leaves[offset..<(offset + n)]))
                 offset += n
             }
-            return c.and(ok, rangeInvariant(c, leaves))
+            let invariants = c.and(rangeInvariant(c, leaves), sliceInvariant(c, leaves))
+            return c.and(ok, c.and(invariants, unicodeScalarInvariant(c, leaves)))
         case .enumeration(_, let cases):
             let tag = leaves[leaves.startIndex]
             var ok = cases.count == 1 << tag.width ? c.trueLit : c.ult(tag, c.constant(UInt64(cases.count), width: tag.width))

@@ -26,6 +26,8 @@ package enum S0FloatOp: Hashable, Sendable {
     ]
     static let unaryUnknown: Set<String> = [
         "int_floor", "int_ceil", "int_trunc", "int_round", "int_rint", "int_nearbyint", "int_sqrt", "int_roundeven",
+        // LLVM's math intrinsics, defined for every input (a NaN out of domain): `sin`, `exp`, `log`, ...
+        "int_sin", "int_cos", "int_exp", "int_exp2", "int_log", "int_log10", "int_log2",
     ]
     static let binaryUnknown: Set<String> = [
         "fadd", "fsub", "fmul", "fdiv", "frem", "int_minnum", "int_maxnum", "int_minimum", "int_maximum",

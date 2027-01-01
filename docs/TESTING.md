@@ -37,6 +37,7 @@ CI runs on pull requests to `main`. There is no scheduled run: "by hand" checks 
 | Compiler corpus (13) | `python3 Scripts/corpus-lane.py --sfverify .build/release/sfverify` | on a compiler pin upgrade | by hand |
 | Mutation lane ([below](#the-mutation-lane)) | `python3 Scripts/mutation-lane.py` | before a release (optional) | by hand; `--check` in the safety net |
 | Large differential and fuzz runs (14) | `SF_DIFFERENTIAL_SEEDS=100000 SF_FUZZ_ROUNDS=20000 swift test ...` | by hand | by hand |
+| Verdict fuzzer (15) | `python3 Scripts/fuzz-verdicts.py --rounds 20`, again with `--optimize` | after an engine change and before a release (pinned compiler) | by hand |
 
 Notes:
 
@@ -61,7 +62,7 @@ Notes:
     S0's, and the folder diagnoses a case (division by zero, overflow, oversized shift) exactly when S0 says undefined.
     Sampled: 17,124 cases, about 3 s. Full: 60,924 cases, about 13 s (debug).
 12. Hashes the standard-library code behind each Scan summary (`Sources/SFSIL/SILSummaries.swift`), linked at `-O`,
-    against `Scripts/baseline/stdlib-summaries.json` (keyed to compiler, SDK, target). Unpinned compiler: skipped with
+    against `Scripts/baseline/stdlib-summaries.json` (one entry per pinned compiler, with its SDK and target). Unpinned compiler: skipped with
     a warning. `--update` records and dumps the changed code for review.
 13. `sfverify --json` on the 730 `.swift` tests of the pinned compiler's `test/SIL` and `test/SILOptimizer`, fetched by
     commit SHA into `.build/corpus/` (nothing vendored). Baseline `Scripts/baseline/corpus.json`: counts and a per-file
@@ -69,6 +70,10 @@ Notes:
     in `knownInvalid`, or a verdict flip. 370 files compile, 4,385 functions; 194 s with a debug `sfverify`, 6 jobs.
 14. The SIL fuzzer damages 2 hand-written seeds and 9 seeds of real compiler output (`Tests/SoundnessZooTests/FuzzSeeds`,
     made from `Examples/` by `python3 Scripts/make-fuzz-seeds.py`). The fast lane runs a small share of the rounds.
+15. Writes random Swift functions, asks `sfverify --json` for their verdicts, then compiles and runs them: every `safe`
+    function on boundary and random inputs, every `mayTrap` counterexample on its own. A `safe` function that traps is a
+    false `safe` (P0); a counterexample that does not trap is a false alarm. Needs `swift build --product sfverify`. A
+    round of 80 functions takes under a minute. `--seed` replays a round; the files stay in `--out`.
 
 `Scripts/safety-net.sh` runs the fast lane and every static gate. It must end with `SAFETY NET GREEN` before a commit.
 It skips the API check (about a minute) when no module behind a public product changed since the branch left `main`.

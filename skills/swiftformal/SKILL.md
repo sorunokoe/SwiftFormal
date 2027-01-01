@@ -142,7 +142,8 @@ has (the walk property for a golden table is `Matches(table:)`).
 ## Add a walk
 
 In the test target (products `SwiftFormal` and `SwiftFormalTesting`), from SwiftFormal's `Examples/Walk`. `Prove` is
-the only way to walk: every form is `Prove(it: …, over: …) { properties }`. Names from before 0.1.0 (`expectProved`,
+the only way to walk: every form is `Prove(it: …, over: …) { properties }`, or a type's laws, `Prove(laws: …, over: …)`.
+Names from before 0.1.0 (`expectProved`,
 `expectNoTrap`, `verify(…)`, `verifyContracts`, `partition`, `lockBehavior`, `walkInExitTest`, `prove(…)`, `Table`,
 `Image`) do not compile; replace them where you find them, using the migrating table in SwiftFormal's walk guide. The walk covers the
 function its `it:` closure calls, here `label(for:)`:
@@ -165,6 +166,11 @@ A walk proves only the inputs its domain lists. `.allCases` of an enum is every 
 not every `Int`. Choose a domain that holds every value the function can really get, and say which inputs it covers.
 If the closure calls nothing `check` can link, name the function: `Prove("Surface.label", it: …)`. Name the member, never
 only the type: a walk whose subject is `"Store"` proves none of `Store`'s members.
+
+To check a type's `==`, `<`, hash and `Codable` laws on values you list, write one line, `Prove(laws: .hashable,
+.comparable, .codable, over: .of([...]))` (also `.equatable`, `.equatable(notEqual: !=)`). Put in values that are equal
+but built differently. `check` does not list it; `swift test` runs it. Triples of more than 100 values are sampled, so
+`bounded`.
 
 Write walks in the app's own test style: one call in a plain `@Test`, no harness types (step enums, session structs,
 outcome structs, run functions). For a reducer or a model, walk every session of actions with the real step as `it:`

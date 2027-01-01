@@ -8,8 +8,12 @@ reader was validated against.
 
 | Compiler (`swiftc --version`, first line) | Status | Validated by |
 |---|---|---|
-| `Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)` | **pinned** | all three lanes, on the maintainer's machine (Apple M4 Pro, macOS 27) |
+| `Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)` (Xcode 27.0) | **pinned** | all three lanes, on the maintainer's machine (Apple M4 Pro, macOS 27) |
+| `Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)` (Xcode 27.3) | **pinned** | all three lanes (the full folder oracle too), golden verdicts, metrics and the summary pin, on the maintainer's machine |
 | anything else | **not validated** | nothing |
+
+The changes under `[Unreleased]` in the [CHANGELOG](../../CHANGELOG.md) have been run on 6.4.4 only; the 6.4.0 row has
+not been run again for them.
 
 The list lives in `SILFrontendVersion.verifiedCompilers` (`Sources/SFSIL/ProofCacheVersions.swift`). This table must
 say the same.
@@ -69,7 +73,6 @@ reader and prints these steps for the candidate.
 
 CI runs only on pull requests to `main`.
 
-The pin names an Apple Swift 6.4 toolchain: Xcode 27.0 (27A266a). The workflows run on GitHub's `xcode-27` runner
-image (a preview image when this was written) and select that Xcode by path with `DEVELOPER_DIR`, because the image's
-default Xcode can be newer. **The oracle lane is run locally before a release**, and a release is not tagged without
+The workflows use the Xcode 27.0 pin (27A266a). They run on GitHub's `xcode-27` runner image (a preview image when
+this was written) and select that Xcode by path with `DEVELOPER_DIR`, because the image's default Xcode can be newer. **The oracle lane is run locally before a release**, and a release is not tagged without
 that run.

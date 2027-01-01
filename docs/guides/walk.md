@@ -36,6 +36,7 @@ Run the tests with `swift test`.
 | `Outputs(within: […])`, `Outputs(exactly: […])` | outputs stay in the set; with `exactly`, every member is also reached |
 | `NeverOutputs("", "TBD")`, `NeverOutputs("name", where: { input, output in … })` | no input gives a listed output, or one the predicate flags (walked only) |
 | `RoundTrip(through: inverse)` | `inverse(output) == input` |
+| `Idempotent()` | `f(f(x)) == f(x)`: a second call on the output changes nothing (walked only) |
 | `Agrees(with: other)`, `Agrees("name", with: other)` | the output equals `other(input)`: a sibling rule, or the one a refactor replaces |
 | `Agrees(with: other, where: { output, otherOutput in … })` | the relation holds between the two outputs (walked only) |
 
@@ -197,6 +198,43 @@ written in full: `Domain.int(0...2).map(Action.tabSelected)`.
 **Copies of app code.** A package test cannot import the app target, so a walk over a copy of an app function names
 something no scan has: start its subject with a word that is no type (`"copy of BoundLabelRule"`), so
 `swiftformal check` lists it as not linked.
+
+## The laws of your types (`Prove(laws:)`)
+
+The compiler checks that a type has `==`, `<` or `Codable`, not that they behave. `Prove(laws:over:)` checks their laws
+on every value of a domain ([`Examples/Walk`](../../Examples/Walk)):
+
+```swift
+@Test func deliveryDateKeepsTheLaws() {
+    let dates = Domain.product(Domain.int(1...3), Domain.int(1...3)).map { DeliveryDate(month: $0.0, day: $0.1) }
+    Prove(laws: .hashable, .comparable, .codable, over: dates)
+}
+```
+
+| Write | It holds when |
+|---|---|
+| `.equatable` | `a == a`; `a == b` means `b == a`; `a == b` and `b == c` mean `a == c` |
+| `.equatable(notEqual: !=)` | also: `a != b` is `!(a == b)` |
+| `.hashable` | `.equatable`, and equal values hash equally |
+| `.comparable` | `.equatable`; never `a < a`; never both `a < b` and `b < a`; `a < b` and `b < c` mean `a < c`; exactly one of `a < b`, `a == b`, `a > b`; `<=`, `>` and `>=` agree with `<` |
+| `.codable` | encoding as JSON and decoding gives an equal value |
+| `.codable(encoder: e, decoder: d)` | the same with your `JSONEncoder` and `JSONDecoder` |
+
+- Each law is one property of the report (`Comparable: transitive`). A broken one names the values that break it:
+  `a = …, b = …, c = …`. A law two sets share is checked once.
+- Laws about one value walk the values, about two every pair, about three every triple: 10 values are 10, 100 and
+  1 000 checks. Each of these three walks has the whole budget. One that does not fit (triples of more than 100 values,
+  with the default budget) checks a seeded sample, and its laws are `bounded`, never `proved`. A sample may well miss
+  the one pair that matters, so prefer a small domain.
+- `proved` is about the values of the domain, as for every walk. For an enum, write `Domain<Speed>.allCases`.
+- A hash or transitivity law says something only about values that are equal. Put in values that are equal but built
+  differently.
+- `!=` is not part of `Equatable`, so a law cannot see a type's own `!=` unless you pass it.
+- `.codable` compares with `==`: what `==` ignores is not checked.
+- `Double.nan` is not equal to itself, so it breaks `.equatable`.
+- `reporting: .everyFailure` and `knownIssue:` work as for any walk; a known failing input is written
+  `"a = 0, b = 1"`.
+- `swiftformal check` links no function to a law walk. Run it with `swift test`.
 
 ## Domains
 
@@ -394,7 +432,7 @@ whatever its walk says. Two fixes:
 | Product | Contents |
 |---|---|
 | `SwiftFormal` | app code: the core and the `@Verify` macros (the macro plugin uses swift-syntax and is never linked into an app) |
-| `SwiftFormalTesting` | tests: `Prove`, needs the Testing module; re-exports symbolic proofs (`SFProve`, [guide](prove.md)) |
+| `SwiftFormalTesting` | tests: `Prove` (also `Prove(laws:)`), needs the Testing module; re-exports symbolic proofs (`SFProve`, [guide](prove.md)) |
 | `swiftformal` | the command: `check`, `doctor`, `lsp`, `strings` |
 
 Validated on 314 real `Rule` types of a real iOS app (the raw data is not public).
