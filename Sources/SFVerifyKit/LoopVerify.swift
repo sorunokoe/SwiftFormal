@@ -46,18 +46,31 @@ extension Verifier {
             report.status = report.hasContract ? .contractHolds : .safe
             report.detail = "has a loop: proved by 2-induction for every run that ends (termination is not proved)"
             report.proofScope = FunctionReport.partialCorrectness
-        } else if options.unwind > 0,
-            case .traps(let values) = try SILVerifier.unwind(
-                info.symbol, in: module, times: options.unwind, conflictBudget: options.conflictBudget, requires: requires)
-        {
-            report.status = report.hasContract ? .contractFails : .mayTrap
-            report.counterexample = unrolledCounterexample(values, info: info, function: function, bound: options.unwind)
         } else {
+            let search =
+                options.unwind > 0
+                ? try SILVerifier.unwind(
+                    info.symbol, in: module, times: options.unwind, conflictBudget: options.conflictBudget, requires: requires)
+                : nil
+            if case .traps(let values) = search {
+                report.status = report.hasContract ? .contractFails : .mayTrap
+                report.counterexample = unrolledCounterexample(values, info: info, function: function, bound: options.unwind)
+                return
+            }
             report.status = .undecided
             report.category = "loops"
             report.detail =
                 "has loops: not proved with what logic knows at each loop header (\(result.summary))"
-                + (options.unwind > 0 ? "; no input traps within \(options.unwind) iterations" : "")
+                + note(on: search, within: options.unwind)
+        }
+    }
+
+    /// What the search for a failing input adds to an unproved loop. Only `noneWithin` may say that nothing traps.
+    private static func note(on search: UnwindResult?, within bound: Int) -> String {
+        switch search {
+        case .noneWithin: "; no input traps within \(bound) iterations"
+        case .unknown: "; a search for a failing input within \(bound) iterations gave no answer"
+        case .traps, nil: ""
         }
     }
 

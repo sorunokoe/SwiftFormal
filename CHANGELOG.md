@@ -76,6 +76,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   now named by its type.
 - In a function with many blocks, a closure call's error path could be refused because another block's name starts with
   its name (`bb2`, `bb20`).
+- Scan: an unproved loop could say "no input traps within 8 iterations" when the search for a failing input had not
+  answered (it needed array elements logic does not know, or the solver gave up). It now says the search gave no answer.
 
 ## [0.2.0] - 2026-12-17
 
