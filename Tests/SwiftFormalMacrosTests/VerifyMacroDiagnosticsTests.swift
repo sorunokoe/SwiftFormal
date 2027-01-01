@@ -84,6 +84,7 @@ private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro
                     )
                 }
 
+                @_semantics("swiftformal.contract:2:6:test.swift")
                 func half_ensures(_ x: Bool, _ __sf_result: Bool) -> Bool {
                     ({
                             $0 == x

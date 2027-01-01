@@ -54,6 +54,9 @@ Scan models Swift and library code itself, so its list is the longest.
   parameters, result, `self`. SIL passing (`@out`, `@in_guaranteed`) is ignored and tuples are split. A `mutating`
   method's `ensures` gets the value before the call as `old` and after it as `self`. A getter pairs with
   `<property>_ensures(_ result:)`. A function with any other `inout` parameter gets no `ensures`.
+- A peer belongs to one declaration: `@Verify` tags it with that declaration's place (`@_semantics`), and it pairs only
+  with the function the compiler puts there, never with an overload or a `private` function of another file. A peer
+  without the tag (an older `@Verify`) pairs only when one function has that name.
 - A type name declared more than once in scope is refused: SIL does not say which one it means. The compiler is
   trusted to say whether an imported module declares a name.
 

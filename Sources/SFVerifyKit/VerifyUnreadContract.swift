@@ -37,15 +37,18 @@ extension Verifier {
         if readable(alone) { markNotRead(&report, [requires] + [specs.ensures].compactMap(\.self), alone: alone) }
     }
 
-    /// A function with a `_requires` / `_ensures` named after it that pairs with no function (a wrong shape): its
-    /// verdict was reached without that contract, so a proof is not one of the contract (round 6, L9).
-    static func notPaired(_ report: FunctionReport, _ specs: [FunctionInfo]) -> FunctionReport {
+    /// A function with a `_requires` / `_ensures` named after it that pairs with no function (a wrong shape, or, with
+    /// `unowned`, no way to tell which function `@Verify` is on): its verdict was reached without that contract, so a
+    /// proof is not one of the contract (round 6, L9).
+    static func notPaired(_ report: FunctionReport, _ specs: [FunctionInfo], unowned: Bool) -> FunctionReport {
         guard !specs.isEmpty else { return report }
         var report = report
         let names = specs.map(\.displayName).joined(separator: ", ")
         let why =
-            "\(names) is not paired with it: it does not take \(report.name)'s parameters "
-            + "(then its result if it returns one, then `old: Self` if it is mutating)"
+            unowned
+            ? "\(names) is not paired with it: Scan cannot tell which function its @Verify is on"
+            : "\(names) is not paired with it: it does not take \(report.name)'s parameters "
+                + "(then its result if it returns one, then `old: Self` if it is mutating)"
         report.hasContract = true
         switch report.status {
         case .safe, .contractHolds:
@@ -53,7 +56,10 @@ extension Verifier {
             report.status = .unsupported
             report.category = contractNotReadCategory
             report.detail = "\(why); \(alone)"
-            report.hint = "give \(names) the parameters of the function it is named after, then its result"
+            report.hint =
+                unowned
+                ? "build with the SwiftFormal version of this `swiftformal`, or give the function @Verify is on a name of its own"
+                : "give \(names) the parameters of the function it is named after, then its result"
         default:
             report.detail = [report.detail, why].compactMap(\.self).joined(separator: "; ")
         }

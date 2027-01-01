@@ -105,6 +105,39 @@ import Testing
         #expect(result.diagnostics.contains { $0.contains("Odd.flag_ensures(_:) checks nothing") && $0.contains(": error: ") })
     }
 
+    /// A peer without a tag (an older `@Verify`) next to two functions of its name: which one it is on cannot be told,
+    /// so neither borrows it and neither is called proved. A tagged peer pairs only with the function at its place.
+    @Test func aContractIsNeverBorrowedByAnotherFunctionOfItsName() throws {
+        let directory = NSTemporaryDirectory() + "sfv-borrow-\(UUID().uuidString)"
+        try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: directory) }
+        let file = directory + "/Borrow.swift"
+        let source = [
+            "public func ratio(safe x: Int) -> Int { x > 0 ? 100 / x : 0 }",
+            verifyPeers(of: "ratio", "public func ratio_requires(_ x: Int) -> Bool { x > 0 }"),
+            "public func ratio(raw x: Int) -> Int { 100 / x }",
+            "public func only(_ x: Int) -> Int { 100 / x }",
+            verifyPeers(
+                of: "only",
+                "@_semantics(\"swiftformal.contract:1:1:Other.swift\")\n"
+                    + "public func only_requires(_ x: Int) -> Bool { x > 0 }"),
+        ].joined(separator: "\n")
+        try source.write(toFile: file, atomically: true, encoding: .utf8)
+        var options = VerifyOptions()
+        options.configurations = [.debug]
+        let report = try SFVerify.run(CompileOptions(files: [file], moduleName: "Borrow"), options)
+        func named(_ name: String) throws -> FunctionReport {
+            try #require(report.functions.first { $0.name == name }, "\(report.functions.map(\.name))")
+        }
+        let safe = try named("ratio(safe:)")
+        #expect(safe.status == .unsupported && safe.category == Verifier.contractNotReadCategory, "\(safe)")
+        #expect(safe.detail?.contains("cannot tell which function its @Verify is on") == true, "\(safe.detail ?? "")")
+        #expect(try named("ratio(raw:)").status == .mayTrap)
+        #expect(try named("only(_:)").status == .mayTrap)
+        let result = BuildCheck.evaluate(report, promises: [])
+        #expect(result.diagnostics.contains { $0.contains("ratio_requires(_:) checks nothing") }, "\(result.diagnostics)")
+    }
+
     @Test func passingFormDropsConventionsAndSplitsTuples() {
         #expect(SpecIndex.passingForm("@out Loading<Details>") == ["Loading<Details>"])
         #expect(SpecIndex.passingForm("(Int, @out Optional<Data>)") == ["Int", "Optional<Data>"])

@@ -68,7 +68,8 @@ edge in `Package.swift`.
    understand makes the function `unsupported`, with the reason.
 4. **Encode, per function, in parallel.** `Verifier.run` (`Sources/SFVerifyKit/Verify.swift`) builds one claim: *if
    `<name>_requires` holds, then `<name>` does not trap and `<name>_ensures` holds*. Only the peers that `@Verify`
-   wrote count (`SpecIndex` in `VerifySupport.swift`, `FunctionInfo.isVerifyPeer`); a hand-written one is
+   wrote count (`SpecIndex` in `VerifySupport.swift`, `FunctionInfo.isVerifyPeer`), and only for the declaration
+   `@Verify` is on (`FunctionInfo.contractOwner`, the peer's `@_semantics` tag); a hand-written one is
    listed in `FunctionReport.ignoredContracts` and never read. `SILEncoder.encode` (`Sources/SFSIL/SILEncoder.swift`)
    builds the claim, with `CNFBuilder` (`Sources/SFBV/CNFBuilder.swift`) for circuits and `S0`
    (`Sources/SFSemantics/S0.swift`) for builtin operations.

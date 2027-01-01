@@ -33,7 +33,8 @@ package enum ScanClaimVersion {
     /// Bump it with any such change; every Scan proof cache entry made before is then a miss (`ScanKeyContext`).
     /// 3: only the `_requires` / `_ensures` peers `@Verify` writes are a contract; a hand-written one is not read.
     /// 6: merge of 5 (mapper verification) and 3 (contracts only from `@Verify`): the merged claim is new.
-    package static let current = 6
+    /// 7: a contract pairs only with the function `@Verify` is on, never with another one of its name.
+    package static let current = 7
 }
 
 package enum ProofCacheError: Error, CustomStringConvertible {

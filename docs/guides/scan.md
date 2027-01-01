@@ -99,6 +99,8 @@ with one input. Arguments: the parameters, then the result (if any), then `self`
 - **Only `@Verify` counts.** Scan knows its functions by where the compiler puts them (the `@Verify` expansion). A
   function of the same name written by hand is not read: it is listed under `ignoredContracts`, the verdict is about
   traps only, and `check --gate` fails on it. Write the promise in place with `@Verify`, `#requires` and `#ensures`.
+- **One declaration only.** The promise belongs to the function or property `@Verify` is on. An overload or a `private`
+  function of another file with the same name does not share it.
 - The body checks `@Verify` adds exist only where `DEBUG` is defined (unless `checks: .always`); the verdict does not
   depend on them. A broken promise shows as `ensures failed: …` with them, `ensures is false: …_ensures …` without.
 - **`mutating` methods:** `#ensures { old in altitudeText == old.altitudeText }` (`self` is after the call, `old`

@@ -51,6 +51,10 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Fixed
 
+- **False proof:** a `@Verify` contract could be borrowed by another function of the same name (an overload by argument
+  label or return type, or a `private` function of another file). `ratio(raw:)` read "contract holds" under
+  `ratio(safe:)`'s `#requires`, though `ratio(raw: 0)` traps. A contract now attaches only to the declaration `@Verify`
+  is on. Peers written by an older `@Verify` pair only when one function has that name. Cached proofs are not reused.
 - `check`, the gate's `--no-new-traps` and the editor skipped, without a word, handwritten `init()`s of structs and enums,
   and functions whose names begin like compiler-written ones (`mainWidth`, `thunkSize`, `mergedCount`, `outlinedTotal`,
   `specializedSum`), since 0.1.0. A trap in one was never reported. They are checked now, so new traps may appear: fix

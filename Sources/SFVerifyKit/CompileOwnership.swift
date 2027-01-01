@@ -20,6 +20,8 @@ extension SILText {
         let resultType: String
         /// True when the symbol starts with `$s<length><module>`, so no demangling is needed.
         let byPrefix: Bool
+        /// `FunctionInfo.contractOwner`.
+        let contractOwner: String?
     }
 
     static func info(_ open: OpenFunction, _ collected: Collected) -> FunctionInfo {
@@ -27,7 +29,8 @@ extension SILText {
             symbol: open.symbol, displayName: open.name, location: open.location, isGenerated: open.generated,
             parameterTypes: open.parameterTypes, resultType: open.resultType,
             condFails: collected.condFails, calls: collected.calls, failureBlocks: collected.failureBlocks,
-            parameterNames: collected.parameterNames, argumentPlaces: collected.argumentPlaces, valueLocations: collected.values
+            parameterNames: collected.parameterNames, argumentPlaces: collected.argumentPlaces, valueLocations: collected.values,
+            contractOwner: open.contractOwner
         )
     }
 

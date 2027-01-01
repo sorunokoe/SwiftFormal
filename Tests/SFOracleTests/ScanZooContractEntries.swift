@@ -24,6 +24,11 @@ extension ScanZoo {
         public func handWrittenOffByOne_ensures(_ x: UInt8, _ r: UInt8) -> Bool { r > x }
         public func handWrittenGuard(_ x: Int8) -> Int8 { x + 1 }
         public func handWrittenGuard_requires(_ x: Int8) -> Bool { x < 100 }
+        public func linkedElsewhere(_ x: Int8) -> Int8 { 100 / x }
+        #sourceLocation(file: "@__swiftmacro_3App15linkedElsewhere6VerifyfMp_.swift", line: 1)
+        @_semantics("swiftformal.contract:1:1:Elsewhere.swift")
+        public func linkedElsewhere_requires(_ x: Int8) -> Bool { x > 0 }
+        #sourceLocation()
         """
 
     static let contractEntries: [Entry] = [
@@ -34,6 +39,8 @@ extension ScanZoo {
         Entry(name: "handWrittenOffByOne", parameterTypes: ["UInt8"], expectation: .contractNotRead),
         // Not read: the trap the precondition would exclude is found, and traps natively.
         Entry(name: "handWrittenGuard", parameterTypes: ["Int8"], expectation: .contractNotRead),
+        // Its peer is tagged for a declaration elsewhere (`@Verify` on another function of the name): never borrowed.
+        Entry(name: "linkedElsewhere", parameterTypes: ["Int8"], expectation: .traps),
     ]
 }
 

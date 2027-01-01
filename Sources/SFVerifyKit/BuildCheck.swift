@@ -277,8 +277,10 @@ package enum BuildCheck {
             : "the parameters of \(target), then its result if it returns one, then `old: Self` if it is mutating"
         let pairing = "no \(target) in the same type takes the parameters it expects (\(shape))"
         guard function.origin == nil else {
-            // A peer `@Verify` wrote, in a shape Scan cannot pair.
-            return line(function.location, .error, "\(function.name) checks nothing: \(pairing)")
+            // A peer `@Verify` wrote, in a shape Scan cannot pair, or for a function Scan cannot tell apart.
+            return line(
+                function.location, .error,
+                "\(function.name) checks nothing: \(pairing), or Scan cannot tell which function its @Verify is on")
         }
         return line(
             function.location, .error,

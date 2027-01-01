@@ -20,6 +20,9 @@ package struct FunctionInfo: Sendable {
     let parameterNames: [Int: String]
     var argumentPlaces: [Int: ArgumentPlace] = [:]  // by value number: which parameter, and which tuple element
     var valueLocations: [String: SourceLocation] = [:]  // where each value (`%7`) is defined: places a refusal (U7)
+    /// On a peer `@Verify` wrote: which declaration it is the contract of, `<line>:<column>:<file>` (`SpecIndex`). Nil on
+    /// every other function, and on a peer of an older `@Verify`.
+    var contractOwner: String?
 
     /// `clamp` for `clamp(_:_:)`; `Counter.next` for a method.
     package var baseName: String { displayName.firstIndex(of: "(").map { String(displayName[..<$0]) } ?? displayName }
@@ -240,7 +243,8 @@ enum SILText {
                     let (params, result) = splitSignature(String(raw[colon.upperBound...].dropLast(2)))
                     current = OpenFunction(
                         symbol: symbol, name: named.name, location: named.location, generated: named.generated,
-                        parameterTypes: params, resultType: result, byPrefix: byPrefix)
+                        parameterTypes: params, resultType: result, byPrefix: byPrefix,
+                        contractOwner: contractOwner(raw[..<symbolRange.lowerBound]))
                 }
                 pendingName = nil
                 cleanLines.append(raw)
@@ -255,6 +259,14 @@ enum SILText {
         let result = owned(
             functions, module: module, extensionContext: extensionContext, definitions: definitions, demangle: demangle)
         return Prepared(clean: cleanLines.joined(separator: "\n"), functions: result.functions, warnings: result.warnings)
+    }
+
+    /// The tag `@Verify` puts on a peer, from the attributes of its `sil` line: `[_semantics "swiftformal.contract:…"]`.
+    private static func contractOwner(_ attributes: Substring) -> String? {
+        let tag = "[_semantics \"swiftformal.contract:"
+        guard let open = String(attributes).byteRange(of: tag) else { return nil }
+        let rest = String(attributes)[open.upperBound...]
+        return rest.range(of: "\"]").map { String(rest[..<$0.lowerBound]) }
     }
 
     /// The lines of `text`, split by byte: Foundation's `components(separatedBy:)` compares characters and is slower.
