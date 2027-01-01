@@ -30,6 +30,20 @@ package enum FloatSummary: Sendable, Hashable {
     case roundSlowPath
     /// `Double.bitPattern`, `Double(bitPattern:)` and `Float`'s: the same bits.
     case bitPattern
+    /// `floor`, `ceil`, `trunc`, `round` and `rint` of libm (and their `f` variants), computed exactly.
+    case rounding(FloatRounding)
+    /// Every other C math function (`sqrt`, `pow`, `sin`, `log`, ...). It never traps; its value is unknown.
+    case unknownValue
+
+    /// The `Double` names of the functions with an unknown value; `Float`'s add an `f`.
+    static let unaryMath = [
+        "sqrt", "cbrt", "exp", "exp2", "expm1", "log", "log2", "log10", "log1p", "sin", "cos", "tan", "asin", "acos", "atan",
+        "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "erf", "erfc", "tgamma",
+    ]
+    static let binaryMath = ["pow", "atan2", "hypot", "fmod", "remainder", "copysign", "fmin", "fmax", "fdim"]
+    static let roundingMath: [String: FloatRounding] = [
+        "floor": .down, "ceil": .up, "trunc": .towardZero, "round": .toNearestOrAwayFromZero, "rint": .toNearestOrEven,
+    ]
 }
 
 extension StdlibSummary {
@@ -52,6 +66,24 @@ extension StdlibSummary {
         add("$sSd10bitPatternSds6UInt64V_tcfC", "Double(bitPattern:)", .bitPattern)
         add("$sSf10bitPatterns6UInt32Vvg", "Float.bitPattern", .bitPattern)
         add("$sSf10bitPatternSfs6UInt32V_tcfC", "Float(bitPattern:)", .bitPattern)
+        addMathFunctions(to: &table)
+    }
+
+    /// The C functions the platform's libm imports (`__C.sqrt(Double) -> Double`, ...). C reserves these names, so they
+    /// are trusted to be the platform's (docs/TRUST.md).
+    private static func addMathFunctions(to table: inout [String: Entry]) {
+        // `$sSo4sqrtyS2dFTo`: `(Double) -> Double`; `$sSo5atan2yS2d_SdtFTo`: `(Double, Double) -> Double`.
+        func add(_ name: String, _ arity: Int, _ summary: FloatSummary) {
+            for (symbolName, type) in [(name, ("d", "Sd")), (name + "f", ("f", "Sf"))] {
+                let signature = arity == 1 ? "yS2\(type.0)F" : "yS2\(type.0)_\(type.1)tF"
+                let symbol = "$sSo\(symbolName.utf8.count)\(symbolName)\(signature)To"
+                table[symbol] = Entry(name: symbolName, summary: .computed(.float(summary)), isGeneric: false)
+            }
+        }
+        for name in FloatSummary.unaryMath + ["_stdlib_squareRoot"] { add(name, 1, .unknownValue) }
+        for name in FloatSummary.binaryMath + ["_stdlib_remainder"] { add(name, 2, .unknownValue) }
+        for (name, rule) in FloatSummary.roundingMath { add(name, 1, .rounding(rule)) }
+        add("fabs", 1, .magnitude)
     }
 }
 
@@ -75,7 +107,7 @@ extension FloatSummary {
     /// a value is its index here.
     static let roundingRules = ["toNearestOrAwayFromZero", "toNearestOrEven", "up", "down", "towardZero", "awayFromZero"]
 
-    func encode(_ call: ComputedCall, in c: CNFBuilder) throws -> ComputedEffect {
+    func encode(_ call: ComputedCall, in c: CNFBuilder, fresh: (ValueType) -> [BV]) throws -> ComputedEffect {
         // The operands that carry data, in order: a `@thin` metatype has no leaves, the `@out` address none either.
         let operands = zip(call.inputs, call.conventions).filter { $1 != .out && !$0.isEmpty }.map(\.0)
         func shape(_ ok: Bool) throws {
@@ -113,6 +145,14 @@ extension FloatSummary {
         case .roundSlowPath:
             try shape(values.count == 2 && call.conventions == [.indirect, .inout] && call.resultType.leafWidths.isEmpty)
             return try Self.roundSlowPath(rule: values[0], values[1], call, c)
+        case .rounding(let rule):
+            try shape(values.count == 1 && call.writtenTypes.isEmpty && call.resultType.leafWidths == [values[0].width])
+            guard let format = FloatFormat(width: values[0].width) else { throw SILError.invalid("\(call.name): not a float") }
+            let r = FloatCircuit(c, format).roundToIntegral(values[0], rule)
+            return ComputedEffect(result: [r.value], approximations: r.nan == c.falseLit ? [] : ["floating point"])
+        case .unknownValue:
+            try shape(call.writtenTypes.isEmpty && call.resultType.leafWidths.count == 1)
+            return ComputedEffect(result: fresh(call.resultType), approximations: ["floating point"])
         }
     }
 

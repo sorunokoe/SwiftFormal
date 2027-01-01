@@ -206,6 +206,10 @@ literal's handle is a hash of its bytes; a collision between two texts in one ru
   `Double(n)` and `Float(n)` of a standard integer, `min`/`max` on floating point (`y < x ? y : x`, `y >= x ? y : x`,
   IEEE comparisons) and `_roundSlowPath(_:)` (the same switch as the inlined `rounded(_:)`). Trusted: this is what the
   6.4 library runs (bodies pinned; `_roundSlowPath` by its declaration).
+- The C math functions the platform imports (`__C.sqrt`, `__C.pow`, `__C.sin`, ...; listed in `SILFloatSummaries.swift`)
+  never trap. `floor`, `ceil`, `trunc`, `round`, `rint` and `fabs` are the IEEE operations; every other value is unknown.
+  Trusted: these names are the platform's libm. C reserves them, so a header that redefines one is not covered. Any
+  other C function stays `unsupported`.
 - The default environment: round to nearest, ties to even, subnormals kept. Swift cannot change it. C code that calls
   `fesetround` or sets flush-to-zero while Swift code runs is not covered.
 - The compiler never fuses multiply and add into one rounding: no `contract` flags, no `llvm.fmuladd`; `a * b + c`
@@ -378,8 +382,8 @@ Foundation values are read only in part: see [KNOWN-ISSUES](KNOWN-ISSUES.md) 6 t
 - **Floating point:** a `Double`, `Float` or `Float16` is its IEEE 754 bit pattern. Exact: comparisons, classifications
   (`isNaN`, `isFinite`, ...), sign operations, bit casts, `+`, `-`, `*`, `/`, roundings to integral, conversions to and
   from integers and between widths. A NaN's sign and payload are unknown (quiet unless an operand is a signalling NaN,
-  which LLVM may pass on), so a trap that depends on them is `undecided`. `squareRoot()`, `truncatingRemainder`, fused
-  multiply-add and IEEE `minimum`/`maximum` give unknown results.
+  which LLVM may pass on), so a trap that depends on them is `undecided`. Square roots and other math functions,
+  `truncatingRemainder`, fused multiply-add and IEEE `minimum`/`maximum` give unknown results.
 - **Configurations:** by default a verdict holds in debug and release: a failed `assert` is a trap, and so is a trap
   that appears once release removes an `assert` and its condition's side effects. `-Ounchecked` is not covered.
 - **Fit:** bit, index and numeric kernels (about a quarter to a third of swift-collections' low-level targets), not

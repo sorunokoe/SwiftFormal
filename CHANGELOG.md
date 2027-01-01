@@ -26,6 +26,9 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   initializers are exact. Code with it was `unsupported` before.
 - Scan reads `CGPoint`, `CGSize`, `CGRect` and `CGVector`: their stored fields and memberwise initializers, with the
   fields `CGFloat` or `Double` as your imports make them. Code with them was `unsupported` before.
+- Scan reads the C math functions (`sqrt`, `squareRoot()`, `pow`, `sin`, `exp`, `log`, ...): they never trap. `floor`,
+  `ceil`, `trunc`, `round`, `rint` and `fabs` are exact; other values are unknown, so code that depends on one is
+  `undecided`. Code with them was `unsupported` before.
 - Scan reads `signum()`, `isMultiple(of:)` and `==`, `!=`, `<`, `<=`, `>`, `>=` on tuples of two to six integers,
   exactly. Code with them was `unsupported` before.
 - Scan reads `#available` and `#unavailable`. The answer depends on the machine, so both branches are checked. Code with

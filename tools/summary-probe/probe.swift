@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 
 // Calls every standard-library function in `StdlibSummary.table` (Sources/SFSIL/SILSummaries.swift) once, so that
 // the compiler prints each one: its declaration at -Onone (plan item R9, the `[_semantics]` cross-check) and its
@@ -110,6 +111,11 @@ public func floats(
     use(f.bitPattern)
     use(Double(bitPattern: u64))
     use(Float(bitPattern: u32))
+    // C math functions: calls into libm, which has no body to pin (`SILFloatSummaries.addMathFunctions`).
+    use(d.squareRoot())
+    use(sqrt(f))
+    use(floor(d))
+    use(pow(d, d))
 }
 
 public func dictionaries(_ a: [Int: Int], _ k: Int, _ s: Set<Int>) {

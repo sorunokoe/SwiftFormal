@@ -69,7 +69,7 @@ extension ComputedSummary {
         case .iterator(let operation):
             return try operation.encode(call, in: c, module: module, fresh: fresh)
         case .float(let summary):
-            return try summary.encode(call, in: c)
+            return try summary.encode(call, in: c, fresh: fresh)
         case .wideConversion(let conversion):
             return try conversion.encode(call, in: c, module: module)
         case .unicodeScalar(let operation):

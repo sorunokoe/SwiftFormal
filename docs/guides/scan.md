@@ -215,7 +215,10 @@ subnormals, signed zero, overflow to infinity (`x / 0` is an infinity, not a tra
 
 - Open on purpose: sign and payload of a NaN result (hardware and constant folder disagree). A trap that depends on them
   is `undecided`, never `may trap`.
-- Not read yet (unknown result): `squareRoot()`, `truncatingRemainder(dividingBy:)`, `addingProduct`.
+- Not read yet (unknown result): `truncatingRemainder(dividingBy:)`, `addingProduct`.
+- C math functions (`sqrt`, `squareRoot()`, `pow`, `exp`, `log`, `sin`, `atan2`, `hypot`, `fmod`, ...) never trap.
+  `floor`, `ceil`, `trunc`, `round`, `rint` and `fabs` are exact. Every other value is unknown, so a trap that depends on
+  it (`guard x.squareRoot() >= 0 else { fatalError() }`) is `undecided`.
 - A NaN input other than `Double.nan` is replayed with its bits (`Double(bitPattern: 0x...)`).
 - **`CGFloat`** is the `Double` it wraps on 64-bit Apple platforms (shown as `CGFloat(1.5)`). It is used only after a
   compile probe confirms that `CGFloat` is CoreFoundation's and wraps a `Double`; on 32-bit targets (a `Float`) it stays

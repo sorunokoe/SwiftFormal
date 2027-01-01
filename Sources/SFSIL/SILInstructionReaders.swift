@@ -247,6 +247,7 @@ private func readApply(_ t: InstructionText) throws(SILError) -> Instruction {
     guard let close = rest.range(of: ") : $"),
         let signature = FunctionSignature(String(rest[close.upperBound...]))
             ?? thickSignature(String(rest[close.upperBound...])).flatMap(FunctionSignature.init)
+            ?? mathSignature(String(rest[close.upperBound...])).flatMap(FunctionSignature.init)
     else {
         // A callee without `@convention(...)` that `thickSignature` cannot read: a generic or `@substituted` closure.
         let thick = rest.range(of: ") : $").map { !rest[$0.upperBound...].hasPrefix("@convention(") } ?? false
@@ -262,6 +263,14 @@ private func readApply(_ t: InstructionText) throws(SILError) -> Instruction {
     let type = try types.resolveObjectOrValue(signature.result)
     return .apply(
         result: result, callee: callee, arguments: arguments, type: type, substitutions: substitutions, conventions: conventions)
+}
+
+/// `@convention(c) (Double, Double) -> Double`, the type of a C math function (`FloatSummary`), read as `thin` for an
+/// `apply`. The encoder takes only symbols it has a summary for; any other `@convention(c)` type stays unread.
+private func mathSignature(_ type: String) -> String? {
+    let math = /@convention\(c\) (\((?:Double|Float)(?:, (?:Double|Float))*\) -> (?:Double|Float))/
+    guard let match = type.trimmingCharacters(in: .whitespaces).wholeMatch(of: math) else { return nil }
+    return "@convention(thin) " + match.1
 }
 
 /// `end_apply`, `abort_apply`.
