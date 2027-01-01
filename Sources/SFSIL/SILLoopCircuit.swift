@@ -79,6 +79,12 @@ struct LoopCircuit {
         return try state(a.target, values, entry: entry)
     }
 
+    /// The claim of an arrival: when it is taken, the state it brings satisfies its loop's invariant.
+    func establishes(_ a: Arrival, invariants: [Int: (CNFBuilder, LoopState) -> Int32]) throws -> Int32 {
+        guard let invariant = invariants[a.target] else { throw SILError.invalid("no invariant for \(plan.name(a.target))") }
+        return c.or(-a.condition, invariant(c, try state(arriving: a)))
+    }
+
     /// What every real visit of the assumed headers satisfies: `requires`, each header's invariant, and that a forward
     /// edge (whose condition does not depend on the header's own state) entered it.
     func assumption(

@@ -20,8 +20,8 @@ extension SILText {
         let resultType: String
         /// True when the symbol starts with `$s<length><module>`, so no demangling is needed.
         let byPrefix: Bool
-        /// `FunctionInfo.contractOwner`.
-        let contractOwner: String?
+        /// The `sil` line up to its symbol: linkage and attributes.
+        let attributes: Substring
     }
 
     static func info(_ open: OpenFunction, _ collected: Collected) -> FunctionInfo {
@@ -30,8 +30,16 @@ extension SILText {
             parameterTypes: open.parameterTypes, resultType: open.resultType,
             condFails: collected.condFails, calls: collected.calls, failureBlocks: collected.failureBlocks,
             parameterNames: collected.parameterNames, argumentPlaces: collected.argumentPlaces, valueLocations: collected.values,
-            contractOwner: open.contractOwner
+            contractOwner: contractOwner(open.attributes)
         )
+    }
+
+    /// The tag `@Verify` puts on a peer, from the attributes of its `sil` line: `[_semantics "swiftformal.contract:…"]`.
+    private static func contractOwner(_ attributes: Substring) -> String? {
+        let tag = "[_semantics \"swiftformal.contract:"
+        guard let open = String(attributes).byteRange(of: tag) else { return nil }
+        let rest = String(attributes)[open.upperBound...]
+        return rest.range(of: "\"]").map { String(rest[..<$0.lowerBound]) }
     }
 
     /// The functions that belong to `module`: those found by prefix, and those whose demangled names say so.

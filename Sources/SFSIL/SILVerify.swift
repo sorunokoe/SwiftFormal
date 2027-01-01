@@ -551,7 +551,7 @@ extension SILVerifier {
                         claim = c.and(claim, -e.condition)
                     }
                     for a in out.arrivals where segment.contains(a.source) && key.matches(a) {
-                        claim = c.and(claim, c.or(-a.condition, invariants[a.target]!(c, try circuit.state(arriving: a))))
+                        claim = c.and(claim, try circuit.establishes(a, invariants: invariants))
                     }
                     if key.kind == (origin == nil ? .entry : .exit) {
                         for r in out.returns where segment.contains(r.block) {

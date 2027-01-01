@@ -23,78 +23,46 @@ package enum SFVerify {
         let toolchain = try ScanToolchain.select(swiftc: compile.compiler)
         var options = options
         options.proofCache = startProofCache(options.proofCache)
-        let configurations = compile.optimization == .none ? Self.configurations(options) : [.release]
-        var first = compile
-        first.configuration = configurations[0]
         return try withoutActuallyEscaping(dependency) { dependency in
             // Both configurations link the same imports: each is asked about once, one at a time (it may run
             // `swift build`, which writes one shared log).
-            let dependencies = Dependencies(dependency)
-            // The second configuration compiles on its own thread while the first compiles and is verified.
-            let compileSecond = { inBackground(compile, configuration: configurations[1], dependencies: dependencies) }
-            var other = configurations.count > 1 && (options.selector?.mayMatch(files: compile.files) ?? true) ? compileSecond() : nil
-            let compiled: CompiledModule
-            let selected: SelectedFunctions?
-            do {
-                compiled = try ModuleCompiler.compile(first, linking: dependencies.options)
-                selected = try options.selector.map {
-                    try SelectedFunctions($0, in: compiled, module: compile.moduleName, files: compile.files, options: options)
-                }
-            } catch {
-                _ = try? other?.value()
-                throw error
-            }
-            // `mayMatch` only starts the second build early: a function that is verified at all is verified in both.
-            if other == nil, configurations.count > 1, selected.map({ !$0.symbols.isEmpty }) ?? true { other = compileSecond() }
-            let started = Date()
-            var functions = Verifier.run(compiled, options: options, symbols: selected?.symbols)
-            var (compileSeconds, parseSeconds) = (compiled.compileSeconds, compiled.parseSeconds)
-            var unlinked = Set(compiled.unlinkedModules.keys)
-            var unknown = compiled.unknownConditions
-            var second: CompiledModule?
-            var releaseFailure: String?
-            if let other {
-                var configured = first
-                configured.configuration = configurations[1]
-                let differs = BuildConditions.arguments(configured) != BuildConditions.arguments(first)
-                do {
-                    second = try other.value()
-                } catch  where differs {
-                    // The debug flags without `DEBUG` may not be what the release build compiles: say so, not fail.
-                    releaseFailure = "\(error)"
-                }
-                if let second {
-                    unlinked.formUnion(second.unlinkedModules.keys)
-                    unknown.formUnion(second.unknownConditions)
-                    (compileSeconds, parseSeconds) = (compileSeconds + second.compileSeconds, parseSeconds + second.parseSeconds)
-                    functions = recheck(
-                        functions, first: compiled, second: second, configuration: configurations[1], options: options,
-                        differentConditions: differs, addingOnlyInSecond: selected == nil)
-                }
-            }
-            if let crossCheck = options.crossCheck {
-                var first = compile
-                first.configuration = configurations[0]
-                functions = crossChecked(functions, compiled: compiled, compile: first, crossCheck: crossCheck)
-            }
-            functions = UnlinkedModules.explained(functions, compiled: compiled)
-            if options.mutate { functions = ContractStrength.check(functions, compiled: compiled.reading(options)) }
-            // A claim about the debug build alone does not depend on the conditions of the release build.
-            if configurations == [.debug] { unknown = [] }
-            functions = BuildConditions.unproved(functions, unknown: unknown, failure: releaseFailure)
-            var report = Self.report(
-                functions, compile: compile, compiled: compiled, options: options,
-                timing: .init(
-                    compileSeconds: compileSeconds, parseSeconds: parseSeconds,
-                    verifySeconds: Date().timeIntervalSince(started), silBytes: compiled.silBytes))
-            report.relational = BuildConditions.unproved(
-                Verifier.proveRelational(options, first: compiled, second: second, compile: compile), unknown: unknown,
-                failure: releaseFailure)
-            report.configurations = (second == nil ? [configurations[0]] : configurations).map(\.rawValue)
-            report.describe(toolchain: toolchain, options: options, selected: selected)
-            (report.proofCache, report.unlinkedModules) = (options.proofCache?.use, unlinked.sorted())
+            let builds = try ScanBuilds(compile, options, dependencies: Dependencies(dependency))
+            var report = try verify(builds, compile: compile, options: options)
+            report.describe(toolchain: toolchain, options: options, selected: builds.selected)
             return report
         }
+    }
+
+    /// Verifies the compiled module in each configuration and reports what holds in all of them.
+    private static func verify(_ builds: ScanBuilds, compile: CompileOptions, options: VerifyOptions) throws -> ScanReport {
+        let compiled = builds.compiled
+        let started = Date()
+        var functions = Verifier.run(compiled, options: options, symbols: builds.selected?.symbols)
+        let (second, releaseFailure) = try builds.second()
+        if let second {
+            functions = recheck(
+                functions, first: compiled, second: second, options: options, addingOnlyInSecond: builds.selected == nil)
+        }
+        if let crossCheck = options.crossCheck {
+            functions = crossChecked(functions, compiled: compiled, compile: builds.first, crossCheck: crossCheck)
+        }
+        functions = UnlinkedModules.explained(functions, compiled: compiled)
+        if options.mutate { functions = ContractStrength.check(functions, compiled: compiled.reading(options)) }
+        // A claim about the debug build alone does not depend on the conditions of the release build.
+        let unknown =
+            builds.configurations == [.debug]
+            ? [] : compiled.unknownConditions.union(second?.module.unknownConditions ?? [])
+        functions = BuildConditions.unproved(functions, unknown: unknown, failure: releaseFailure)
+        var report = report(
+            functions, compile: compile, compiled: compiled, options: options,
+            timing: builds.timing(with: second, verifySeconds: Date().timeIntervalSince(started)))
+        report.relational = BuildConditions.unproved(
+            Verifier.proveRelational(options, first: compiled, second: second?.module, compile: compile), unknown: unknown,
+            failure: releaseFailure)
+        report.configurations = (second == nil ? [builds.configurations[0]] : builds.configurations).map(\.rawValue)
+        let unlinked = Set(compiled.unlinkedModules.keys).union(second.map { Array($0.module.unlinkedModules.keys) } ?? [])
+        (report.proofCache, report.unlinkedModules) = (options.proofCache?.use, unlinked.sorted())
+        return report
     }
 
     /// The report of one scan: the verdicts, the timing and the run's warnings.
@@ -118,28 +86,14 @@ package enum SFVerify {
         return cache?.forRun()
     }
 
-    private static func inBackground(
-        _ compile: CompileOptions, configuration: BuildConfiguration, dependencies: Dependencies
-    ) -> Background<CompiledModule> {
-        Background {
-            var options = compile
-            options.configuration = configuration
-            return try ModuleCompiler.compile(options, linking: dependencies.options)
-        }
-    }
-
-    private static func configurations(_ options: VerifyOptions) -> [BuildConfiguration] {
-        let wanted = BuildConfiguration.allCases.filter { options.configurations.contains($0) }
-        return wanted.isEmpty ? [.debug] : wanted
-    }
-
-    /// Verifies again, in `second`, every function that `first` did not refute or refuse and whose code differs there,
-    /// and keeps the worse verdict. With `differentConditions` (`#if` code may differ), a function only `first` has is
-    /// not part of that build, and `addingOnlyInSecond` verifies and reports the functions only `second` has.
-    static func recheck(
-        _ reports: [FunctionReport], first: CompiledModule, second: CompiledModule, configuration: BuildConfiguration,
-        options: VerifyOptions, differentConditions: Bool, addingOnlyInSecond: Bool
+    /// Verifies again, in `build`, every function that `first` did not refute or refuse and whose code differs there,
+    /// and keeps the worse verdict. With other conditions (`#if` code may differ), a function only `first` has is not
+    /// part of that build, and `addingOnlyInSecond` verifies and reports the functions only `build` has.
+    private static func recheck(
+        _ reports: [FunctionReport], first: CompiledModule, second build: SecondBuild, options: VerifyOptions,
+        addingOnlyInSecond: Bool
     ) -> [FunctionReport] {
+        let (second, configuration, differentConditions) = (build.module, build.configuration, build.differentConditions)
         func isOpen(_ status: ScanStatus) -> Bool { status.isProved || status == .undecided }
         var comparison = ClosureComparison(first: first.module, second: second.module)
         comparison.prepare(reports.filter { isOpen($0.status) }.map(\.symbol))

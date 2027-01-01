@@ -250,8 +250,7 @@ enum SILText {
                     let (params, result) = splitSignature(String(raw[colon.upperBound...].dropLast(2)))
                     current = OpenFunction(
                         symbol: symbol, name: named.name, location: named.location, generated: named.generated,
-                        parameterTypes: params, resultType: result, byPrefix: byPrefix,
-                        contractOwner: contractOwner(raw[..<symbolRange.lowerBound]))
+                        parameterTypes: params, resultType: result, byPrefix: byPrefix, attributes: raw[..<symbolRange.lowerBound])
                 }
                 pendingName = nil
                 cleanLines.append(raw)
@@ -266,14 +265,6 @@ enum SILText {
         let result = owned(
             functions, module: module, extensionContext: extensionContext, definitions: definitions, demangle: demangle)
         return Prepared(clean: cleanLines.joined(separator: "\n"), functions: result.functions, warnings: result.warnings)
-    }
-
-    /// The tag `@Verify` puts on a peer, from the attributes of its `sil` line: `[_semantics "swiftformal.contract:…"]`.
-    private static func contractOwner(_ attributes: Substring) -> String? {
-        let tag = "[_semantics \"swiftformal.contract:"
-        guard let open = String(attributes).byteRange(of: tag) else { return nil }
-        let rest = String(attributes)[open.upperBound...]
-        return rest.range(of: "\"]").map { String(rest[..<$0.lowerBound]) }
     }
 
     /// The lines of `text`, split by byte: Foundation's `components(separatedBy:)` compares characters and is slower.

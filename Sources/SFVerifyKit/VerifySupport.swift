@@ -145,19 +145,25 @@ struct SpecIndex {
         }
         self.table = table
         self.matched = matched
-        // A spec that pairs with no function is told to each function it is named after that lacks that half of a
-        // contract, so its verdict does not read as checked against a contract it never saw (round 6, L9). Only a peer
-        // `@Verify` wrote is a spec; a hand-written one is an ordinary function (`Contract.ignored`).
+        self.unpaired = Self.unpairedSpecs(functions, byBaseName: byBaseName, table: table, matched: matched)
+        self.unowned = unowned
+    }
+
+    /// A spec that pairs with no function is told to each function it is named after that lacks that half of a
+    /// contract, so its verdict does not read as checked against a contract it never saw (round 6, L9). Only a peer
+    /// `@Verify` wrote is a spec; a hand-written one is an ordinary function (`Contract.ignored`).
+    private static func unpairedSpecs(
+        _ functions: [FunctionInfo], byBaseName: [String: [FunctionInfo]], table: [String: Contract], matched: Set<String>
+    ) -> [String: [FunctionInfo]] {
         var unpaired: [String: [FunctionInfo]] = [:]
-        for f in functions where !Self.isSpecName(f) {
-            let base = Self.contractBase(f)
+        for f in functions where !isSpecName(f) {
+            let base = contractBase(f)
             let contract = table[f.symbol] ?? Contract()
             let halves = [(contract.requires, "_requires"), (contract.ensures, "_ensures")].filter { $0.0 == nil }
             let specs = halves.flatMap { byBaseName[base + $0.1] ?? [] }.filter { $0.isVerifyPeer && !matched.contains($0.symbol) }
             if !specs.isEmpty { unpaired[f.symbol] = specs }
         }
-        self.unpaired = unpaired
-        self.unowned = unowned
+        return unpaired
     }
 
     private static func isSpecName(_ f: FunctionInfo) -> Bool {

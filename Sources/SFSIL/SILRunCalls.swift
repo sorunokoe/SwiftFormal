@@ -27,16 +27,7 @@ extension FunctionRun {
         }
         // An Objective-C method or a String bridge: its result is a foreign result (`SILForeignCalls.swift`).
         if ForeignCall.answers(target) {
-            guard module.opaqueCalls != .none else {
-                throw SILError.unsupported(
-                    "Objective-C call \(ForeignCall.memberLabel(target)) on \(ForeignCall.owner(target)) \(OpaqueCallMode.strictNote)")
-            }
-            if let reason = RaisingCalls.refusal(objectiveC: target) { throw SILError.unsupported(reason) }
-            let operands = try names.map { (name: $0, type: valueType(try lookup($0)), leaves: try flat($0)) }
-            let result = try encoder.foreignCall(target, type, operands.map { ($0.name, $0.type) }, reached: live, in: function.symbol)
-            if result.approximate { out.approximations.insert(ForeignCall.approximation) }
-            env[id] = make(type, result.leaves)
-            Assumptions.note(ForeignCall.assumption(target, type))
+            try applyForeignCall(target, request)
             return
         }
         // A runtime hook for debuggers before a typed `throw`: no effect on the program (plan item L6).
@@ -68,6 +59,22 @@ extension FunctionRun {
         }
         try writeBack(result.writtenBack, names: names, conventions: conventions)
         env[id] = try callResult(callee, id, type, result, names)
+    }
+
+    /// Encodes a call of an Objective-C method or a String bridge, unless it is refused: strict mode reads no such
+    /// call, and one that may raise an exception is not a value.
+    private func applyForeignCall(_ target: String, _ request: SummarizedCall) throws {
+        let (id, names, type) = (request.id, request.names, request.type)
+        guard module.opaqueCalls != .none else {
+            throw SILError.unsupported(
+                "Objective-C call \(ForeignCall.memberLabel(target)) on \(ForeignCall.owner(target)) \(OpaqueCallMode.strictNote)")
+        }
+        if let reason = RaisingCalls.refusal(objectiveC: target) { throw SILError.unsupported(reason) }
+        let operands = try names.map { (name: $0, type: valueType(try lookup($0)), leaves: try flat($0)) }
+        let result = try encoder.foreignCall(target, type, operands.map { ($0.name, $0.type) }, reached: live, in: function.symbol)
+        if result.approximate { out.approximations.insert(ForeignCall.approximation) }
+        env[id] = make(type, result.leaves)
+        Assumptions.note(ForeignCall.assumption(target, type))
     }
 
     /// Inlines `target`, recording its traps and undefined behaviour at this point of the block.

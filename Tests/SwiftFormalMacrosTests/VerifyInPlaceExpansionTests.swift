@@ -27,41 +27,7 @@ private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro
                 }
             }
             """,
-            expandedSource: """
-                struct Rule {
-                    var title: String
-                    var body: String {
-                        #if DEBUG
-                        if !(!title.isEmpty) {
-                            SwiftFormal.Contract.requiresFailed("!title.isEmpty")
-                        }
-                        #endif
-                        let __sf_result: String = { () -> String in
-                            title + "."
-                        }()
-                        #if DEBUG
-                        if !(({ result in
-                                    result.hasPrefix(title)
-                                })(__sf_result)) {
-                            SwiftFormal.Contract.ensuresFailed("{ result in result.hasPrefix(title) }")
-                        }
-                        #endif
-                        return __sf_result
-                    }
-
-                    @_semantics("swiftformal.contract:4:22:test.swift")
-                    func body_requires() -> Bool {
-                        (!title.isEmpty)
-                    }
-
-                    @_semantics("swiftformal.contract:4:22:test.swift")
-                    func body_ensures(_ __sf_result: String) -> Bool {
-                        ({ result in
-                                result.hasPrefix(title)
-                            })(__sf_result)
-                    }
-                }
-                """,
+            expandedSource: getterExpanded,
             macroSpecs: macros
         )
     }
@@ -191,37 +157,7 @@ private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro
                 return visits == 0 ? "Hello" : "Welcome back"
             }
             """,
-            expandedSource: """
-                func greeting(for name: String?, visits: Int) -> String {
-                    #if DEBUG
-                    if !(visits >= 0) {
-                        SwiftFormal.Contract.requiresFailed("visits >= 0")
-                    }
-                    #endif
-                    let __sf_result: String = { () -> String in
-                        return visits == 0 ? "Hello" : "Welcome back"
-                    }()
-                    #if DEBUG
-                    if !(({ !$0.isEmpty
-                            })(__sf_result)) {
-                        SwiftFormal.Contract.ensuresFailed("{ !$0.isEmpty }")
-                    }
-                    #endif
-                    return __sf_result
-                }
-
-                @_semantics("swiftformal.contract:2:6:test.swift")
-                func greeting_requires(_ name: String?, _ visits: Int) -> Bool {
-                    (visits >= 0)
-                }
-
-                @_semantics("swiftformal.contract:2:6:test.swift")
-                func greeting_ensures(_ name: String?, _ visits: Int, _ __sf_result: String) -> Bool {
-                    ({
-                            !$0.isEmpty
-                        })(__sf_result)
-                }
-                """,
+            expandedSource: greetingExpanded,
             macroSpecs: macros
         )
     }
@@ -297,31 +233,7 @@ private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro
                 return true
             }
             """,
-            expandedSource: """
-                func bump(_ x: inout Int8, by step: Int8 = 1) -> Bool {
-                    #if DEBUG
-                    if !(step > 0) {
-                        SwiftFormal.Contract.requiresFailed("step > 0")
-                    }
-                    #endif
-                    let __sf_result: Bool = { () -> Bool in
-                        x &+= step
-                            return true
-                    }()
-                    #if DEBUG
-                    if !(({ $0
-                            })(__sf_result)) {
-                        SwiftFormal.Contract.ensuresFailed("{ $0 }")
-                    }
-                    #endif
-                    return __sf_result
-                }
-
-                @_semantics("swiftformal.contract:2:6:test.swift")
-                func bump_requires(_ x: inout Int8, _ step: Int8) -> Bool {
-                    (step > 0)
-                }
-                """,
+            expandedSource: bumpExpanded,
             diagnostics: [
                 DiagnosticSpec(
                     message:
@@ -345,48 +257,144 @@ private let macros: [String: MacroSpec] = ["Verify": MacroSpec(type: VerifyMacro
                 return a
             }
             """,
-            expandedSource: """
-                func score(_ a: Bool, b: Bool?, _ c: Int8, d: UInt8, club e: Club) -> Bool {
-                    let __sf_result: Bool = { () -> Bool in
-                        return a
-                    }()
-                    #if DEBUG
-                    if !(({ _ in
-                                true
-                            })(__sf_result)) {
-                        SwiftFormal.Contract.ensuresFailed("{ _ in true }")
-                    }
-                    #endif
-                    return __sf_result
-                }
-
-                func verify_score(budget: SwiftFormal.Budget = .default) -> SwiftFormal.Report {
-                    SwiftFormal._verifyContracts(
-                        "score",
-                        { (input: (Bool, Bool?, Int8, UInt8, Club)) -> Bool in
-                            let __sf_result: Bool = score(input.0, b: input.1, input.2, d: input.3, club: input.4)
-                            if !(({ _ in
-                                        true
-                                    })(__sf_result)) {
-                                SwiftFormal.Contract.ensuresFailed("{ _ in true }")
-                            }
-                            return __sf_result
-                        },
-                        over: SwiftFormal.Domain.product(SwiftFormal.Domain.ofParameterType((Bool).self), SwiftFormal.Domain.product(SwiftFormal.Domain.ofParameterType((Bool?).self), SwiftFormal.Domain.product(SwiftFormal.Domain.ofParameterType((Int8).self), SwiftFormal.Domain.product(SwiftFormal.Domain.ofParameterType((UInt8).self), SwiftFormal.Domain.ofParameterType((Club).self))))).map {
-                            ($0.0, $0.1.0, $0.1.1.0, $0.1.1.1.0, $0.1.1.1.1)
-                        },
-                        budget: budget
-                    )
-                }
-
-                @_semantics("swiftformal.contract:2:6:test.swift")
-                func score_ensures(_ a: Bool, _ b: Bool?, _ c: Int8, _ d: UInt8, _ e: Club, _ __sf_result: Bool) -> Bool {
-                    ({ _ in
-                            true
-                        })(__sf_result)
-                }
-                """,
+            expandedSource: scoreExpanded,
             macroSpecs: macros
         )
     }
 }
+
+private let getterExpanded = """
+    struct Rule {
+        var title: String
+        var body: String {
+            #if DEBUG
+            if !(!title.isEmpty) {
+                SwiftFormal.Contract.requiresFailed("!title.isEmpty")
+            }
+            #endif
+            let __sf_result: String = { () -> String in
+                title + "."
+            }()
+            #if DEBUG
+            if !(({ result in
+                        result.hasPrefix(title)
+                    })(__sf_result)) {
+                SwiftFormal.Contract.ensuresFailed("{ result in result.hasPrefix(title) }")
+            }
+            #endif
+            return __sf_result
+        }
+
+        @_semantics("swiftformal.contract:4:22:test.swift")
+        func body_requires() -> Bool {
+            (!title.isEmpty)
+        }
+
+        @_semantics("swiftformal.contract:4:22:test.swift")
+        func body_ensures(_ __sf_result: String) -> Bool {
+            ({ result in
+                    result.hasPrefix(title)
+                })(__sf_result)
+        }
+    }
+    """
+
+private let greetingExpanded = """
+    func greeting(for name: String?, visits: Int) -> String {
+        #if DEBUG
+        if !(visits >= 0) {
+            SwiftFormal.Contract.requiresFailed("visits >= 0")
+        }
+        #endif
+        let __sf_result: String = { () -> String in
+            return visits == 0 ? "Hello" : "Welcome back"
+        }()
+        #if DEBUG
+        if !(({ !$0.isEmpty
+                })(__sf_result)) {
+            SwiftFormal.Contract.ensuresFailed("{ !$0.isEmpty }")
+        }
+        #endif
+        return __sf_result
+    }
+
+    @_semantics("swiftformal.contract:2:6:test.swift")
+    func greeting_requires(_ name: String?, _ visits: Int) -> Bool {
+        (visits >= 0)
+    }
+
+    @_semantics("swiftformal.contract:2:6:test.swift")
+    func greeting_ensures(_ name: String?, _ visits: Int, _ __sf_result: String) -> Bool {
+        ({
+                !$0.isEmpty
+            })(__sf_result)
+    }
+    """
+
+private let bumpExpanded = """
+    func bump(_ x: inout Int8, by step: Int8 = 1) -> Bool {
+        #if DEBUG
+        if !(step > 0) {
+            SwiftFormal.Contract.requiresFailed("step > 0")
+        }
+        #endif
+        let __sf_result: Bool = { () -> Bool in
+            x &+= step
+                return true
+        }()
+        #if DEBUG
+        if !(({ $0
+                })(__sf_result)) {
+            SwiftFormal.Contract.ensuresFailed("{ $0 }")
+        }
+        #endif
+        return __sf_result
+    }
+
+    @_semantics("swiftformal.contract:2:6:test.swift")
+    func bump_requires(_ x: inout Int8, _ step: Int8) -> Bool {
+        (step > 0)
+    }
+    """
+
+private let scoreExpanded = """
+    func score(_ a: Bool, b: Bool?, _ c: Int8, d: UInt8, club e: Club) -> Bool {
+        let __sf_result: Bool = { () -> Bool in
+            return a
+        }()
+        #if DEBUG
+        if !(({ _ in
+                    true
+                })(__sf_result)) {
+            SwiftFormal.Contract.ensuresFailed("{ _ in true }")
+        }
+        #endif
+        return __sf_result
+    }
+
+    func verify_score(budget: SwiftFormal.Budget = .default) -> SwiftFormal.Report {
+        SwiftFormal._verifyContracts(
+            "score",
+            { (input: (Bool, Bool?, Int8, UInt8, Club)) -> Bool in
+                let __sf_result: Bool = score(input.0, b: input.1, input.2, d: input.3, club: input.4)
+                if !(({ _ in
+                            true
+                        })(__sf_result)) {
+                    SwiftFormal.Contract.ensuresFailed("{ _ in true }")
+                }
+                return __sf_result
+            },
+            over: SwiftFormal.Domain.product(SwiftFormal.Domain.ofParameterType((Bool).self), SwiftFormal.Domain.product(SwiftFormal.Domain.ofParameterType((Bool?).self), SwiftFormal.Domain.product(SwiftFormal.Domain.ofParameterType((Int8).self), SwiftFormal.Domain.product(SwiftFormal.Domain.ofParameterType((UInt8).self), SwiftFormal.Domain.ofParameterType((Club).self))))).map {
+                ($0.0, $0.1.0, $0.1.1.0, $0.1.1.1.0, $0.1.1.1.1)
+            },
+            budget: budget
+        )
+    }
+
+    @_semantics("swiftformal.contract:2:6:test.swift")
+    func score_ensures(_ a: Bool, _ b: Bool?, _ c: Int8, _ d: UInt8, _ e: Club, _ __sf_result: Bool) -> Bool {
+        ({ _ in
+                true
+            })(__sf_result)
+    }
+    """
