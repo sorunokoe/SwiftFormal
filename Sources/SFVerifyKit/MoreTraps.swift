@@ -29,12 +29,17 @@ extension Verifier {
     /// formula, replayed on constants by `explain` like the first counterexample. Nothing is proved here, so the
     /// trusted checker is not involved. Only for exact encodings (no summarized call): a counterexample that rests on an
     /// unknown summary result could otherwise be reported. At most `limit` extra sites; a budget-out stops the search.
-    static func moreTraps(first values: [UInt64], of refuted: RefutedFunction, budget: Int, limit: Int = 4) -> [ScanCounterexample] {
+    ///
+    /// With `listing`, summarized calls are searched too (a site is kept only when it fires on its input whatever they
+    /// return, as `firedSite` requires), and `complete` says that no other site can trap (one more solve past `limit`).
+    static func moreTraps(
+        first values: [UInt64], of refuted: RefutedFunction, budget: Int, limit: Int = 4, listing: Bool = false
+    ) -> (found: [ScanCounterexample], complete: Bool) {
         let (info, function, module) = (refuted.info, refuted.function, refuted.module)
-        guard let firstSite = refuted.firedSite(values, skipping: []) else { return [] }
+        guard let firstSite = refuted.firedSite(values, skipping: []) else { return ([], false) }
         var seen: Set<String> = [firstSite]
         var found: [ScanCounterexample] = []
-        while found.count < limit {
+        while found.count < limit || listing {
             var exact = true
             let outcome = try? proveReporting(inputWidths: function.parameterWidths, conflictBudget: budget) { c, inputs in
                 let f = try SILEncoder(module: module, builder: c).encode(symbol: info.symbol, arguments: inputs)
@@ -43,12 +48,14 @@ extension Verifier {
                 for site in f.trapSites where !seen.contains(site.kind.key) { fires = c.or(fires, site.condition) }
                 return c.or(-function.inputAssumption(c, inputs), -fires)
             }
-            guard exact, case .counterexample(let next)? = outcome?.verdict,
+            // Summarized results are any value, so a proof that no other site fires holds for what they really return.
+            if listing, outcome?.verdict == .proved { return (found, true) }
+            guard found.count < limit, exact || listing, case .counterexample(let next)? = outcome?.verdict,
                 let site = refuted.firedSite(next, skipping: seen)
             else { break }
             found.append(refuted.explain(next, skipping: seen, replaysMethods: false))
             seen.insert(site)
         }
-        return found
+        return (found, false)
     }
 }

@@ -192,12 +192,12 @@ swiftformal check --jobs
   stderr '--jobs needs a value' sha=1b3d72e59b21
 swiftformal check --gate --help
   exit 0
-  stdout 'swiftformal check --gate — the build-time check: prove every promise with logic, before the tests ru' sha=5a98d8fd5f81
+  stdout 'swiftformal check --gate — the build-time check: prove every promise with logic, before the tests ru' sha=1a9707338536
   stderr '' sha=e3b0c44298fc
 swiftformal check --gate --scan Examples/does-not-exist:X
   exit 2
   stdout '' sha=e3b0c44298fc
-  stderr '--scan does not apply with --gate (the gate proves @Verify promises and runs no walks)' sha=6e50f393c74e
+  stderr '--scan does not apply with --gate (the gate proves @Verify promises and runs no walks)' sha=5d99e7ab2816
 swiftformal check --gate --build-log build.log
   exit 2
   stdout '' sha=e3b0c44298fc
@@ -218,6 +218,22 @@ swiftformal check --gate --no-opaque-calls --package Examples/does-not-exist
   exit 2
   stdout '' sha=e3b0c44298fc
   stderr 'swiftformal: error: no Package.swift in <ROOT>/Examples/does-not-exist; pass --package <dir>, or --b' sha=025bfd42c26f
+SWIFT_EXEC=Scripts/fixtures/unpinned-swiftc swiftformal check --gate --package Examples/GatedPackage --target Kernels
+  exit 1
+  stdout "swiftformal: error: [SwiftFormal] the compiler 'Apple Swift version 0.0 (unpinned test compiler)' (<" sha=0ea685a46df1
+  stderr '' sha=e3b0c44298fc
+swiftformal check --gate --trap-baseline traps.json --package Examples/does-not-exist
+  exit 2
+  stdout '' sha=e3b0c44298fc
+  stderr '--trap-baseline and --update-trap-baseline need --no-new-traps' sha=3a049857d806
+swiftformal check --gate --workspace Examples/does-not-exist
+  exit 2
+  stdout '' sha=e3b0c44298fc
+  stderr 'swiftformal: error: no Package.swift under <ROOT>/Examples/does-not-exist' sha=24fe1a835026
+swiftformal check --gate --workspace Examples --target Kernels
+  exit 2
+  stdout '' sha=e3b0c44298fc
+  stderr '--workspace does not apply with --package, --target, --build-log or --trap-baseline' sha=aaa2ec20d166
 swiftformal check --format sarif --json --scan Examples/does-not-exist:X
   exit 2
   stdout '' sha=e3b0c44298fc
@@ -248,12 +264,12 @@ swiftformal gen
   stderr 'swiftformal gen was removed: walk a function in a test with `Prove(it: …, over: …) { … }` (SwiftForm' sha=0ba91d3d4ea4
 swiftformal doctor --help
   exit 0
-  stdout 'swiftformal doctor — check the setup, and say how to fix what is wrong.' sha=2aa70e977068
+  stdout 'swiftformal doctor — check the setup, and say how to fix what is wrong.' sha=5cf17fb60b3a
   stderr '' sha=e3b0c44298fc
 swiftformal doctor --bogus
   exit 2
   stdout '' sha=e3b0c44298fc
-  stderr 'unknown option --bogus' sha=81de651419c8
+  stderr 'unknown option --bogus' sha=86012b372ec7
 swiftformal doctor --package
   exit 2
   stdout '' sha=e3b0c44298fc

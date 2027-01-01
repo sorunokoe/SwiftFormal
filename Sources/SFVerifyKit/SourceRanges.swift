@@ -27,6 +27,12 @@ package struct SourceRanges {
         lineStarts = starts
     }
 
+    /// The text with comments and string literals blanked out; newlines are kept.
+    package var codeOnly: String {
+        let code = bytes.indices.map { isCode[$0] || bytes[$0] == UInt8(ascii: "\n") || bytes[$0] == UInt8(ascii: "\r") ? bytes[$0] : 32 }
+        return String(bytes: code, encoding: .utf8) ?? ""
+    }
+
     /// The first and last line of the function whose debug location is `line`:`column` (both 1-based).
     ///
     /// A function the compiler writes (a memberwise init, a class's `__allocating_init` or `deinit`, an inherited init)

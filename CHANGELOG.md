@@ -6,6 +6,13 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- `swiftformal doctor` names a Package.resolved that pins a swift-syntax version SwiftFormal cannot build with, and
+  targets that `import SwiftFormal` but get it only through another dependency.
+- `swiftformal check --gate --workspace <dir>` gates every SwiftPM package under a folder and sums up. Exit code 3
+  means no error, but a package could not be built or read ([gate](docs/guides/gate.md#several-packages---workspace)).
+- `swiftformal check --gate --no-new-traps` checks every function without a promise, too, and fails on a function
+  that may trap more than the committed baseline says. `--update-trap-baseline` writes the baseline,
+  `--trap-baseline <file>` names it ([gate](docs/guides/gate.md#no-new-traps---no-new-traps)).
 - Apple Swift 6.4.4 (Xcode 27.3) is a pinned compiler ([compilers](docs/guides/compilers.md)).
 - Law walks in `SwiftFormalTesting`: `Prove(laws: .hashable, .comparable, .codable, over: domain)` checks that a type
   keeps the laws of `Equatable` (`.equatable`, and `.equatable(notEqual: !=)` for a type's own `!=`), `Hashable`,
@@ -18,6 +25,9 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Fixed
 
+- `swiftformal check --gate` did not refuse an unpinned compiler, though [TRUST](docs/TRUST.md) said it fails closed:
+  it proved, stamped and replayed with any compiler. It now exits 1 with an error, before it builds or reads a stamp.
+  There is no override. It also reads the code with the compiler SwiftPM built it with.
 - `Date`'s `<=` and `>=` are read as the IEEE comparisons `Date` declares (SDK 27.3 back-deploys them). Through
   `T: Comparable`, a NaN date may now answer either way: the OS's own conformance says `true` before macOS 27.2.
 - A file or package that does not compile shows its errors. Many warnings could push the error past the part of the

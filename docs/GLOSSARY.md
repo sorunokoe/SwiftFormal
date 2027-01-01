@@ -35,6 +35,10 @@ Plain words, one sentence each. For the big picture, read [MENTAL-MODEL.md](MENT
 
 **gate**: `swiftformal check --gate`, the build step that makes the build fail unless every `@Verify` promise is proved.
 
+**workspace**: a folder whose SwiftPM packages `swiftformal check --gate --workspace <dir>` checks, one by one. Not an Xcode workspace (`.xcworkspace`).
+
+**trap baseline**: the committed file of `swiftformal check --gate --no-new-traps`: the functions without a promise that may trap, and in how many places. The gate fails on a new one.
+
 **independent checker**: separate code (`SFCheck`) that re-checks the solver's proof and shares no code with the solver.
 
 **known issue**: a failure a test expects and keeps on purpose (`knownIssue:`, `KnownFailure`, Swift Testing's `withKnownIssue`); the test passes while it fails and fails once it is fixed, and it is never a proof.

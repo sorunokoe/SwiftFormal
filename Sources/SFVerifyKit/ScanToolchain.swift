@@ -103,7 +103,23 @@ package struct ScanToolchain: Sendable, Equatable {
     /// Why a gate must not pass with this compiler, or nil when it is pinned.
     package func gateRefusal(_ pin: CompilerPin = .verified) -> String? {
         guard !isPinned(pin) else { return nil }
-        return "sfverify: error: [sfverify] the compiler '\(versionLine)' (\(swiftc)) is not one this sfverify was validated against "
+        return "sfverify: error: [sfverify] " + refusal(by: "sfverify", pin)
+    }
+
+    /// The error line of `swiftformal check --gate` when `swiftc` (nil: the located compiler) is not one the reader was
+    /// validated against, or cannot be run; nil when it is pinned. There is no override (K2).
+    package static func publicGateRefusal(swiftc: String?, pin: CompilerPin = .verified) -> String? {
+        let tag = "swiftformal: error: [SwiftFormal] "
+        do {
+            let toolchain = try resolve(swiftc: swiftc)
+            return toolchain.isPinned(pin) ? nil : tag + toolchain.refusal(by: "swiftformal", pin)
+        } catch {
+            return tag + "could not run the Swift compiler, so the gate fails closed: \(error)"
+        }
+    }
+
+    private func refusal(by tool: String, _ pin: CompilerPin) -> String {
+        "the compiler '\(versionLine)' (\(swiftc)) is not one this \(tool) was validated against "
             + "(\(pin.acceptedVersions.joined(separator: "; "))). The gate fails closed with an unpinned compiler: use a pinned "
             + "Xcode, or update the pin (docs/guides/pin-upgrade.md)."
     }
