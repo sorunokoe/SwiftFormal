@@ -388,7 +388,11 @@ Foundation values are read only in part: see [KNOWN-ISSUES](KNOWN-ISSUES.md) 6 t
   which LLVM may pass on), so a trap that depends on them is `undecided`. Square roots and other math functions,
   `truncatingRemainder`, fused multiply-add and IEEE `minimum`/`maximum` give unknown results.
 - **Configurations:** by default a verdict holds in debug and release: a failed `assert` is a trap, and so is a trap
-  that appears once release removes an `assert` and its condition's side effects. `-Ounchecked` is not covered.
+  that appears once release removes an `assert` and its condition's side effects, or compiles other `#if` branches. The
+  release build is the debug build's flags without `DEBUG`, with `-assert-config Release` and the manifest's defines for
+  each configuration; where that is not known, nothing is proved
+  ([Debug and release builds](guides/scan.md#debug-and-release-builds), also what is not modelled). Trusted: release
+  differs from debug in no other way. `-Ounchecked` is not covered.
 - **Fit:** bit, index and numeric kernels (about a quarter to a third of swift-collections' low-level targets), not
   app plumbing (0 to 2%).
 

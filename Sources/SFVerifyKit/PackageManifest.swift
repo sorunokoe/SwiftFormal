@@ -9,6 +9,39 @@ package struct PackageManifest: Decodable, Sendable {
         var sources: [String]?
         var exclude: [String]?
         var dependencies: [Dependency]?
+        var settings: [Setting]?
+    }
+
+    /// `{"tool": "swift", "kind": {"define": {"_0": "X"}}, "condition": {"config": "debug", "platformNames": []}}`.
+    struct Setting: Decodable, Sendable {
+        var tool: String
+        var condition: SettingCondition?
+        var kind: SettingKind
+    }
+
+    struct SettingCondition: Decodable, Sendable {
+        var config: String?
+        var platformNames: [String]?
+        var traits: [String]?
+    }
+
+    struct SettingKind: Decodable, Sendable {
+        var define: [String: String]?
+        var unsafeFlags: [String: [String]]?
+
+        /// The compilation conditions this setting defines.
+        var conditions: Set<String> {
+            var names = Set(define?.values.map(\.self) ?? [])
+            var flags = (unsafeFlags?.values.flatMap(\.self) ?? []).filter { $0 != "-Xfrontend" }[...]
+            while let flag = flags.popFirst() {
+                if flag == "-D", let name = flags.popFirst() {
+                    names.insert(name)
+                } else if flag.hasPrefix("-D") {
+                    names.insert(String(flag.dropFirst(2)))
+                }
+            }
+            return names
+        }
     }
 
     /// `{"byName": ["X", null]}`, `{"product": ["X", "Package", null, null]}`, `{"target": ["X", null]}`: the name of the

@@ -34,7 +34,9 @@ package enum ScanClaimVersion {
     /// 3: only the `_requires` / `_ensures` peers `@Verify` writes are a contract; a hand-written one is not read.
     /// 6: merge of 5 (mapper verification) and 3 (contracts only from `@Verify`): the merged claim is new.
     /// 7: a contract pairs only with the function `@Verify` is on, never with another one of its name.
-    package static let current = 7
+    /// 8: the release build compiles without `DEBUG` and with the manifest's release settings, functions only it has are
+    /// checked, and nothing is proved when a condition's value in the other build is unknown.
+    package static let current = 8
 }
 
 package enum ProofCacheError: Error, CustomStringConvertible {

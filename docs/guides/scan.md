@@ -269,9 +269,26 @@ Assumptions: [TRUST.md](../TRUST.md).
 
 ## Debug and release builds
 
-A release build removes `assert` and the side effects of its condition, so a function can be safe in one build and trap
-in the other. By default a `-Onone` scan also compiles with `-assert-config Release` and re-checks functions whose code
-differs: `safe` means safe in both, and a release-only trap says `in a release build (-assert-config Release): …`.
+A release build removes `assert` and the side effects of its condition, and it compiles other `#if` branches, so a
+function can be safe in one build and trap in the other. By default a `-Onone` scan also compiles a release build and
+re-checks functions whose code differs (all of them when a type or constant table differs): `safe` means safe in both,
+and a release-only trap says `in a release build (-assert-config Release): …`. Functions only the release build has are
+checked too.
+
+The release build is the debug build's flags with `-assert-config Release`, without `-D DEBUG`, and, for a package
+target, with the `swiftSettings` defines of its `Package.swift` for each configuration
+(`.define("X", .when(configuration: .release))`). Where a condition's value in the other build is not known, nothing is
+proved: every function that would be `safe` or `contractHolds` is `unsupported` (category `build configurations`). That
+is when the code tests a custom `#if` condition and
+
+- the flags come from a build but no package manifest holds the files (an Xcode project),
+- the manifest sets the condition for one configuration on some platforms or traits only,
+- or the debug flags do not define `DEBUG` though the code tests it.
+
+So is it when the release flags do not compile. Not modelled: release-only settings other than `define` (such as
+`unsafeFlags`), and declarations of other modules, which come from the debug build's `.swiftmodule` files (their
+function bodies are compiled like yours). Flags you pass yourself (`sfverify` on plain files) apply to both builds,
+except `DEBUG`.
 
 ## The proof cache
 

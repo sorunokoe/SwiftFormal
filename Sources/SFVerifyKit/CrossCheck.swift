@@ -84,7 +84,7 @@ extension ModuleCompiler {
         arguments = arguments.map { $0 == "-emit-sil" ? "-emit-ir" : $0 }
         let sdk = try sdkArguments(options.extraArguments)
         arguments += sdk.arguments + (try macroPluginArguments(sdk: sdk.path))
-        arguments += try withModuleCache(options.extraArguments) + options.files
+        arguments += try withModuleCache(BuildConditions.arguments(options)) + options.files
         return try output(of: arguments, dependencies: options.dependencies, kind: "LLVM IR")
     }
 }

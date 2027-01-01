@@ -125,6 +125,8 @@ extension Verifier {
         "concurrency": "move the arithmetic into a synchronous function and verify that",
         "unrecognised SIL": "the SIL reader does not know this instruction; please report it with the function",
         "spec shape": "the `f_requires` / `f_ensures` `@Verify` wrote do not fit `f`: please report it with the function",
+        BuildConditions.category:
+            "define the condition for every platform in Package.swift and scan that package, or keep the `#if` out of the module",
         budgetCategory:
             "raise --budget, narrow the types (Int8 or Int16 instead of Int), or add a `#requires` that bounds the inputs",
         unmodelledCategory:

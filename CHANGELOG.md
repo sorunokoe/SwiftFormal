@@ -55,6 +55,12 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   label or return type, or a `private` function of another file). `ratio(raw:)` read "contract holds" under
   `ratio(safe:)`'s `#requires`, though `ratio(raw: 0)` traps. A contract now attaches only to the declaration `@Verify`
   is on. Peers written by an older `@Verify` pair only when one function has that name. Cached proofs are not reused.
+- **False proof:** "safe in debug and release" checked the release build with the debug build's `-D` flags, so a trap in
+  an `#if DEBUG … #else` branch read "cannot trap" and the release binary trapped. The release build now compiles without
+  `DEBUG` and with the manifest's release defines, and functions only it has are checked. Where the release flags are not
+  known (a custom `#if` condition in an Xcode project, for example), the function is `unsupported`
+  (`build configurations`), not proved ([Scan guide](docs/guides/scan.md#debug-and-release-builds)). Cached proofs are
+  not reused.
 - `check`, the gate's `--no-new-traps` and the editor skipped, without a word, handwritten `init()`s of structs and enums,
   and functions whose names begin like compiler-written ones (`mainWidth`, `thunkSize`, `mergedCount`, `outlinedTotal`,
   `specializedSum`), since 0.1.0. A trap in one was never reported. They are checked now, so new traps may appear: fix
