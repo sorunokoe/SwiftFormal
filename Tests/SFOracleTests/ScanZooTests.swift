@@ -165,6 +165,11 @@ enum ScanZoo {
         public func uuidCopy(_ x: Int8) -> Int8 { let u = UUID(); let v = u; return u == v ? x &+ 1 : x + 1 }
         public func uuidText(_ x: Int8) -> Int8 { let u = UUID(); return u.uuidString == u.uuidString ? x &+ 1 : x + 1 }
         public func nanDate(_ t: Double, _ x: Int8) -> Int8 { let d = Date(timeIntervalSince1970: t); return d == d ? x &+ 1 : x + 1 }
+        public func appleSubstring(_ s: NSString) -> String { s.substring(from: 4) }
+        public func appleRemoveAt(_ a: NSMutableArray) { a.removeObject(at: 4) }
+        public func appleDivide(_ n: NSDecimalNumber) -> NSDecimalNumber { n.dividing(by: .zero) }
+        public func applePort(_ p: Int) -> URLComponents { var c = URLComponents(); c.port = p; return c }
+        public func appleDecimal(_ x: Double) -> Decimal { Decimal(x) }
         """
 
     static let baseEntries: [Entry] = [
@@ -242,6 +247,12 @@ enum ScanZoo {
         Entry(name: "uuidCopy", parameterTypes: ["Int8"], expectation: .safe),
         Entry(name: "uuidText", parameterTypes: ["Int8"], expectation: .safe),
         Entry(name: "nanDate", parameterTypes: ["Double", "Int8"], expectation: .traps),
+        // Apple APIs that raise or trap (`SILRaisingCalls.swift`) are refused, never assumed to return.
+        Entry(name: "appleSubstring", parameterTypes: ["NSString"], expectation: .unsupported),
+        Entry(name: "appleRemoveAt", parameterTypes: ["NSMutableArray"], expectation: .unsupported),
+        Entry(name: "appleDivide", parameterTypes: ["NSDecimalNumber"], expectation: .unsupported),
+        Entry(name: "applePort", parameterTypes: ["Int"], expectation: .unsupported),
+        Entry(name: "appleDecimal", parameterTypes: ["Double"], expectation: .unsupported),
     ]
 
     static let workDirectory = FileManager.default.currentDirectoryPath + "/.build/scan-zoo-\(UUID().uuidString)"

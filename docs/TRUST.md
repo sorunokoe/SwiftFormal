@@ -292,6 +292,9 @@ literal's handle is a hash of its bytes; a collision between two texts in one ru
   read module declares. Trusted for a foreign object:
   1. Each getter, setter or method returns normally. An Objective-C exception, a Kotlin exception (a Kotlin function
      without `@Throws` ends the process) or a crash in foreign code is not a Swift trap and not covered by `safe`.
+     Apple APIs known to raise or trap are the exception: Scan refuses them instead (`SILRaisingCalls.swift`), such as
+     `substring(from:)` of an `NSString`, `removeObject(at:)` of an `NSMutableArray` or `NSDecimalNumber` arithmetic.
+     The list holds the known ones; any other Apple method that raises is still assumed to return.
   2. It changes nothing Scan reads and calls back into no code of the read modules. Checked: no read class subclasses
      or conforms to the type, directly or through a foreign supertype (compiler probe, `ForeignTypeCheck`); no read
      module implements a same-named member for Objective-C, swaps methods (`method_exchangeImplementations`,
@@ -324,7 +327,8 @@ framework; `SILBinaryTypes.swift`, `SILOpaqueCalls.swift`, `BinaryTypeCheck`).
   `ordinal`, the bridging calls, `Double(truncating:)`, an Objective-C method, `==` through `isEqual:`, a Foundation
   call not listed above, a localization call) gives any value of its type, a fresh one each call, and is assumed to
   (1) return: not trap, throw or stop the process; (2) change nothing Scan reads and call no code of the read modules;
-  (3) return a valid value. Its arguments must hold no code of the read modules; a closure, an existential, a value of
+  (3) return a valid value. Apple calls known to raise or trap (`SILRaisingCalls.swift`) are refused, not assumed.
+  Its arguments must hold no code of the read modules; a closure, an existential, a value of
   a read package type or an `inout` is refused. Localization is assumed deterministic: the same key, table, bundle and
   locale give the same text during one call ([KNOWN-ISSUES](KNOWN-ISSUES.md) 21).
 - **Listed:** each call is in the function's `assumptions` (JSON), an `assumes:` line (text) or a `note:` (gate), also

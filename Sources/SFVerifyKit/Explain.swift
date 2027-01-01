@@ -99,6 +99,8 @@ extension Verifier {
         "ranges of non-integer bounds": "use a range of a standard integer type, or check the function with a walk (`Prove`)",
         "exclusivity":
             "a function that takes an object is proved only where the object is created: verify a function that makes it",
+        "Apple calls that may trap":
+            "the call raises or traps for some arguments or states, which Scan does not model: move it out of the function, or check the function with a walk (`Prove`)",
         "Objective-C objects":
             "Scan reads Objective-C and Kotlin objects as references whose getters return any value; move what the detail names out of the function, or check it with a walk",
         "macro-generated types": "nothing to change: code a macro wrote is not yours to prove; check its users with a walk if needed",

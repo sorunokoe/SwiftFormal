@@ -276,7 +276,8 @@ verdict. Numbers never change, so older references stay valid.
   enums from the compiler's case lists, and every call with no body (`onEnum(of:)`, `ordinal`, `name`, the
   Objective-C bridging calls, Objective-C methods, `==` through `isEqual:`) returns any value of its type, a fresh one
   each time, and is assumed not to trap. Each such call is listed in the function's `assumptions`
-  ([TRUST](TRUST.md#scan-swiftformal-check-and-the-build-gate---gate)).
+  ([TRUST](TRUST.md#scan-swiftformal-check-and-the-build-gate---gate)). Apple calls known to raise or trap are refused
+  instead ([Scan guide](guides/scan.md#objective-c-and-kotlin-objects)); the list is not every Apple API that can fail.
 - **So:** a SKIE enum that round-trips through Objective-C (`Surface(obj._bridgeToObjectiveC())`) is any case, not
   the same one; two calls of a Kotlin `val` may differ; `isEqual:` may give either answer even for the same object.
   Such code can be `contractFails` with a counterexample the real framework never produces: the counterexample names
@@ -367,7 +368,9 @@ verdict. Numbers never change, so older references stay valid.
   themselves, nothing more (`Image` and `Font` are refused, like `Color`, while some deinit of the read modules runs
   code). Any call on these types that is not read returns any value of its type, changes its `inout` arguments to any
   value and is assumed not to trap; each is listed in `assumptions` (issue 19), and a failure that needs a particular
-  result is `undecided`, not `contractFails`. With `--no-opaque-calls` they are `unsupported`.
+  result is `undecided`, not `contractFails`. With `--no-opaque-calls` they are `unsupported`. The `URLComponents`
+  setters `port`, `scheme`, `encodedHost` and `percentEncoded…` and `Decimal(_: Double)` can trap, so they are
+  `unsupported` in every mode.
 - **Not read:** `Decimal` arithmetic (`+`, `-`, `*`, `/`, `add(_:)`, `rounded`, …) is `unsupported` with "Decimal
   arithmetic": it is decimal floating point with its own rounding, and reading it as `Double` would prove what is false
   (`1 / 3 * 3` is 1 in `Double`). A call that takes a closure, an existential, a generic, an `async` or `throws`

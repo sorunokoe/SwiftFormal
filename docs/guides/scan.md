@@ -264,6 +264,17 @@ references: held, passed, stored, released, compared with `===`.
   SKIE enums of the framework ([below](#types-from-binary-frameworks)).
 - Refused: types your classes subclass or conform to, member names your modules implement for Objective-C, creating
   objects, casts (`as?`), blocks, and printing.
+- Refused too: Apple APIs known to raise or trap, instead of assumed to return (`Apple calls that may trap`):
+  - on `NSString`, `NSArray`, `NSData`, `NSAttributedString`, `NSOrderedSet`, `NSIndexSet` (and their mutable classes),
+    `NSPointerArray`, `NSDecimalNumber`, `FileHandle` and `Process`: setters and methods, except a few that cannot
+    fail (`hasPrefix`, `contains`, `isEqual`, …); getters are assumed, except `Process.terminationStatus` and
+    `terminationReason` and `FileHandle.availableData` and `offsetInFile`;
+  - key-value coding, `perform`, `copy` and `removeObserver` on `NSObject`, `NSException.raise`, `Thread.start`,
+    `NSLayoutConstraint.isActive =`, and a few UIKit, AppKit and AVFoundation calls such as `performSegue` and
+    `dequeueReusableCell`;
+  - the `URLComponents` setters `port`, `scheme`, `encodedHost` and `percentEncoded…`, and `Decimal(_: Double)`.
+
+  The list holds the known ones, not every Apple API that can fail.
 
 Assumptions: [TRUST.md](../TRUST.md).
 
@@ -407,7 +418,8 @@ bodies. Scan reads its types anyway:
   are opaque.
 - **Calls with no body** (getters and methods of the binary module, `onEnum(of:)`, SKIE's `name`/`ordinal`, bridging
   calls, `Double(truncating:)`, Objective-C methods, `==` through `isEqual:`) return any value of their type, a fresh
-  one at each call, and are assumed not to trap. Each is an **assumption**, listed per function and on every caller
+  one at each call, and are assumed not to trap (Apple calls known to raise or trap are
+  [refused](#objective-c-and-kotlin-objects) instead). Each is an **assumption**, listed per function and on every caller
   whose proof uses it (`assumptions` in the JSON, `assumes:` in text, a `note:` in `check --gate`). The summary counts
   proofs that assume (`Proved safe …: 12 (3 with assumptions)`).
 - **Where the call goes:** `no body: binary module M`; `no body: not scanned (module M)` for a module the build

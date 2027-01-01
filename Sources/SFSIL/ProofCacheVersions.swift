@@ -16,7 +16,8 @@ package enum SILFrontendVersion {
     /// 38: `#available` checks are read (either answer); `Date`'s `<=`/`>=` are IEEE, either answer through `Comparable`.
     /// 39: more is read: `Int128`/`UInt128`, `Unicode.Scalar`, CoreGraphics structs, C math, generic sugar, static lets,
     /// `reduce`/`forEach`, `random`, `min`/`max`/`sorted`, `reversed`, slices and `for-in` over sets, dictionaries and zip.
-    package static let semantics = 39
+    /// 40: Apple calls known to raise or trap are refused instead of assumed to return (`SILRaisingCalls.swift`).
+    package static let semantics = 40
 
     /// First lines of `swiftc --version` for compilers whose SIL text the parser was validated against
     /// (see the grammar fixture test). `CompilerPin.verified` accepts exactly these.

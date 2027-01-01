@@ -51,6 +51,11 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Fixed
 
+- **False proof:** Apple APIs that raise or trap were assumed to return, so Scan said "cannot trap" (and the gate
+  counted it) for `s.substring(from: 100)` on an `NSString`, `removeObject(at:)` on an `NSMutableArray`,
+  `NSDecimalNumber` divided by zero, `components.port = -1` or `Decimal(Double.infinity)`. Known raising calls are now
+  `unsupported` (`Apple calls that may trap`; [list](docs/guides/scan.md#objective-c-and-kotlin-objects)). Cached proofs
+  are not reused.
 - **False proof:** a `@Verify` contract could be borrowed by another function of the same name (an overload by argument
   label or return type, or a `private` function of another file). `ratio(raw:)` read "contract holds" under
   `ratio(safe:)`'s `#requires`, though `ratio(raw: 0)` traps. A contract now attaches only to the declaration `@Verify`
