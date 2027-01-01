@@ -88,18 +88,12 @@ extension Check {
     /// `path:`, or `Sources/<name>`). The manifests are read as text, not evaluated: a target declared in an unusual
     /// way is missed, which only makes the hint general. With `extensions`, files of those kinds are listed too.
     static func sourceTargets(under root: String, extensions: Set<String> = ["swift"]) -> [SourceTarget] {
-        let skipped: Set = [".build", ".git", ".swiftpm", "DerivedData", "node_modules", "Pods", "Carthage"]
-        guard let walker = FileManager.default.enumerator(atPath: root) else { return [] }
-        var manifests: [String] = FileManager.default.fileExists(atPath: root + "/Package.swift") ? [""] : []
+        let skipped: Set = ["DerivedData", "node_modules", "Pods", "Carthage"]
+        var manifests: [String] = []
         var swiftFiles: [String] = []
-        while let relative = walker.nextObject() as? String {
-            let last = (relative as NSString).lastPathComponent
-            if skipped.contains(last) || last.hasPrefix(".") {
-                walker.skipDescendants()
-                continue
-            }
-            if last == "Package.swift" {
-                manifests.append((relative as NSString).deletingLastPathComponent)
+        for relative in SourceTree.files(under: root, skippedFolders: skipped) {
+            if relative == "Package.swift" || relative.hasSuffix("/Package.swift") {
+                manifests.append(String(relative.dropLast("Package.swift".count).dropLast()))
             } else if extensions.contains((relative as NSString).pathExtension) {
                 swiftFiles.append(relative)
             }

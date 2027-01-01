@@ -114,10 +114,7 @@ struct GateRequest {
     /// The Swift files under the --tests folders; with --workspace, only those in this package's folder, so that a walk
     /// never counts for a function of another package.
     var testFiles: [String] {
-        let files = tests.flatMap { folder -> [String] in
-            let names = FileManager.default.enumerator(atPath: folder)?.compactMap { $0 as? String } ?? []
-            return names.filter { $0.hasSuffix(".swift") && !$0.contains(".build/") }.map { folder + "/" + $0 }
-        }.sorted()
+        let files = tests.flatMap { SourceTree.swiftFiles(under: $0) }.sorted()
         guard !workspacePackages.isEmpty else { return files }
         return files.filter { Workspace.owner(of: $0, among: workspacePackages) == package }
     }

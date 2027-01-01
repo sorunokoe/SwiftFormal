@@ -17,20 +17,14 @@ package enum Workspace {
     /// folders are not searched.
     package static func packages(under directory: String) -> [String] {
         let root = URL(fileURLWithPath: directory).standardizedFileURL.path
-        var found: [String] = []
-        if FileManager.default.fileExists(atPath: root + "/Package.swift") { found.append(root) }
-        let walker = FileManager.default.enumerator(atPath: root)
-        while let relative = walker?.nextObject() as? String {
-            let name = URL(fileURLWithPath: relative).lastPathComponent
-            if name.hasPrefix(".") || name == "checkouts" {
-                walker?.skipDescendants()
-                continue
-            }
-            if FileManager.default.fileExists(atPath: root + "/" + relative + "/Package.swift") {
-                found.append(root + "/" + relative)
-            }
+        let manifests = SourceTree.files(under: root, skippedFolders: ["checkouts"])
+            .filter { $0 == "Package.swift" || $0.hasSuffix("/Package.swift") }
+        let found = manifests.map { manifest in
+            let folder = manifest.dropLast("Package.swift".count).dropLast()
+            return folder.isEmpty ? root : root + "/" + folder
         }
-        return found.sorted()
+        // A package also reached through a link is checked once, at its own path.
+        return SourceTree.withoutLinkedCopies(found, under: root).sorted()
     }
 
     /// The one of `packages` that `file` is in: the deepest folder above it.

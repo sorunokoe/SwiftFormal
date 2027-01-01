@@ -22,9 +22,11 @@ import Testing
         let root = try Self.folder([
             "Package.swift": "", "B/Package.swift": "", "Packages/A/Package.swift": "", "B/Sources/B/B.swift": "",
             ".build/checkouts/X/Package.swift": "", "checkouts/Y/Package.swift": "", ".hidden/Z/Package.swift": "",
+            // A hidden file must not end the search of the folder it is in.
+            "Packages/.DS_Store": "", "Packages/.git": "", "Packages/C/Package.swift": "", "Packages/D/Package.swift": "",
         ])
         defer { try? FileManager.default.removeItem(atPath: root) }
-        #expect(Workspace.packages(under: root) == [root, root + "/B", root + "/Packages/A"])
+        #expect(Workspace.packages(under: root) == [root, root + "/B"] + ["A", "C", "D"].map { root + "/Packages/" + $0 })
         #expect(Workspace.name(of: root, in: root) == ".")
         #expect(Workspace.name(of: root + "/Packages/A", in: root) == "Packages/A")
     }
@@ -72,5 +74,24 @@ import Testing
         #expect(try manifest.gateTargets(root: root, everyTarget: true).map(\.name) == ["Core", "Plain"])
         let lost = try PackageManifest.decode(Data(#"{"targets": [{"name": "Gone", "type": "regular", "path": "Nowhere"}]}"#.utf8))
         #expect(throws: ScanUsageError.self) { try lost.gateTargets(root: root, everyTarget: false) }
+    }
+
+    @Test func sourcesAndExcludeAreReadHoweverTheyAreWritten() throws {
+        let root = try Self.folder([
+            "Sources/Dot/A.swift": "", "Sources/Sub/X/A.swift": "", "Sources/Sub/Y/B.swift": "",
+            "Sources/Out/Old/O.swift": "", "Sources/Out/K.swift": "",
+        ])
+        defer { try? FileManager.default.removeItem(atPath: root) }
+        let json = """
+            {"targets": [{"name": "Dot", "type": "regular", "sources": ["."]},
+              {"name": "Sub", "type": "regular", "sources": ["./X/"]},
+              {"name": "Out", "type": "regular", "exclude": ["./Old"]}]}
+            """
+        let targets = try PackageManifest.decode(Data(json.utf8)).sourceTargets(root: root)
+        #expect(targets.map(\.name) == ["Dot", "Out", "Sub"])
+        #expect(
+            targets.map { $0.files.map { $0.dropFirst(root.count + "/Sources/".count) } } == [
+                ["Dot/A.swift"], ["Out/K.swift"], ["Sub/X/A.swift"],
+            ])
     }
 }

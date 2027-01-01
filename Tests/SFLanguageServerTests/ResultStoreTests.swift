@@ -158,4 +158,23 @@ import Testing
         #expect(throws: (any Error).self) { try CheckResults.read(Data(json.utf8)) }
         #expect(throws: (any Error).self) { try CheckResults.read(Data(#"{"schemaVersion": 2, "entries": []}"#.utf8)) }
     }
+
+    /// SwiftPM builds through symlinks, so an edit behind one must be seen, or a proof would stay shown as current.
+    @Test func aChangeBehindASymlinkedFileOrFolderIsSeen() throws {
+        let manager = FileManager.default
+        let root = NSTemporaryDirectory() + "sflsp-link-\(UUID().uuidString)"
+        defer { try? manager.removeItem(atPath: root) }
+        let sources = root + "/P/Sources"
+        for folder in [sources, root + "/Common"] { try manager.createDirectory(atPath: folder, withIntermediateDirectories: true) }
+        let real = [root + "/Common/A.swift", root + "/B.swift"]
+        for file in real { try "let a = 1\n".write(toFile: file, atomically: true, encoding: .utf8) }
+        try manager.createSymbolicLink(atPath: sources + "/Common", withDestinationPath: root + "/Common")
+        try manager.createSymbolicLink(atPath: sources + "/B.swift", withDestinationPath: real[1])
+
+        let before = InputSnapshot.capture(roots: [root + "/P"], context: [:], hash: true)
+        let linked: Set = [sources + "/Common/A.swift", sources + "/B.swift"]
+        #expect(Set(before.hashes.keys) == linked)
+        for file in real { try "let a = 22\n".write(toFile: file, atomically: true, encoding: .utf8) }
+        #expect(before.changes(to: InputSnapshot.capture(roots: [root + "/P"], context: [:], hash: false)).paths == linked)
+    }
 }

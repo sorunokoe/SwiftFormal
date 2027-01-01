@@ -104,18 +104,10 @@ extension Doctor {
 
     /// Whether a Swift file of the package at `root` imports `module` (other packages and build folders not searched).
     private static func sourcesImport(_ module: String, under root: String) -> Bool {
-        let walker = FileManager.default.enumerator(atPath: root)
-        while let relative = walker?.nextObject() as? String {
-            let name = URL(fileURLWithPath: relative).lastPathComponent
-            if name.hasPrefix(".") || name == "checkouts"
-                || FileManager.default.fileExists(atPath: root + "/" + relative + "/Package.swift")
-            {
-                walker?.skipDescendants()
-                continue
-            }
-            if name.hasSuffix(".swift"), importedModules(root + "/" + relative).contains(module) { return true }
+        let files = SourceTree.swiftFiles(under: root, skippedFolders: ["checkouts"]) { folder in
+            FileManager.default.fileExists(atPath: root + "/" + folder + "/Package.swift")
         }
-        return false
+        return files.contains { importedModules($0).contains(module) }
     }
 
     /// `X` for each `import X` (also `import struct X.Y`, with or without an access level or attribute) at the start of a

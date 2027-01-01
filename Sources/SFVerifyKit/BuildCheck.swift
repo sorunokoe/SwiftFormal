@@ -313,14 +313,9 @@ extension BuildCheck {
     package static func targets(under root: String) -> [Target] {
         let root = URL(fileURLWithPath: root).standardizedFileURL.path
         var byDirectory: [String: Target] = [:]
-        let skipped: Set = [".build", ".git", ".swiftpm", "Tests", "DerivedData", "Pods", "Carthage", "node_modules"]
-        guard let walker = FileManager.default.enumerator(atPath: root) else { return [] }
-        while let relative = walker.nextObject() as? String {
+        let skipped: Set = ["Tests", "DerivedData", "Pods", "Carthage", "node_modules"]
+        for relative in SourceTree.files(under: root, skippedFolders: skipped) {
             let parts = relative.split(separator: "/").map(String.init)
-            if let last = parts.last, skipped.contains(last) || (last.hasPrefix(".") && !last.hasSuffix(".swift")) {
-                walker.skipDescendants()
-                continue
-            }
             guard relative.hasSuffix(".swift"), let sources = parts.lastIndex(of: "Sources"), sources + 2 < parts.count else {
                 continue
             }
@@ -328,30 +323,24 @@ extension BuildCheck {
             byDirectory[directory, default: Target(name: parts[sources + 1], directory: directory, files: [])]
                 .files.append(root + "/" + relative)
         }
-        return byDirectory.values.filter { hasPromise($0.files) }.map { target in
-            var sorted = target
-            sorted.files.sort()
-            return sorted
-        }.sorted { $0.name < $1.name }
+        let targets = SourceTree.withoutLinkedCopies(Array(byDirectory.keys), under: root).compactMap { byDirectory[$0] }
+        return targets.filter { hasPromise($0.files) }.sorted { ($0.name, $0.directory) < ($1.name, $1.directory) }
     }
 
     /// The `Sources/<name>` directory for `name` under `root`, for a target given by name.
     package static func target(named name: String, under root: String) -> Target? {
         let root = URL(fileURLWithPath: root).standardizedFileURL.path
         let direct = root + "/Sources/" + name
-        if let files = swiftFiles(in: direct) { return Target(name: name, directory: direct, files: files) }
-        guard let walker = FileManager.default.enumerator(atPath: root) else { return nil }
-        while let relative = walker.nextObject() as? String {
-            let last = (relative as NSString).lastPathComponent
-            if [".build", ".git", ".swiftpm", "DerivedData"].contains(last) {
-                walker.skipDescendants()
-                continue
-            }
-            if relative.hasSuffix("Sources/" + name), let files = swiftFiles(in: root + "/" + relative) {
-                return Target(name: name, directory: root + "/" + relative, files: files)
-            }
+        let files = SourceTree.swiftFiles(under: direct)
+        if !files.isEmpty { return Target(name: name, directory: direct, files: files) }
+        let nested = SourceTree.files(under: root, skippedFolders: ["DerivedData"])
+            .filter { $0.hasSuffix(".swift") }.map { "/" + $0 }
+        let marker = "/Sources/\(name)/"
+        guard let found = nested.lazy.compactMap({ file in file.range(of: marker).map { file[..<$0.upperBound] } }).first else {
+            return nil
         }
-        return nil
+        return Target(
+            name: name, directory: root + found.dropLast(), files: nested.filter { $0.hasPrefix(found) }.map { root + $0 })
     }
 
     static func hasPromise(_ files: [String]) -> Bool {
@@ -379,13 +368,5 @@ extension BuildCheck {
             mix("\(file)|\(size)|\(modified)\n")
         }
         return String(hash, radix: 16)
-    }
-
-    private static func swiftFiles(in directory: String) -> [String]? {
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: directory, isDirectory: &isDirectory), isDirectory.boolValue,
-            let walker = FileManager.default.enumerator(atPath: directory)
-        else { return nil }
-        return walker.compactMap { $0 as? String }.filter { $0.hasSuffix(".swift") }.map { directory + "/" + $0 }.sorted()
     }
 }

@@ -1,6 +1,7 @@
 import CryptoKit
 import Darwin
 package import Foundation
+import SFVerifyKit
 
 /// The inputs a check reads, captured before it starts and again after it ends. Equal snapshots mean no file changed
 /// while it ran, so its answers are about the files as they were at the start.
@@ -28,15 +29,9 @@ package struct InputSnapshot: Equatable, Sendable {
         snapshot.context = context
         let fm = FileManager.default
         for root in Set(roots) {
-            guard let walker = fm.enumerator(atPath: root) else { continue }
-            while let relative = walker.nextObject() as? String {
-                let name = (relative as NSString).lastPathComponent
-                let path = root + "/" + relative
-                if walker.fileAttributes?[.type] as? FileAttributeType == .typeDirectory {
-                    if name.hasPrefix(".") || Paths.isIgnored(path, roots: [root]) { walker.skipDescendants() }
-                    continue
-                }
-                guard !name.hasPrefix("."), let signature = signature(path) else { continue }
+            let files = SourceTree.files(under: root) { Paths.isIgnored(root + "/" + $0, roots: [root]) }
+            for path in files.map({ root + "/" + $0 }) {
+                guard let signature = signature(path) else { continue }
                 snapshot.files[path] = signature
                 if hash, path.hasSuffix(".swift"), let data = fm.contents(atPath: path) { snapshot.hashes[path] = digest(data) }
             }
@@ -53,9 +48,10 @@ package struct InputSnapshot: Equatable, Sendable {
         return (paths, context != later.context)
     }
 
+    /// The signature of the file at `path`, of what it links to when it is a link.
     package static func signature(_ path: String) -> Signature? {
         var info = stat()
-        guard lstat(path, &info) == 0 else { return nil }
+        guard stat(path, &info) == 0 else { return nil }
         let modified = Int64(info.st_mtimespec.tv_sec) * 1_000_000_000 + Int64(info.st_mtimespec.tv_nsec)
         return Signature(size: Int64(info.st_size), modified: modified, inode: UInt64(info.st_ino))
     }

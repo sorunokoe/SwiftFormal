@@ -55,6 +55,11 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   and functions whose names begin like compiler-written ones (`mainWidth`, `thunkSize`, `mergedCount`, `outlinedTotal`,
   `specializedSum`), since 0.1.0. A trap in one was never reported. They are checked now, so new traps may appear: fix
   them, or record them with `--update-trap-baseline`.
+- A hidden file such as `.DS_Store` could make the gate, `--workspace`, `swiftformal doctor` and `strings` skip the rest
+  of its folder, and symlinked files and folders were not read. Every source folder is now read the same way: links are
+  followed, hidden files and folders are not read. The editor could keep showing ✓ after a symlinked file changed.
+- A target's `sources` and `exclude` paths are read however they are written (`.`, `./Models/`). With `sources: ["."]`,
+  `--workspace` and `--no-new-traps` saw no files in the target.
 - `swiftformal check --gate` did not refuse an unpinned compiler, though [TRUST](docs/TRUST.md) said it fails closed:
   it proved, stamped and replayed with any compiler. It now exits 1 with an error, before it builds or reads a stamp.
   There is no override. It also reads the code with the compiler SwiftPM built it with.

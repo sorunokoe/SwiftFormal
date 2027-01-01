@@ -237,7 +237,7 @@ package enum Doctor {
         let names = Set(targets.map(\.name))
         let gated = targets.filter { $0.body.contains("SwiftFormalGate") }.map { target in
             let directory = root + "/" + (target.path ?? "Sources/\(target.name)")
-            let files = swiftFiles(in: directory)
+            let files = SourceTree.swiftFiles(under: directory)
             let imports = files.flatMap(importedModules).filter { names.contains($0) && $0 != target.name }
             return PackageFacts.GatedTarget(
                 name: target.name, verifyFunctions: BuildCheck.promises(in: files).promises.count,
@@ -312,11 +312,6 @@ package enum Doctor {
         return String(text[text.index(after: open)..<close])
     }
 
-    private static func swiftFiles(in directory: String) -> [String] {
-        let found = FileManager.default.enumerator(atPath: directory)?.compactMap { $0 as? String } ?? []
-        return found.filter { $0.hasSuffix(".swift") }.sorted().map { directory + "/" + $0 }
-    }
-
     /// `.sfgate` files inside `*.bundle` folders of a build folder, at most 6 levels down: `.build/<triple>/<config>/`
     /// (the native build system) and `.build/out/Products/<Config>/` (swiftbuild). Module and index caches are skipped.
     private static func stampsInBundles(_ build: String) -> [String] {
@@ -326,7 +321,8 @@ package enum Doctor {
                 at: URL(fileURLWithPath: build), includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsPackageDescendants])
         else { return [] }
         var found: [String] = []
-        for case let url as URL in walk {
+        // Folders only: `skipDescendants()` on a file (a `.swiftmodule` can be one) skips the rest of its folder.
+        for case let url as URL in walk where url.hasDirectoryPath {
             let name = url.lastPathComponent
             if walk.level > 6 || name.hasSuffix(".noindex") || name.hasSuffix(".swiftmodule") || name == "checkouts" {
                 walk.skipDescendants()

@@ -154,7 +154,8 @@ swiftformal: gate: --workspace: 2 packages: 1 with no errors, 0 failed, 1 not ch
 ```
 
 - Every folder with a `Package.swift` under `<dir>` is checked, `<dir>` too. `.build`, `checkouts` and hidden folders
-  are not searched. It is not an Xcode workspace (`.xcworkspace`).
+  are not searched. Symlinks are followed; a package also reached through a link is checked once. It is not an Xcode
+  workspace (`.xcworkspace`).
 - Each package is checked like `--package <dir>`, with its own `.build`, proof cache and
   [trap baseline](#no-new-traps---no-new-traps). Targets are read from its `Package.swift`, so a target with a custom
   `path:` is checked too.

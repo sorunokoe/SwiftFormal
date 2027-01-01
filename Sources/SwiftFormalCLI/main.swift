@@ -311,9 +311,7 @@ do {
     var known: Set<String> = []
     if walks, let tests {
         let sources = testSources ?? tests.package + "/Tests/" + tests.target
-        let files =
-            FileManager.default.enumerator(atPath: sources)?.compactMap { $0 as? String }
-            .filter { $0.hasSuffix(".swift") }.map { sources + "/" + $0 } ?? []
+        let files = SourceTree.swiftFiles(under: sources)
         // A walk over `X(…).execute()` whose `execute()` only returns `body` checks `X.body` (mapper plan T2).
         found = Check.resolvingForwarders(
             Check.findWalks(in: files), packages: [tests.package] + scans.map(\.package), scanned: scans.map(\.target), testFiles: files)

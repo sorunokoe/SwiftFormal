@@ -98,14 +98,16 @@ package struct PackageManifest: Decodable, Sendable {
     }
 
     private static func swiftFiles(of target: Target, in directory: String) -> [String] {
+        // `sources` and `exclude` are paths in the target's folder: `./A/` is `A`, and `.` is all of it.
         func inside(_ file: String, _ paths: [String]) -> Bool {
-            paths.contains { file == $0 || file.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") }
+            paths.contains { written in
+                let path = written.split(separator: "/").filter { $0 != "." }.joined(separator: "/")
+                return path.isEmpty || file == path || file.hasPrefix(path + "/")
+            }
         }
-        guard let walker = FileManager.default.enumerator(atPath: directory) else { return [] }
-        return walker.compactMap { $0 as? String }.filter { file in
-            file.hasSuffix(".swift") && !file.split(separator: "/").contains { $0.hasPrefix(".") }
-                && (target.sources.map { inside(file, $0) } ?? true) && !inside(file, target.exclude ?? [])
-        }.map { directory + "/" + $0 }.sorted()
+        return SourceTree.files(under: directory).filter { file in
+            file.hasSuffix(".swift") && (target.sources.map { inside(file, $0) } ?? true) && !inside(file, target.exclude ?? [])
+        }.map { directory + "/" + $0 }
     }
 }
 
