@@ -275,5 +275,11 @@ import Testing
         #expect(before != BuildCheck.fingerprint(of: [file], salt: "strict=true"))
         try write("func a() { _ = 1 }\n", to: file)
         #expect(before != BuildCheck.fingerprint(of: [file], salt: "strict=false"))
+
+        let link = dir + "/Link.swift"
+        try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: file)
+        let linked = BuildCheck.fingerprint(of: [link], salt: "")
+        try write("func a() {}\n", to: file)
+        #expect(linked != BuildCheck.fingerprint(of: [link], salt: ""), "the link's target changed, not the link")
     }
 }

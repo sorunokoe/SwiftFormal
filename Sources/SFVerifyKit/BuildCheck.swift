@@ -351,7 +351,8 @@ extension BuildCheck {
         }
     }
 
-    /// Changes when any source file of the target changes (path, size or modification time), or `salt` does.
+    /// Changes when any source file of the target changes (path, or what `stat` says of it, following links), or
+    /// `salt` does.
     package static func fingerprint(of files: [String], salt: String) -> String {
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325
         func mix(_ text: String) {
@@ -362,10 +363,9 @@ extension BuildCheck {
         }
         mix(salt)
         for file in files.sorted() {
-            let attributes = try? FileManager.default.attributesOfItem(atPath: file)
-            let modified = (attributes?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
-            let size = (attributes?[.size] as? NSNumber)?.intValue ?? -1
-            mix("\(file)|\(size)|\(modified)\n")
+            let status = FileStatus(file)
+            let seen = status.map { "\($0.inode)|\($0.size)|\($0.modified.nanoseconds)|\($0.changed.nanoseconds)" }
+            mix("\(file)|\(seen ?? "absent")\n")
         }
         return String(hash, radix: 16)
     }
