@@ -15,4 +15,11 @@ import Testing
                 of: .unsupported("array of any P: destroying its elements may run code of this module (classes, closures, existentials)"))
                 == "arrays")
     }
+
+    @Test func aSpanIsNotAClosure() {
+        let note = SILError.supportedTypesNote
+        #expect(Verifier.category(of: .unsupported("type @lifetime(borrow 0) @owned Span<τ_0_0>\(note)")) == "type Span<τ_0_0>")
+        #expect(Verifier.category(of: .unsupported("type @noescape @callee_guaranteed (Int) -> Int\(note)")) == "closures")
+        #expect(Verifier.category(of: .unsupported("type @callee_guaranteed () -> ()\(note)")) == "closures")
+    }
 }

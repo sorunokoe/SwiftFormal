@@ -72,6 +72,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   "Index out of range" trap (KNOWN-ISSUES 1). No package path produced one.
 - A throwing or `rethrows` call Scan does not read is named in the `unsupported` reason, not reported as "unreachable
   without a known failure call".
+- A `Span` (or another type with a lifetime attribute) was reported as a closure, with advice about closures. It is
+  now named by its type.
 - In a function with many blocks, a closure call's error path could be refused because another block's name starts with
   its name (`bb2`, `bb20`).
 

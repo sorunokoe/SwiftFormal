@@ -345,7 +345,7 @@ package enum Verifier {
         ({ $0 == "Double" || $0 == "Float" || $0 == "CGFloat" || $0.contains("Builtin.FPIEEE") }, "floating point"),
         ({ $0.hasPrefix("any ") || $0.hasPrefix("some ") }, "existentials / protocols"),
         ({ $0.contains("@_opaqueReturnTypeOf") }, "opaque result types (some …)"),
-        ({ $0.hasPrefix("@") || $0.contains("->") }, "closures"),
+        ({ $0.hasPrefix("@callee") || $0.hasPrefix("@noescape") || $0.contains("->") }, "closures"),
     ]
 
     /// A short, stable category for an unsupported construct, so the coverage table is readable.
@@ -353,7 +353,7 @@ package enum Verifier {
         let text = error.description
         if text.contains(SILError.ambiguousTypeKind) { return "ambiguous type names" }
         if let r = text.range(of: "type "), let end = text.range(of: SILError.supportedTypesNote) {
-            var type = String(text[r.upperBound..<end.lowerBound])
+            var type = String(text[r.upperBound..<end.lowerBound]).replacing(#/@lifetime\([^)]*\) /#, with: "")
             for prefix in ["@guaranteed ", "@owned ", "@in_guaranteed ", "@inout ", "@thick ", "@thin ", "@out "] {
                 type = type.replacingOccurrences(of: prefix, with: "")
             }
