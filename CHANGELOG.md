@@ -81,6 +81,9 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 - Scan: a counterexample for a tuple parameter read `x = -128, arg1 = -128`, with later names shifted, and its replay
   did not compile. It now reads `x = (-128, -128)` and the replay compiles. In a `-O` check, a function could also
   show the parameter names of a function inlined into it.
+- Scan: a function with a loop that also used something Scan does not read was reported as `verify with
+  SILVerifier.proveLoopFunction and loop invariants`, an internal name. It now names what Scan could not read, with its
+  line.
 
 ## [0.2.0] - 2026-12-17
 

@@ -200,8 +200,7 @@ package enum Verifier {
         do {
             let function = try module.function(info.symbol)
             try checkSpecShapes(info, function, specs, module: module)
-            // A function the loop planner cannot read goes on below, where the refusal gets its location.
-            if let loops = try? SILVerifier.loops(of: info.symbol, in: module), !loops.isEmpty {
+            if try !loopsLocated(of: info.symbol, in: module).isEmpty {
                 let subject = RefutedFunction(info: info, function: function, module: module, specs: specs, functions: [:])
                 try verifyLoops(&report, subject, options: options)
                 return report

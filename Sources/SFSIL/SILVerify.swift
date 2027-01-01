@@ -306,15 +306,15 @@ struct LoopPlan {
     let shapes: [Int: LoopShape]
     let enclosing: [Int: [Int]]
 
-    init(symbol: String, module: SILModule) throws {
+    init(symbol: String, module: SILModule, encoder: SILEncoder? = nil) throws {
         let function = try module.function(symbol)
         let cfg = try CFG(function)
         self.function = function
         self.cfg = cfg
         var found: [Int: LoopShape] = [:]
-        let scratch = CNFBuilder()
+        let scratch = encoder?.c ?? CNFBuilder()
         let arguments = function.parameterWidths.map { scratch.input(width: $0) }
-        let out = try SILEncoder(module: module, builder: scratch).run(
+        let out = try (encoder ?? SILEncoder(module: module, builder: scratch)).run(
             function, cfg: cfg, arguments: arguments, assumed: Set(cfg.headers),
             makeState: { header, common in
                 let params = function.blocks[header].parameters.map { $0.type.leafWidths.map { scratch.input(width: $0) } }
@@ -449,10 +449,10 @@ struct LoopPlan {
 }
 
 extension SILVerifier {
-    /// Lists the loops of a function with the state each header carries, so that invariants can be written.
-    /// Throws `SILError.unsupported` for irreducible control flow or (with loops) constructs the encoder does not model.
-    package static func loops(of symbol: String, in module: SILModule) throws -> [LoopInfo] {
-        try CFG(module.function(symbol)).headers.isEmpty ? [] : LoopPlan(symbol: symbol, module: module).info()
+    /// Lists the loops of a function with the state each header carries, so that invariants can be written. An `encoder`
+    /// passed in keeps the trail of a refusal: irreducible control flow, or (with loops) what the encoder does not model.
+    package static func loops(of symbol: String, in module: SILModule, encoder: SILEncoder? = nil) throws -> [LoopInfo] {
+        try CFG(module.function(symbol)).headers.isEmpty ? [] : LoopPlan(symbol: symbol, module: module, encoder: encoder).info()
     }
 
     /// Verifies a function with reducible loops by cutting every loop at its header and checking, for each loop,

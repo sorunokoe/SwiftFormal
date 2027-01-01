@@ -334,7 +334,7 @@ private func failed(_ r: LoopProofResult) -> [String] { r.failures.map(\.name) }
         let slow = LoopFixture.onone
         let slowSymbol = try LoopFixture.symbol("fixedSum", .none)
         let error = #expect(throws: SILError.self) { try SILVerifier.prove(slowSymbol, in: slow) }
-        #expect(error.map { "\($0)".contains("proveLoopFunction") } == true)
+        #expect(error.map { "\($0)".contains("loops in") } == true)
         let info = try SILVerifier.loops(of: slowSymbol, in: slow)
         #expect(info.count == 1)
         // s == sum of squares below i, as a table over the five possible values of i.

@@ -37,6 +37,16 @@ extension Verifier {
         }
     }
 
+    /// `SILVerifier.loops`, with a refusal carrying the trail of the encoder that planned the loops.
+    static func loopsLocated(of symbol: String, in module: SILModule) throws -> [LoopInfo] {
+        let encoder = SILEncoder(module: module, builder: CNFBuilder())
+        do {
+            return try SILVerifier.loops(of: symbol, in: module, encoder: encoder)
+        } catch let error as SILError {
+            throw LocatedSILError(refused: error, trail: encoder.trail)
+        }
+    }
+
     /// The source position of the refused construct (the innermost frame the debug info places), and the calls that
     /// lead to it from the scanned function, innermost first ("called from here", as the compiler's
     /// `PerformanceDiagnostics` does for `@_noLocks`).
