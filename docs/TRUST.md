@@ -368,15 +368,20 @@ Foundation values are read only in part: see [KNOWN-ISSUES](KNOWN-ISSUES.md) 6 t
   classes, and types your classes subclass or conform to stay `unsupported`.
 - **Classes:** `begin_access [dynamic]` is read only where it cannot fail inside the function. A function with a class
   parameter is never `safe` (its caller may hold an access).
-- **Loops** in the scanned function use the invariant `true` at each header. `safe` or `contractHolds` holds for runs
-  that end; termination is not proved. Loops in called functions are `unsupported`.
+- **Loops** in the scanned function: each pass is proved from any state at the loop header, using only `for-in`
+  iterator well-formedness (a checked invariant, above). `safe` or `contractHolds` holds for runs that end; termination
+  is not proved. Loops in called functions are `unsupported`.
   - `for-in` over a range, closed range, array, slice, set, dictionary, `zip`, `enumerated()`, `indices` or `Int`
-    stride uses the same proof. Elements are unknown, so safety that depends on them, or on the loop variable versus a count
-    (`for i in a.indices { a[i] }`), is `undecided`.
+    stride uses the same proof. Elements are unknown, so safety that depends on them is `undecided`.
+  - If that fails, it is proved again with relations to each loop's entry state (`SILLoopRelations.swift`): a value is
+    unchanged, only grows or shrinks, or follows an iterator. The entry state is computed from the code before the loop
+    (`SILLoopCircuit.swift`, trusted). The solver only picks the relations; each is checked on entry and on every pass,
+    like any invariant, by `SFCheck`.
   - If that fails, a function with one loop and no `ensures` is tried by 2-induction (`SILUnwind.swift`): two header
     visits unrolled without a trap, and a safe returning iteration implies a safe next one. Also partial correctness.
-  - Then loops are unrolled to find a trap (8 header visits). A trap found is a real run; none
-    found proves nothing and stays `undecided`.
+  - Then loops are unrolled to find a trap (8 header visits). A trap found is a real run: if it involves unknown values
+    (such as array elements), it is kept only if the inputs trap for every value of them. None found proves nothing and
+    stays `undecided`.
 - **Throwing** (`throw`, `try`, `try?`, `do`/`catch` between your functions) is read. A throw is not a trap; the error
   is held but not read; `_ensures` holds on normal returns. Destroying an `any Error` box must run no code of yours.
 - **Floating point:** a `Double`, `Float` or `Float16` is its IEEE 754 bit pattern. Exact: comparisons, classifications

@@ -8,6 +8,20 @@ extension SILVerifier {
     /// one pass through the body keeps it), so a wrong one fails the proof and is never believed. It holds because only
     /// `makeIterator()` and `next()` touch an iterator's state.
     package static func iteratorInvariants(of symbol: String, in module: SILModule) throws -> [LoopInvariant] {
+        try iteratorSlots(of: symbol, in: module).map { info, checks in
+            LoopInvariant(header: info.header) { c, state in
+                checks.reduce(c.trueLit) { holds, check in
+                    c.and(holds, check.wellFormed.holds(c, check.leaves.map { state.variables[$0] }))
+                }
+            }
+        }
+    }
+
+    /// For each loop header, the `for-in` iterators whose state it carries, with the positions of their leaves in the
+    /// header state.
+    static func iteratorSlots(of symbol: String, in module: SILModule) throws
+        -> [(info: LoopInfo, slots: [(wellFormed: IteratorWellFormedness, leaves: [Int])])]
+    {
         let function = try module.function(symbol)
         var slots: [(id: String, wellFormed: IteratorWellFormedness)] = []
         for block in function.blocks {
@@ -18,13 +32,11 @@ extension SILVerifier {
         return try loops(of: symbol, in: module).map { info in
             var position: [String: Int] = [:]
             for (index, variable) in info.variables.enumerated() where variable.isStackCell { position[variable.name] = index }
-            let checks = slots.compactMap { slot -> (IteratorWellFormedness, [Int])? in
+            let carried = slots.compactMap { slot -> (wellFormed: IteratorWellFormedness, leaves: [Int])? in
                 let indices = (0..<slot.wellFormed.leafCount).compactMap { position["\(slot.id)#\($0)"] }
                 return indices.count == slot.wellFormed.leafCount ? (slot.wellFormed, indices) : nil
             }
-            return LoopInvariant(header: info.header) { c, state in
-                checks.reduce(c.trueLit) { holds, check in c.and(holds, check.0.holds(c, check.1.map { state.variables[$0] })) }
-            }
+            return (info, carried)
         }
     }
 }
@@ -40,6 +52,8 @@ struct IteratorWellFormedness {
         case closedRange(signed: Bool)
         /// `IndexingIterator<Array<X>>`, leaves `[count, position]`: `count < 2^48` and `position <= count`.
         case array
+        /// `ReversedCollection<Array<X>>.Iterator`, leaves `[count, position]` as `array`; `position` counts down.
+        case reversedArray
         /// `EnumeratedSequence<Array<X>>.Iterator`, leaves `[count, position, offset]`: as `array`, and `offset == position`.
         case enumerated
         /// `IndexingIterator<ArraySlice<X>>`, leaves `[count, start, position]`: `count, start < 2^48` and `position` in
@@ -52,7 +66,7 @@ struct IteratorWellFormedness {
             switch self {
             case .range, .enumerated, .slice: 3
             case .closedRange: 4
-            case .array: 2
+            case .array, .reversedArray: 2
             case .zip(let first, let second): first.leafCount + second.leafCount + 1
             }
         }
@@ -75,7 +89,7 @@ struct IteratorWellFormedness {
         guard name.hasSuffix(">.Iterator") else { return nil }
         if name.hasPrefix("EnumeratedSequence<") { return .enumerated }
         // Leaves `[count, position]`, like an array's iterator: `position` goes from `count` down to 0.
-        if name.hasPrefix("ReversedCollection<") { return .array }
+        if name.hasPrefix("ReversedCollection<") { return .reversedArray }
         guard name.hasPrefix("Zip2Sequence<"), fields.count == 3, let first = Self(fields[0].type), let second = Self(fields[1].type)
         else { return nil }
         return .zip(first.kind, second.kind)
@@ -102,7 +116,7 @@ struct IteratorWellFormedness {
         case .closedRange(let signed):
             let inside = c.and(lessOrEqual(leaves[0], leaves[3], signed), lessOrEqual(leaves[3], leaves[1], signed))
             return c.and(lessOrEqual(leaves[0], leaves[1], signed), c.or(-leaves[2].bits[0], inside))
-        case .array, .enumerated:
+        case .array, .reversedArray, .enumerated:
             let (count, position) = (leaves[0], leaves[1])
             let valid = c.and(c.ult(count, c.constant(1 << 48, width: 64)), -c.ult(count, position))
             guard case .enumerated = kind else { return valid }

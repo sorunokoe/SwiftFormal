@@ -8,7 +8,7 @@ package enum UnwindResult: Equatable {
     case traps([UInt64])
     /// No trap within the bound. Not a proof: a longer run may still trap.
     case noneWithin
-    /// The solver gave up, or the trap rests on a summarized call whose result logic does not know.
+    /// The solver gave up, or the trap rests on a result of a summarized call that logic does not know.
     case unknown
 }
 
@@ -23,21 +23,30 @@ extension SILVerifier {
     /// follows the run to its next header visit, and a trap found in any step is a trap of that run. Its traps outside
     /// the loops are found again in every step, which changes nothing. A path that reaches a header both from the
     /// entry code and from a loop is followed from the entry only: unrolling may miss runs, never invent one.
+    ///
+    /// When the run uses summarized calls (such as an array element, unknown to logic), an input counts only if it
+    /// traps whatever those calls return: the same solver proves that for the input found.
     package static func unwind(
         _ symbol: String, in module: SILModule, times: Int, conflictBudget: Int = 1_000_000,
         requires: (CNFBuilder, [BV]) -> Int32 = { c, _ in c.trueLit }
     ) throws -> UnwindResult {
         let function = try module.function(symbol)
         var approximate = false
-        let verdict = try SFProve.prove(inputWidths: function.parameterWidths, conflictBudget: conflictBudget) { c, arguments in
+        func claim(_ c: CNFBuilder, _ arguments: [BV]) throws -> Int32 {
             let made = try unwindClaim(symbol, in: module, times: times, builder: c, arguments: arguments)
             approximate = approximate || made.approximate
             return c.or(-c.and(function.inputAssumption(c, arguments), requires(c, arguments)), made.noTrap)
         }
+        let verdict = try SFProve.prove(inputWidths: function.parameterWidths, conflictBudget: conflictBudget, claim: claim)
         switch verdict {
         case .proved: return .noneWithin
-        case .counterexample(let values): return approximate ? .unknown : .traps(values)
         case .unknown: return .unknown
+        case .counterexample(let values):
+            guard approximate else { return .traps(values) }
+            let forEveryResult = try SFProve.prove(inputWidths: [], conflictBudget: conflictBudget) { c, _ in
+                -(try claim(c, zip(function.parameterWidths, values).map { c.constant($1, width: $0) }))
+            }
+            return forEveryResult == .proved ? .traps(values) : .unknown
         }
     }
 }

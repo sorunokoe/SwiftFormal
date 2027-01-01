@@ -227,10 +227,20 @@ subnormals, signed zero, overflow to infinity (`x / 0` is an infinity, not a tra
 
 ### Loops
 
-1. Prove with nothing assumed at the loop header. `safe` then holds for every run that ends; termination is not proved.
-2. Else, for one loop and no `ensures`: 2-induction (proves `repeat … while` and `-O` loops).
-3. Else, unroll up to 8 header visits to find a trap: a trap found is real (`may trap`); none
+1. Prove each pass from any state at the loop header: `safe` then holds for every run that ends; termination is not
+   proved. Of a `for-in` iterator, only its well-formedness is used (a position between the bounds).
+2. Else, prove it again with what each loop keeps from its entry: range bounds, an array's count, a variable that only
+   grows or only shrinks, or a counter that moves with a `for-in` loop (`i += 1` beside `for x in a`). The solver picks
+   the relations, and the proof checks them like any invariant. So `for i in 0..<a.count { a[i] = 0 }` and a binary
+   search are `safe`.
+3. Else, for one loop and no `ensures`: 2-induction (proves `repeat … while` and `-O` loops).
+4. Else, unroll up to 8 header visits to find a trap: a trap found is real (`may trap`); none
    found is `undecided`.
+
+Still `undecided`: safety that depends on array elements (`a[a[i]]`) or on a sum the loop builds; a value that the
+relations above do not fix (`j == 2 * n` after `for _ in 0..<n { j += 2 }`); and a trap only after more than 8 passes.
+Still *unsupported*: reversed or sliced ranges (`(0..<n).reversed()`, `a.indices.dropFirst()`), `zip` with a range,
+loops in called functions, and a loop that runs on only some paths before another loop.
 
 ### Classes
 
