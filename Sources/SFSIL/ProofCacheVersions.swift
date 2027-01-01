@@ -14,7 +14,9 @@ package enum SILFrontendVersion {
     /// constant is the explicit, reviewable part. A stale cache after a bump is harmless, a stale hit is not.
     /// 37: merge of 36 (mapper verification) and 26 (one-way rework); the merged frontend is new.
     /// 38: `#available` checks are read (either answer); `Date`'s `<=`/`>=` are IEEE, either answer through `Comparable`.
-    package static let semantics = 38
+    /// 39: more is read: `Int128`/`UInt128`, `Unicode.Scalar`, CoreGraphics structs, C math, generic sugar, static lets,
+    /// `reduce`/`forEach`, `random`, `min`/`max`/`sorted`, `reversed`, slices and `for-in` over sets, dictionaries and zip.
+    package static let semantics = 39
 
     /// First lines of `swiftc --version` for compilers whose SIL text the parser was validated against
     /// (see the grammar fixture test). `CompilerPin.verified` accepts exactly these.
