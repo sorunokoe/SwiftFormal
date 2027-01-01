@@ -53,9 +53,16 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   unknown elements.
 - Scan reads `for-in` over a `Set`, a `Dictionary`, and `zip` of two arrays or slices: exact counts, unknown
   elements. Such loops were `unsupported` before.
+- Scan proves simple loops inside their bounds, such as `for i in 0..<10`, `for i in a.indices { a[i] = 0 }`, nested
+  range loops, and a counter that moves with `for x in a`. A loop proof may use what each loop keeps from its entry
+  (range bounds, an array's count, a counter's steps), checked on entry and on every pass like any invariant. They were
+  `undecided` before ([loops](docs/guides/scan.md#loops)).
 
 ### Fixed
 
+- Scan: a trap in a loop that did not depend on unknown values, such as `for i in 0...a.count { _ = a[i] }`, was
+  `undecided` because the array's elements are unknown. It is now `may trap`, with the input, when those inputs trap
+  whatever the unknown values are.
 - `check`, the gate's `--no-new-traps` and the editor skipped, without a word, handwritten `init()`s of structs and enums,
   and functions whose names begin like compiler-written ones (`mainWidth`, `thunkSize`, `mergedCount`, `outlinedTotal`,
   `specializedSum`), since 0.1.0. A trap in one was never reported. They are checked now, so new traps may appear: fix
