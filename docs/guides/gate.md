@@ -118,19 +118,21 @@ Shop.swift:12:46: error: [SwiftFormal] Shop.subscript.getter may trap, and the t
 swiftformal: gate: Shop: 9 functions without a promise may trap, 1 new, 0 fixed, 0 not checked
 ```
 
-- The baseline lists each module, each function that may trap, and in how many places. It has no line numbers, so
-  moving code changes nothing. Functions with the same name (two private helpers) are counted together.
-- **New:** a function that is not listed, or that may trap in more places than listed, is an error at its
-  `file:line:col`.
-- **Fixed:** fewer places than listed is a note. Run `--update-trap-baseline` again and commit the file.
+- The baseline lists each module, each function that may trap, and each place: why it traps, and the text of its
+  line. It has no line numbers, so moving code changes nothing. Functions with the same name (two private helpers) are
+  listed together.
+- **New:** a place that is not listed is an error at its `file:line:col`. Editing or renaming something on a
+  trapping line makes it a new place: run `--update-trap-baseline` again.
+- **Fixed:** a listed place that is not found any more is a note. Run `--update-trap-baseline` again and commit the
+  file.
 - **`--update-trap-baseline`** records what may trap now; new traps are then notes, not errors. Promises are still
   checked. It writes nothing when a target could not be checked.
 - **`--trap-baseline <file>`** names another file. It is read from the current folder. Without a file, every trap is
   new. A file that cannot be read is an error.
-- **A count, not a proof:** a function that loses one trap and gains another one passes. A function that logic cannot
-  read (`unsupported`, `undecided`) is counted as "not checked": a new trap in it is not seen, and its entry is kept.
-  The gate also says when it could not search a function for every place it may trap (loops, results that logic does
-  not model). Closures and local functions count for the function that calls them or under their own name.
+- **A list, not a proof:** a function that logic cannot read (`unsupported`, `undecided`) is counted as "not
+  checked": a new trap in it is not seen, and its entry is kept. For a function that logic could not search for every
+  place it may trap (loops, results that logic does not model), only the number of places is compared, and the gate
+  says so. Closures and local functions count for the function that calls them or under their own name.
 - A function with a promise is not in the baseline: the gate checks it itself.
 - Changing the baseline file checks the target again, even when nothing else changed.
 - It reads and searches every function, so it takes longer than the plain gate. The first run takes longest.

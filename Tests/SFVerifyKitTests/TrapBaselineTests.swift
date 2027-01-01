@@ -38,7 +38,7 @@ import Testing
 
     @Test func aFunctionThatGotAPromiseIsNotCalledFixed() throws {
         let (survey, _) = try Self.survey(Self.source, promisedLine: 7)  // `doubled`, which logic cannot read
-        let result = survey.compare(to: ["doubled<A>(_:)": 1, "gone()": 1], module: "App")
+        let result = survey.compare(to: ["doubled<A>(_:)": ["traps"], "gone()": ["traps"]], module: "App")
         #expect(result.fixed == 1)
         #expect(result.findings.contains { $0.text.contains("fixed: gone() is not there any more") })
         #expect(!result.findings.contains { $0.text.contains("fixed: doubled") })
@@ -52,11 +52,12 @@ import Testing
         let errors = fresh.findings.filter { $0.severity == .error }.map(\.text)
         #expect(errors.contains { $0.range(of: #"App\.swift:\d+:\d+: error: \[SwiftFormal\] mixed"#, options: .regularExpression) != nil })
         // Every site is listed, also behind a call logic only summarizes.
-        #expect(first.trapping["mixed(_:_:)"]?.count == 2)
+        #expect(first.trapping["mixed(_:_:)"]?.sites.count == 2)
 
         var baseline = TrapBaseline()
         baseline.record(first, module: "App")
-        #expect(baseline.modules["App"]?["mixed(_:_:)"] == 2)
+        #expect(baseline.modules["App"]?["mixed(_:_:)"]?.contains("traps: Index out of range | let head = a[0]") == true)
+        #expect(baseline.modules["App"]?["mixed(_:_:)"]?.count == 2)
         #expect(first.compare(to: baseline.modules["App"] ?? [:], module: "App").passed)
 
         let (fixed, _) = try Self.survey(Self.source.replacingOccurrences(of: "100 / x &+ head", with: "100 &+ x &+ head"))
@@ -71,27 +72,44 @@ import Testing
         #expect(failed.new == 1)
     }
 
+    @Test func aSwappedTrapFailsAndAMovedOneDoesNot() throws {
+        let (first, _) = try Self.survey(Self.source)
+        var baseline = TrapBaseline()
+        baseline.record(first, module: "App")
+
+        let (moved, _) = try Self.survey("// a new line above\n\n" + Self.source)
+        #expect(moved.compare(to: baseline.modules["App"] ?? [:], module: "App").passed)
+
+        // As many places as before, but one of them is another one.
+        let (swapped, _) = try Self.survey(Self.source.replacingOccurrences(of: "let head = a[0]", with: "let head = a.first!"))
+        let result = swapped.compare(to: baseline.modules["App"] ?? [:], module: "App")
+        #expect(!result.passed)
+        #expect(result.new == 1)
+        #expect(result.fixed == 1)
+        #expect(result.findings.contains { $0.severity == .error && $0.text.contains("nil") })
+    }
+
     @Test func aFunctionLogicCannotReadIsNeverCalledSafe() throws {
         let (survey, _) = try Self.survey(Self.source)
         let name = "doubled<A>(_:)"
         #expect(survey.unchecked[name] != nil)
-        let result = survey.compare(to: [name: 1], module: "App")
+        let result = survey.compare(to: [name: ["traps"]], module: "App")
         #expect(result.fixed == 0)
         #expect(result.notes.contains { $0.contains("not checked") && $0.contains("new trap") })
         #expect(!(result.notes + result.findings.map(\.text)).contains { $0.contains("safe") })
         // Writing the baseline keeps the entry of a function logic did not check.
-        var baseline = TrapBaseline(modules: ["App": [name: 1, "gone()": 1], "Other": ["f()": 1]])
+        var baseline = TrapBaseline(modules: ["App": [name: ["traps"], "gone()": ["traps"]], "Other": ["f()": ["traps"]]])
         baseline.record(survey, module: "App")
-        #expect(baseline.modules["App"]?[name] == 1)
+        #expect(baseline.modules["App"]?[name] == ["traps"])
         #expect(baseline.modules["App"]?["gone()"] == nil)
-        #expect(baseline.modules["Other"] == ["f()": 1])
+        #expect(baseline.modules["Other"] == ["f()": ["traps"]])
     }
 
     @Test func theFileKeysByNameNotByLineAndAWrongOneIsAnError() throws {
         let path = NSTemporaryDirectory() + "sfv-traps-\(UUID().uuidString).json"
         defer { try? FileManager.default.removeItem(atPath: path) }
         #expect(try TrapBaseline.read(path) == nil)
-        let baseline = TrapBaseline(modules: ["App": ["inner (_:) in outer(_:)": 1]])
+        let baseline = TrapBaseline(modules: ["App": ["inner (_:) in outer(_:)": ["traps"]]])
         try baseline.write(to: path)
         #expect(try TrapBaseline.read(path) == baseline)
         #expect(TrapSurvey.key("inner #2 (_:) in outer(_:)") == "inner (_:) in outer(_:)")

@@ -10,9 +10,9 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   targets that `import SwiftFormal` but get it only through another dependency.
 - `swiftformal check --gate --workspace <dir>` gates every SwiftPM package under a folder and sums up. Exit code 3
   means no error, but a package could not be built or read ([gate](docs/guides/gate.md#several-packages---workspace)).
-- `swiftformal check --gate --no-new-traps` checks every function without a promise, too, and fails on a function
-  that may trap more than the committed baseline says. `--update-trap-baseline` writes the baseline,
-  `--trap-baseline <file>` names it ([gate](docs/guides/gate.md#no-new-traps---no-new-traps)).
+- `swiftformal check --gate --no-new-traps` checks every function without a promise, too, and fails on a new trap:
+  the committed baseline lists each trap by its reason and its line of code. `--update-trap-baseline` writes the
+  baseline, `--trap-baseline <file>` names it ([gate](docs/guides/gate.md#no-new-traps---no-new-traps)).
 - Apple Swift 6.4.4 (Xcode 27.3) is a pinned compiler ([compilers](docs/guides/compilers.md)).
 - Law walks in `SwiftFormalTesting`: `Prove(laws: .hashable, .comparable, .codable, over: domain)` checks that a type
   keeps the laws of `Equatable` (`.equatable`, and `.equatable(notEqual: !=)` for a type's own `!=`), `Hashable`,

@@ -37,7 +37,7 @@ Plain words, one sentence each. For the big picture, read [MENTAL-MODEL.md](MENT
 
 **workspace**: a folder whose SwiftPM packages `swiftformal check --gate --workspace <dir>` checks, one by one. Not an Xcode workspace (`.xcworkspace`).
 
-**trap baseline**: the committed file of `swiftformal check --gate --no-new-traps`: the functions without a promise that may trap, and in how many places. The gate fails on a new one.
+**trap baseline**: the committed file of `swiftformal check --gate --no-new-traps`: the functions without a promise that may trap, and each place (why, and the text of its line). The gate fails on a new one.
 
 **independent checker**: separate code (`SFCheck`) that re-checks the solver's proof and shares no code with the solver.
 

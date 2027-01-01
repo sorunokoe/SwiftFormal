@@ -2,14 +2,15 @@ import Foundation
 import SFSIL
 
 /// The committed list of functions that may trap, for `swiftformal check --gate --no-new-traps`: module → function →
-/// how many places it may trap. Functions are keyed by name, never by line, so editing above one changes nothing.
+/// the places it may trap, each one a `TrapSurvey.Site.signature`. Neither has a line number, so editing above a
+/// function changes nothing.
 package struct TrapBaseline: Codable, Sendable, Equatable {
     static let format = 1
 
     private var format = Self.format
-    package var modules: [String: [String: Int]]
+    package var modules: [String: [String: [String]]]
 
-    package init(modules: [String: [String: Int]] = [:]) {
+    package init(modules: [String: [String: [String]]] = [:]) {
         self.modules = modules
     }
 
@@ -36,12 +37,12 @@ package struct TrapBaseline: Codable, Sendable, Equatable {
     }
 
     /// Replaces `module`'s entries with what `survey` found. A function logic did not check, or did not search for every
-    /// trap, keeps the larger count: it is not known to be fixed.
+    /// trap, keeps the longer list: it is not known to be fixed.
     package mutating func record(_ survey: TrapSurvey, module: String) {
         let old = modules[module] ?? [:]
-        var new = survey.trapping.mapValues(\.count)
-        for (name, count) in old where survey.unchecked[name] != nil || survey.trapping[name]?.notListed == true {
-            new[name] = max(count, new[name] ?? 0)
+        var new = survey.trapping.mapValues { $0.sites.map(\.signature).sorted() }
+        for (name, places) in old where survey.unchecked[name] != nil || survey.trapping[name]?.notListed == true {
+            if places.count > new[name]?.count ?? 0 { new[name] = places }
         }
         modules[module] = new.isEmpty ? nil : new
     }
@@ -70,12 +71,14 @@ package struct TrapSurvey: Sendable {
     package struct Site: Sendable {
         var location: SourceLocation?
         var text: String
+        /// What a baseline keeps of the place: why it traps and the text of its line. A new line above it changes
+        /// neither; editing the line itself makes it a new place.
+        var signature: String
     }
 
     package struct Function: Sendable {
-        package var count = 0
         var sites: [Site] = []
-        /// Some place it may trap may be missing from `sites`: `count` is then a lower bound.
+        /// Some place it may trap may be missing from `sites`: their number is then a lower bound.
         var notListed = false
     }
 
@@ -88,6 +91,21 @@ package struct TrapSurvey: Sendable {
     private var promised: Set<String> = []
 
     package init(report: ScanReport, promises: [Promise], search: TrapSiteSearch) {
+        var files: [String: [Substring]] = [:]
+        func site(_ location: SourceLocation?, _ failure: String, _ text: String) -> Site {
+            var line = ""
+            if let location {
+                let lines =
+                    files[location.file]
+                    ?? (try? String(contentsOfFile: location.file, encoding: .utf8))?  // miss: the failure alone is kept
+                    .split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) ?? []
+                files[location.file] = lines
+                if lines.indices.contains(location.line - 1) {
+                    line = lines[location.line - 1].split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                }
+            }
+            return Site(location: location, text: text, signature: line.isEmpty ? failure : "\(failure) | \(line)")
+        }
         for function in report.functions {
             let name = Self.key(function.name)
             seen.insert(name)
@@ -103,13 +121,12 @@ package struct TrapSurvey: Sendable {
             case .mayTrap, .contractFails:
                 let examples = [function.counterexample].compactMap(\.self) + (function.moreTraps ?? [])
                 var entry = trapping[name] ?? Function()
-                entry.count += max(1, examples.count)
                 entry.sites += examples.map { example in
-                    Site(
-                        location: BuildCheck.inSource(example.at) ?? function.location,
-                        text: "\(example.failure) when \(example.inputs.joined(separator: ", "))")
+                    site(
+                        BuildCheck.inSource(example.at) ?? function.location, example.failure,
+                        "\(example.failure) when \(example.inputs.joined(separator: ", "))")
                 }
-                if examples.isEmpty { entry.sites.append(Site(location: function.location, text: "traps")) }
+                if examples.isEmpty { entry.sites.append(site(function.location, "traps", "traps")) }
                 entry.notListed = entry.notListed || !search.isComplete(function.symbol)
                 trapping[name] = entry
             }
@@ -124,9 +141,9 @@ package struct TrapSurvey: Sendable {
         name.replacingOccurrences(of: #" #\d+"#, with: "", options: .regularExpression)
     }
 
-    /// Compares with `baseline` (the module's entries). A function that may trap in more places than it allows is an
+    /// Compares with `baseline` (the module's entries). A function that may trap in a place it does not list is an
     /// error; with `recording` (the baseline is being written) it is a note.
-    package func compare(to baseline: [String: Int], module: String, recording: Bool = false) -> TrapComparison {
+    package func compare(to baseline: [String: [String]], module: String, recording: Bool = false) -> TrapComparison {
         var result = TrapComparison()
         addNew(to: &result, baseline: baseline, recording: recording)
         addFixed(to: &result, baseline: baseline, module: module, recording: recording)
@@ -147,30 +164,36 @@ package struct TrapSurvey: Sendable {
         return result
     }
 
-    private func addNew(to result: inout TrapComparison, baseline: [String: Int], recording: Bool) {
+    private func addNew(to result: inout TrapComparison, baseline: [String: [String]], recording: Bool) {
         for (name, function) in trapping.sorted(by: { $0.key < $1.key }) {
-            let allowed = baseline[name] ?? 0
-            guard function.count > allowed else { continue }
+            let allowed = baseline[name] ?? []
+            var left = Self.multiset(allowed)
+            let unlisted = function.sites.filter { !Self.take($0.signature, from: &left) }
+            // Which places a partial search finds may differ from what the baseline lists: only their number tells.
+            guard function.notListed ? function.sites.count > allowed.count : !unlisted.isEmpty else { continue }
             result.new += 1
             let what =
-                allowed == 0
+                allowed.isEmpty
                 ? "\(name) may trap, and the trap baseline does not list it"
-                : "\(name) may trap in \(Self.places(function.count)), and the trap baseline allows \(allowed)"
-            let first = function.sites[0]
+                : "\(name) may trap in a place the trap baseline does not list"
+            let first = unlisted[0]
             result.add(first.location, recording ? .note : .error, "\(what): \(first.text)")
-            for site in function.sites.dropFirst() { result.add(site.location, .note, "\(name) also \(site.text)") }
+            for site in unlisted.dropFirst() { result.add(site.location, .note, "\(name) also \(site.text)") }
         }
     }
 
-    private func addFixed(to result: inout TrapComparison, baseline: [String: Int], module: String, recording: Bool) {
+    private func addFixed(to result: inout TrapComparison, baseline: [String: [String]], module: String, recording: Bool) {
         for (name, allowed) in baseline.sorted(by: { $0.key < $1.key }) {
-            let function = trapping[name]
-            let count = function?.count ?? 0
-            guard count < allowed else { continue }
-            if unchecked[name] != nil || function?.notListed == true {
-                result.notes.append(
-                    "gate: \(module): \(name): the trap baseline allows \(allowed), and logic could not check all of it; "
-                        + "the entry is kept")
+            let sites = trapping[name]?.sites ?? []
+            var found = Self.multiset(sites.map(\.signature))
+            let gone = allowed.filter { !Self.take($0, from: &found) }
+            guard !gone.isEmpty else { continue }
+            if unchecked[name] != nil || trapping[name]?.notListed == true {
+                if sites.count < allowed.count {
+                    result.notes.append(
+                        "gate: \(module): \(name): the trap baseline lists \(Self.places(allowed.count)), and logic could "
+                            + "not check all of it; the entry is kept")
+                }
                 continue
             }
             if promised.contains(name) {
@@ -183,12 +206,22 @@ package struct TrapSurvey: Sendable {
             let now =
                 !seen.contains(name)
                 ? "\(name) is not there any more"
-                : count == 0 ? "logic finds no trap in \(name) now" : "\(name) may trap in \(Self.places(count)) now"
+                : sites.isEmpty ? "logic finds no trap in \(name) now" : "\(name) no longer has: \(gone.joined(separator: "; "))"
             result.add(
-                function?.sites.first?.location, .note,
-                "fixed: \(now); the trap baseline allows \(allowed)"
-                    + (recording ? "" : "; lower it with --update-trap-baseline"))
+                sites.first?.location, .note,
+                "fixed: \(now)" + (recording ? "" : "; drop it from the baseline with --update-trap-baseline"))
         }
+    }
+
+    private static func multiset(_ signatures: [String]) -> [String: Int] {
+        signatures.reduce(into: [:]) { $0[$1, default: 0] += 1 }
+    }
+
+    /// Removes one `signature` from `left`; false when there is none.
+    private static func take(_ signature: String, from left: inout [String: Int]) -> Bool {
+        guard let count = left[signature], count > 0 else { return false }
+        left[signature] = count - 1
+        return true
     }
 }
 
