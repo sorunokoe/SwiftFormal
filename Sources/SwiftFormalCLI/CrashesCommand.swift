@@ -34,7 +34,8 @@
           --include-library-checks   Also list the standard library's checks of collections against themselves.
           -h, --help                 This text.
 
-        A baseline holds spots by file, function and reason, not by line. Record and check it with the same compiler.
+        A baseline holds spots by file, function and reason, not by line, and the images that could not be read; any
+        other image that cannot be read is an error. Record and check it with the same compiler.
 
         EXIT CODES  0 listed, or nothing new · 1 a spot the baseline does not have · 2 usage, build or read error
         """
@@ -138,12 +139,12 @@
 
     /// Reads the images the options name, building the package first when asked to.
     private func map(_ options: CrashesOptions, root: URL) throws -> CrashReport {
-        var skipped: [String] = []
+        var skipped: [UnreadImage] = []
         let images: [BinaryImage]
         if let package = options.package {
             guard FileManager.default.fileExists(atPath: package + "/Package.swift") else { fail("no Package.swift in \(package)") }
             note("building \(package) for release…")
-            images = try PackageImages(package: URL(fileURLWithPath: package)).build()
+            (images, skipped) = try PackageImages(package: URL(fileURLWithPath: package)).build()
         } else {
             let inputs = try BinaryInputs(
                 paths: options.paths.map { URL(fileURLWithPath: $0) }, debugSymbols: options.symbols.map { URL(fileURLWithPath: $0) })
@@ -171,6 +172,13 @@
                 "swiftformal crashes: the baseline was recorded with \(missing.joined(separator: ", ")), which was not read. "
                     + "Pass its dSYM, or record the baseline again if it is gone.")
         }
+        let unseen = recorded.newlyUnread(report.skipped)
+        guard unseen.isEmpty else {
+            fail(
+                "swiftformal crashes: not read, and not left out when the baseline was recorded: "
+                    + unseen.map { "\($0.name) (\($0.reason))" }.joined(separator: ", ")
+                    + ". Pass the dSYM, or record the baseline again to accept it.")
+        }
         let grown = recorded.compare(report.spots).grown
         report.newSpots = grown.flatMap(\.spots)
         return grown.reduce(0) { $0 + $1.added }
@@ -190,11 +198,11 @@
         case "json":
             return String(bytes: try encoded(report), encoding: .utf8) ?? ""
         case "xcode":
-            return CrashRendering.xcode(shown, sourceRoot: root, isError: isError)
+            return CrashRendering.xcode(shown, unread: report.skipped, sourceRoot: root, isError: isError)
         case "github":
             let here = CrashMap.canonical(current) + "/"
             let prefix = root + "/" == here ? "" : (root + "/").hasPrefix(here) ? String((root + "/").dropFirst(here.count)) : root + "/"
-            return CrashRendering.github(shown, prefix: prefix, isError: isError)
+            return CrashRendering.github(shown, unread: report.skipped, prefix: prefix, isError: isError)
         default:
             return CrashRendering.text(report, shown: shown, baseline: isError)
         }

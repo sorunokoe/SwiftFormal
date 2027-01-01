@@ -7,24 +7,35 @@ package struct BinaryInputs {
     /// The images with a debug file.
     package private(set) var images: [BinaryImage] = []
     /// The images left out, and why.
-    package private(set) var skipped: [String] = []
+    package private(set) var skipped: [UnreadImage] = []
 
     /// Finds the binaries of each path and pairs them with the dSYMs found next to them or given in `debugSymbols`.
     package init(paths: [URL], debugSymbols: [URL] = []) throws {
         for symbols in debugSymbols { try index(symbols, required: true) }
         var binaries: [URL] = []
         for path in paths { binaries += try find(path.standardizedFileURL) }
+        var seen: Set<String> = []
         var missing: [String] = []
         for binary in binaries {
-            let uuid = try MachOImage(contentsOf: binary).uuid
+            let uuid: String
+            do {
+                uuid = try MachOImage(data: Data(contentsOf: binary, options: .mappedIfSafe)).uuid
+            } catch let error as CrashMapError {
+                skipped.append(UnreadImage(name: binary.lastPathComponent, reason: error.description))
+                continue
+            }
+            // The same build copied to two places is read once.
+            if !uuid.isEmpty, !seen.insert(uuid).inserted { continue }
             if let debugFile = debugFiles[uuid] {
                 images.append(BinaryImage(binary: binary, debugFile: debugFile))
             } else {
                 missing.append(binary.lastPathComponent)
             }
         }
-        skipped = missing.map { "\($0): no dSYM with its UUID" }
+        let unreadable = skipped
+        skipped += missing.map { UnreadImage(name: $0, reason: "no dSYM with its UUID") }
         guard !images.isEmpty else {
+            guard !missing.isEmpty else { throw CrashMapError(unreadable.map { "\($0.name): \($0.reason)" }.joined(separator: "; ")) }
             throw CrashMapError(
                 "no debug information for \(missing.joined(separator: ", ")). Build the Release configuration, or set "
                     + "DEBUG_INFORMATION_FORMAT=dwarf-with-dsym, and pass the dSYM with --dsym if it is elsewhere.")
@@ -42,13 +53,13 @@ package struct BinaryInputs {
             for symbols in Self.contents(path.appendingPathComponent("dSYMs")) { try index(symbols) }
             let applications = Self.contents(path.appendingPathComponent("Products/Applications")).filter { $0.pathExtension == "app" }
             if applications.isEmpty { throw CrashMapError("\(path.lastPathComponent) holds no app") }
-            return applications.flatMap(Self.binaries)
+            return try applications.flatMap(Self.programs)
         case "app", "framework", "appex":
             // Xcode's products folder keeps each dSYM next to its product.
             for symbols in Self.contents(path.deletingLastPathComponent()) where symbols.pathExtension == "dSYM" {
                 try index(symbols)
             }
-            return Self.binaries(of: path)
+            return try Self.programs(in: path)
         default:
             if isFolder.boolValue {
                 throw CrashMapError(
@@ -59,30 +70,24 @@ package struct BinaryInputs {
         }
     }
 
-    /// The executable of a bundle and of the frameworks and extensions inside it.
-    private static func binaries(of bundle: URL) -> [URL] {
-        let name = bundle.deletingPathExtension().lastPathComponent
-        // A Mac bundle keeps its files under `Contents`.
-        let isMac = FileManager.default.fileExists(atPath: bundle.appendingPathComponent("Contents/Info.plist").path)
-        let root = isMac ? bundle.appendingPathComponent("Contents") : bundle
-        let executable = executableName(root.appendingPathComponent("Info.plist")) ?? name
-        let folder = isMac ? root.appendingPathComponent("MacOS") : root
-        var binaries = [folder.appendingPathComponent(executable), folder.appendingPathComponent(executable + ".debug.dylib")]
-        for nested in contents(root.appendingPathComponent("Frameworks")) + contents(root.appendingPathComponent("PlugIns")) {
-            if nested.pathExtension == "dylib" {
-                binaries.append(nested)
-            } else if ["framework", "appex", "xctest"].contains(nested.pathExtension) {
-                binaries += Self.binaries(of: nested)
-            }
+    /// Every program file in a bundle, wherever it sits: frameworks, extensions, watch apps, services and helpers.
+    private static func programs(in bundle: URL) throws -> [URL] {
+        var failure: (any Error)?
+        let files = FileManager.default.enumerator(
+            at: bundle.resolvingSymlinksInPath(), includingPropertiesForKeys: [.isRegularFileKey]
+        ) { _, error in
+            failure = error
+            return false
         }
-        return binaries.filter { FileManager.default.fileExists(atPath: $0.path) }
-    }
-
-    private static func executableName(_ plist: URL) -> String? {
-        guard let data = try? Data(contentsOf: plist),
-            let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
-        else { return nil }
-        return info["CFBundleExecutable"] as? String
+        var programs: [URL] = []
+        while let file = files?.nextObject() as? URL {
+            // Symbolic links, such as those of a Mac framework, lead to files that are read where they are.
+            guard try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { continue }
+            if try MachOImage.isProgram(contentsOf: file) { programs.append(file) }
+        }
+        if let failure { throw failure }
+        guard !programs.isEmpty else { throw CrashMapError("\(bundle.path) holds no program") }
+        return programs.sorted { $0.path < $1.path }
     }
 
     private mutating func index(_ symbols: URL, required: Bool = false) throws {

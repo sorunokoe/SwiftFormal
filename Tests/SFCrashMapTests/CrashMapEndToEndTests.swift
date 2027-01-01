@@ -13,6 +13,27 @@ import Testing
         print(element([1, 2, 3], count), ratio(4, count), total([count]))
         """
 
+    @Test func readsAnExecutableNamedAfterItsProduct() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("crash-map-\(UUID().uuidString)")
+        let sources = folder.appendingPathComponent("Sources/DemoCLI")
+        try FileManager.default.createDirectory(at: sources, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try """
+        // swift-tools-version:5.9
+        import PackageDescription
+        let package = Package(
+            name: "Demo", products: [.executable(name: "demo", targets: ["DemoCLI"])],
+            targets: [.executableTarget(name: "DemoCLI")])
+        """.write(to: folder.appendingPathComponent("Package.swift"), atomically: true, encoding: .utf8)
+        try "print(Int(CommandLine.arguments.last ?? \"\")!)\n"
+            .write(to: sources.appendingPathComponent("main.swift"), atomically: true, encoding: .utf8)
+
+        let built = try PackageImages(package: folder).build()
+        #expect(built.unread.isEmpty)
+        let report = try CrashMap(sourceRoot: folder).report(for: built.images)
+        #expect(report.spots.contains { $0.file == "Sources/DemoCLI/main.swift" && $0.line == 1 })
+    }
+
     @Test func listsTheChecksTheOptimizerKept() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("crash-map-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

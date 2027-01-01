@@ -20,7 +20,7 @@ package enum CrashRendering {
             lines.append("\(found).")
         }
         lines.append(notes(report))
-        lines += report.skipped.map { "Not read: \($0)" }
+        lines += report.skipped.map { "Not read: \($0.name): \($0.reason)" }
         lines.append(limits)
         return lines.joined(separator: "\n")
     }
@@ -73,19 +73,22 @@ package enum CrashRendering {
         static func < (a: Self, b: Self) -> Bool { (a.file, a.line, a.function, a.via) < (b.file, b.line, b.function, b.via) }
     }
 
-    /// `file:line:1: warning: …` lines, which Xcode shows at the line.
-    package static func xcode(_ spots: [CrashSpot], sourceRoot: String, isError: Bool) -> String {
-        spots.map { "\(sourceRoot)/\($0.file):\($0.line):1: \(isError ? "error" : "warning"): [swiftformal] \(message($0))" }
-            .joined(separator: "\n")
+    /// `file:line:1: warning: …` lines, which Xcode shows at the line, after a warning for each image not read.
+    package static func xcode(_ spots: [CrashSpot], unread: [UnreadImage], sourceRoot: String, isError: Bool) -> String {
+        let left = unread.map { "warning: [swiftformal] not read: \($0.name): \($0.reason)" }
+        let found = spots.map { "\(sourceRoot)/\($0.file):\($0.line):1: \(isError ? "error" : "warning"): [swiftformal] \(message($0))" }
+        return (left + found).joined(separator: "\n")
     }
 
-    /// GitHub Actions annotations. `prefix` is the source root relative to the repository, ending in `/`, or empty.
-    package static func github(_ spots: [CrashSpot], prefix: String, isError: Bool) -> String {
-        spots.map { spot in
+    /// GitHub Actions annotations, after a warning for each image not read. `prefix` is the source root relative to the
+    /// repository, ending in `/`, or empty.
+    package static func github(_ spots: [CrashSpot], unread: [UnreadImage], prefix: String, isError: Bool) -> String {
+        let left = unread.map { "::warning title=swiftformal crashes::\(escape("Not read: \($0.name): \($0.reason)"))" }
+        let found = spots.map { spot in
             let file = escape(prefix + spot.file).replacingOccurrences(of: ":", with: "%3A").replacingOccurrences(of: ",", with: "%2C")
             return "::\(isError ? "error" : "warning") file=\(file),line=\(spot.line),title=swiftformal crashes::\(escape(message(spot)))"
         }
-        .joined(separator: "\n")
+        return (left + found).joined(separator: "\n")
     }
 
     private static func message(_ spot: CrashSpot) -> String { "can stop the app: \(spot.reason)\(via(spot)) in \(spot.function)" }

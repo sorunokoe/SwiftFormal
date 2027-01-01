@@ -13,12 +13,16 @@ A line that is not listed can still crash ([limits](#what-it-does-not-see)). To 
 Build the tool once, in a SwiftFormal checkout: `swift build -c release --product swiftformal`.
 
 ```sh
-swiftformal crashes build/App.xcarchive     # an archive: the app, its frameworks and extensions
+swiftformal crashes build/App.xcarchive     # an archive: every program in the app
 swiftformal crashes path/to/App.app         # a built app; its dSYM is next to it
 swiftformal crashes --package .             # a Swift package: builds it for release (for macOS), then reads it
 ```
 
 A package that builds only for iOS cannot use `--package`: build the app that uses it and read the app.
+
+In an app or archive, every program file is read, wherever it is: frameworks, extensions, watch apps, services and
+helpers. A program that cannot be read (no dSYM with its UUID, or no arm64 code) is named in a `Not read:` line, and
+as a warning with `--format xcode` and `--format github`. Its crash checks are not listed.
 
 Run it in the folder of your sources, or name that folder with `--source-root`. Only lines of files under it are
 listed; `.build`, `SourcePackages`, `checkouts`, `Pods` and `DerivedData` are skipped, and `--exclude <text>` skips more.
@@ -52,6 +56,9 @@ swiftformal crashes --package . --baseline crashes.json                     # in
 The baseline holds each spot by file, function and reason, not by line number, so editing other lines changes nothing.
 A second check of the same kind in the same function is new. A new compiler can keep or remove different checks: record
 the baseline again when you change Xcode.
+
+The baseline also holds the names of the programs that could not be read. A later run stops with an error if another
+one cannot be read, or if one it read before is missing, so checks never disappear unseen.
 
 `--format github` writes GitHub Actions annotations, `--format xcode` writes `file:line: warning:` lines, and `--json`
 writes the whole report.

@@ -23,6 +23,17 @@ package struct CrashSpot: Codable, Hashable, Comparable, Sendable {
     }
 }
 
+/// A binary or target the crash map did not read, so its checks are not listed.
+package struct UnreadImage: Codable, Hashable, Sendable {
+    package var name: String
+    package var reason: String
+
+    package init(name: String, reason: String) {
+        self.name = name
+        self.reason = reason
+    }
+}
+
 /// What one run of the crash map read and found. A list, not a proof: no spot does not mean no crash.
 package struct CrashReport: Codable, Sendable {
     package var schemaVersion = 1
@@ -39,5 +50,5 @@ package struct CrashReport: Codable, Sendable {
     package var hiddenLibraryChecks = 0
     package var images: [String] = []
     /// Images that were not read, and why.
-    package var skipped: [String] = []
+    package var skipped: [UnreadImage] = []
 }

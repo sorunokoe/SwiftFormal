@@ -5,12 +5,13 @@ struct CheckReason: Hashable {
     /// In a private standard library function, whose names start with `_`.
     let inPrivate: Bool
 
-    /// `known` is the reason of a call; a `brk` has its reason in its frames.
-    init(_ known: String?, frames: [Frame]) {
+    /// `known` is the reason of a call; a `brk` has its reason in its frames. `inUserCode` says a line of yours is in
+    /// the check, so a function of yours named `_name` is not taken for the standard library's.
+    init(_ known: String?, frames: [Frame], inUserCode: Bool) {
         let prefix = "Swift runtime failure: "
         let failure = frames.first { $0.name.hasPrefix(prefix) }.map { String($0.name.dropFirst(prefix.count)) }
         text = known ?? failure ?? "runtime check"
-        inPrivate = CrashMap.plainName(frames.last?.name ?? "").hasPrefix("_")
+        inPrivate = !inUserCode && CrashMap.plainName(frames.last?.name ?? "").hasPrefix("_")
     }
 
     /// A check of the standard library's own work: what a function checks beyond its arguments, a collection

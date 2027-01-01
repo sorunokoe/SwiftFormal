@@ -292,16 +292,16 @@ swiftformal strings --help
   stderr '' sha=e3b0c44298fc
 swiftformal crashes --help
   exit 0
-  stdout 'swiftformal crashes — list the lines of your code that can stop the app, read from the built program' sha=f79742b1356e
+  stdout 'swiftformal crashes — list the lines of your code that can stop the app, read from the built program' sha=00899282ad7e
   stderr '' sha=e3b0c44298fc
 swiftformal crashes
   exit 2
   stdout '' sha=e3b0c44298fc
-  stderr 'swiftformal crashes — list the lines of your code that can stop the app, read from the built program' sha=f79742b1356e
+  stderr 'swiftformal crashes — list the lines of your code that can stop the app, read from the built program' sha=00899282ad7e
 swiftformal crashes --bogus
   exit 2
   stdout '' sha=e3b0c44298fc
-  stderr 'unknown option --bogus' sha=074f0261c531
+  stderr 'unknown option --bogus' sha=03efcb11e11b
 swiftformal crashes --format pdf App.app
   exit 2
   stdout '' sha=e3b0c44298fc

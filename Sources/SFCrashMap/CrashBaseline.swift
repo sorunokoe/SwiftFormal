@@ -11,14 +11,22 @@ package struct CrashBaseline: Codable, Sendable {
     package var version = 1
     /// The images the spots came from. A later run must read them all, or their spots would silently be gone.
     package var images: [String]
+    /// Images that could not be read when recording. A later run may not leave out any other.
+    package var unread: [String]
     package var entries: [Entry]
 
     package init(report: CrashReport) {
         images = report.images.sorted()
+        unread = report.skipped.map(\.name).sorted()
         entries = Dictionary(grouping: report.spots, by: Self.key).map { key, spots in
             Entry(file: key.file, function: key.function, reason: key.reason, count: spots.count)
         }
         .sorted { ($0.file, $0.function, $0.reason) < ($1.file, $1.function, $1.reason) }
+    }
+
+    /// The images left out now that were not left out when recording: their checks would pass unseen.
+    package func newlyUnread(_ current: [UnreadImage]) -> [UnreadImage] {
+        current.filter { !unread.contains($0.name) }
     }
 
     /// A group of spots that has more of them than the baseline recorded. Which of them is new cannot be told.

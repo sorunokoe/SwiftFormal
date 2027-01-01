@@ -75,6 +75,23 @@ package struct MachOImage {
         try readStubs(reader, layout: layout)
     }
 
+    /// Whether a file is a program, for any architecture: an executable, a library or a loadable bundle. A dSYM, an
+    /// object file or any other file is not.
+    static func isProgram(contentsOf url: URL) throws -> Bool {
+        let reader = ByteReader(data: try Data(contentsOf: url, options: .mappedIfSafe))
+        guard reader.data.count >= 28 else { return false }
+        var start = 0
+        let magic = try reader.u32(0).byteSwapped
+        if magic == 0xcafe_babe || magic == 0xcafe_babf {
+            // Java class files start alike; their version is where a universal file counts its slices.
+            guard (1...16).contains(try reader.u32(4).byteSwapped) else { return false }
+            start = magic == 0xcafe_babf ? Int(try reader.u64(16).byteSwapped) : Int(try reader.u32(16).byteSwapped)
+        }
+        let header = try reader.u32(start)
+        guard header == 0xfeed_facf || header == 0xfeed_face else { return false }
+        return [2, 6, 8].contains(try reader.u32(start + 12))  // MH_EXECUTE, MH_DYLIB, MH_BUNDLE
+    }
+
     /// Names from the dSYM, which keeps the ones a stripped binary lost.
     mutating func addSymbols(_ more: [Symbol]) {
         symbols = Set(symbols).union(more).sorted { ($0.address, $0.name) < ($1.address, $1.name) }

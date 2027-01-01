@@ -9,8 +9,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 - `swiftformal crashes` (macOS), the crash map: lists the lines of your code that can stop the app, read from the built
   program (an app, archive, framework or binary with its dSYM, or `--package`). It lists the index, overflow, force
   unwrap, cast, precondition and other checks the optimizer could not remove. `--baseline` fails CI on a new one;
-  `--format xcode` and `--format github` put them in the editor or the pull request. It proves nothing
-  ([crash map guide](docs/guides/crashes.md)).
+  `--format xcode` and `--format github` put them in the editor or the pull request. A binary it cannot read is named,
+  never dropped. It proves nothing ([crash map guide](docs/guides/crashes.md)).
 - `swiftformal doctor` names a Package.resolved that pins a swift-syntax version SwiftFormal cannot build with, and
   targets that `import SwiftFormal` but get it only through another dependency.
 - `swiftformal check --gate --workspace <dir>` gates every SwiftPM package under a folder and sums up. Exit code 3

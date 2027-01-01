@@ -189,12 +189,50 @@ private let crashMap = CrashMap(sourceRoot: URL(fileURLWithPath: root))
         #expect(lost.untraced == 1)
     }
 
+    @Test func aCheckInYourLineIsListedWhateverYourFunctionIsCalled() throws {
+        let result = try run(
+            [("_$s3App7_unwrapyyF", [MachOFixture.brk])],
+            frames: [
+                0x1000: [failure("Unexpectedly found nil while unwrapping an Optional value"), frame("_unwrap(_:)", "A.swift", 2)]
+            ])
+        #expect(result.spots.map(\.line) == [2])
+        #expect(result.hidden.isEmpty)
+    }
+
     @Test func checksInOtherFoldersAreCountedNotListed() throws {
         let result = try run(
             [("_$s3Dep1fyyF", [MachOFixture.brk])],
             frames: [0x1000: [failure("Index out of range"), Frame(name: "f()", file: "/elsewhere/D.swift", line: 2)]])
         #expect(result.spots.isEmpty)
         #expect(result.outside == 1)
+    }
+}
+
+@Suite struct CrashMapBundleTests {
+    @Test func everyProgramInTheBundleIsReadOrReported() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("crash-map-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func write(_ data: Data, to path: String) throws {
+            let file = folder.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: file)
+        }
+        func program(_ uuid: UInt8) -> Data {
+            MachOFixture(functions: [("_$s3App1fyyF", [MachOFixture.ret])], uuid: uuid).data
+        }
+        try write(program(0), to: "App.app/App")
+        try write(program(0), to: "App.app.dSYM/Contents/Resources/DWARF/App")
+        try write(program(16), to: "App.app/Watch/Watch.app/Watch")
+        try write(program(32), to: "App.app/Extensions/Intents.appex/Intents")
+        try write(program(48), to: "App.app/XPCServices/Service.xpc/Contents/MacOS/Service")
+        // A 32-bit watch program, which the crash map cannot read, and a resource that is no program.
+        let old = [0xfeed_face, 12, 9, 2, 0, 0, 0].flatMap { word in withUnsafeBytes(of: UInt32(word).littleEndian) { Array($0) } }
+        try write(Data(old), to: "App.app/Watch/Old.app/Old")
+        try write(Data("not a program".utf8), to: "App.app/Info.plist")
+
+        let inputs = try BinaryInputs(paths: [folder.appendingPathComponent("App.app")])
+        #expect(inputs.images.map(\.binary.lastPathComponent) == ["App"])
+        #expect(inputs.skipped.map(\.name).sorted() == ["Intents", "Old", "Service", "Watch"])
     }
 }
 
@@ -213,6 +251,14 @@ private let crashMap = CrashMap(sourceRoot: URL(fileURLWithPath: root))
         #expect(more.grown.first?.spots.map(\.line) == [3, 5])
         #expect(more.removed == 1)
     }
+
+    @Test func anImageThatBecameUnreadableIsNotAccepted() {
+        var report = CrashReport()
+        report.skipped = [UnreadImage(name: "libswiftCore.dylib", reason: "no dSYM with its UUID")]
+        let baseline = CrashBaseline(report: report)
+        report.skipped.append(UnreadImage(name: "Kit", reason: "no dSYM with its UUID"))
+        #expect(baseline.newlyUnread(report.skipped).map(\.name) == ["Kit"])
+    }
 }
 
 @Suite struct CrashRenderingTests {
@@ -220,8 +266,9 @@ private let crashMap = CrashMap(sourceRoot: URL(fileURLWithPath: root))
 
     @Test func githubAnnotationsEscapeWhatWouldEndThem() {
         #expect(
-            CrashRendering.github([spot], prefix: "app/", isError: true)
-                == "::error file=app/a%2Cb.swift,line=2,title=swiftformal crashes::can stop the app: 100%25 wrong%0Ahere "
+            CrashRendering.github([spot], unread: [UnreadImage(name: "Kit", reason: "no dSYM")], prefix: "app/", isError: true)
+                == "::warning title=swiftformal crashes::Not read: Kit: no dSYM\n"
+                + "::error file=app/a%2Cb.swift,line=2,title=swiftformal crashes::can stop the app: 100%25 wrong%0Ahere "
                 + "(in g()) in f(a:)")
     }
 

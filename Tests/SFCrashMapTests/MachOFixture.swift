@@ -7,6 +7,7 @@ struct MachOFixture {
 
     var functions: [(name: String, code: [UInt32])]
     var externals: [String] = []
+    var uuid: UInt8 = 0
 
     static let brk: UInt32 = 0xd420_0020
     static let ret: UInt32 = 0xd65f_03c0
@@ -69,7 +70,7 @@ struct MachOFixture {
         for index in 0..<18 { u32(index == 12 ? indirectOffset : index == 13 ? externals.count : 0) }
         u32(0x1b)
         u32(24)
-        output.append(contentsOf: (0..<16).map { UInt8($0) })
+        output.append(contentsOf: (0..<16).map { UInt8($0) + uuid })
 
         for function in functions { for word in function.code { u32(Int(word)) } }
         output.append(Data(count: externals.count * Self.stubSize))

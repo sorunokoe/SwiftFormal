@@ -80,9 +80,11 @@ struct Attribution {
                 // A `brk` behind a call that never returns belongs to the checks listed inside that function.
                 if let after = check.after, !functions[after].checks.isEmpty { continue }
                 let stack = frames[check.address] ?? []
-                let reason = CheckReason(check.reason, frames: stack)
+                let body = frames[function.address] ?? []
+                let reason = CheckReason(
+                    check.reason, frames: stack, inUserCode: (stack + body).contains { map.isUserFile($0.file) })
                 // The optimizer can drop the line of a check; it still stops the user's function that holds it.
-                if add(reason, at: stack) || add(reason, at: frames[function.address] ?? []) { continue }
+                if add(reason, at: stack) || add(reason, at: body) { continue }
                 if stack.contains(where: { $0.file != nil }) || !function.symbol.hasPrefix("_$s") {
                     // A dependency, or the C++ runtime support the toolchain links into programs.
                     found.outside += 1
