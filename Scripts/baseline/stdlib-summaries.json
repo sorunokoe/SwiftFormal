@@ -920,6 +920,13 @@
    "kind": "body",
    "name": "random(in:)"
   },
+  "$ss17FixedWidthIntegerPsE8clampingxqd___tcSzRd__lufC": {
+   "body": "sha256:8bdccd5f8756369ac1f5bcad37948934a98ebef9d4693c6bedd9c481637975ec",
+   "closure": "sha256:fdeb8e003f546d37b87d84aa89a600c803c93c9e9e7c5db915b8c8facd964284",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "init(clamping:)"
+  },
   "$ss18EnumeratedSequenceV12makeIteratorAB0D0Vyx_GyF": {
    "body": "sha256:76ae1d08d96a54f3d37044c4a1759c12ff118e562a15552e02b4f3c2f6b666cf",
    "closure": "sha256:aad6d3ebb9393b7d3507638f9d35bbeb2a5eb99edbfcc4a82f11d606f25e00fc",
@@ -1320,6 +1327,13 @@
    "kind": "body",
    "name": "Int128.init(truncatingIfNeeded:)"
   },
+  "$ss6Int128V8clampingABx_tcSzRzlufC": {
+   "body": "sha256:723446de678adb8fdc91f0dfe14a580f665c100ea7e60641cf2f3ec57dba9598",
+   "closure": "sha256:eb6acb985262e028fcbd5de0b989a8a44e67d2ec70581b6a223c16ea4dde0492",
+   "closureSize": 2,
+   "kind": "body",
+   "name": "Int128.init(clamping:)"
+  },
   "$ss6Int128VyABxcSzRzlufC": {
    "body": "sha256:6a036b797e339c42d3009d4f8620f48caeacbe20ea8263d730daf8e0b0764351",
    "closure": "sha256:004fd2224ba53ad4cfa5f1e90984c15a0449b2a69fb3909f7ba4035828e6b55c",
@@ -1368,6 +1382,13 @@
    "closureSize": 1,
    "kind": "body",
    "name": "UInt128.init(truncatingIfNeeded:)"
+  },
+  "$ss7UInt128V8clampingABx_tcSzRzlufC": {
+   "body": "sha256:2fabe956dda168750637d17ed18a3ee35b4ce2da4a140df105888516c8065953",
+   "closure": "sha256:e25cdf53ef9a5e2824c0a09bedd3ba0296e8b39db234ae117f655353d5735200",
+   "closureSize": 2,
+   "kind": "body",
+   "name": "UInt128.init(clamping:)"
   },
   "$ss7UInt128VyABxcSzRzlufC": {
    "body": "sha256:916bcc228824378b25a1f4798ce39d9b6a3774c26077912ef87249a59b380172",

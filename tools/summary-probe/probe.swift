@@ -222,6 +222,13 @@ public func multiples(_ a: Int, _ b: UInt) {
     use(b.isMultiple(of: b))
 }
 
+/// `init(clamping:)` (`SILIntegerCalls.swift`).
+public func clampings(_ a: Int, _ b: UInt64) {
+    use(Int8(clamping: a))
+    use(Int128(clamping: a))
+    use(UInt128(clamping: b))
+}
+
 public func tuples2(_ a: (Int, Int)) {
     use(a == a)
     use(a != a)

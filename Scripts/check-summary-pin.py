@@ -18,8 +18,8 @@ of code or of a message or condition counts.
 The pin is keyed to the compiler (`swiftc --version`), the SDK and the target. With a compiler outside
 `SILFrontendVersion.verifiedCompilers` the check is skipped with a warning (CI runners); with a pinned compiler whose
 line is not the baseline's, or another SDK, it fails until `--update` is run and reviewed. The Composable
-Architecture rows are not standard library and are not pinned. `--update` writes the normalized bodies that changed
-to .build/summary-pin/ for review.
+Architecture rows and the C math functions are not standard library and are not pinned. `--update` writes the
+normalized bodies that changed to .build/summary-pin/ for review.
 """
 import hashlib
 import json

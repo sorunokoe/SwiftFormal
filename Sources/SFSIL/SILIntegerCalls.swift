@@ -123,13 +123,7 @@ package struct ClampingConversion: Sendable, Hashable {
 
 extension StdlibSummary {
     static func addIntegerCallSummaries(to t: inout [String: Entry]) {
-        func clamping(_ symbol: String, _ name: String, to target: String?) {
-            t[symbol] = Entry(name: name, summary: .computed(.clamping(.init(target: target))), isGeneric: true)
-        }
-        clamping("$ss17FixedWidthIntegerPsE8clampingxqd___tcSzRd__lufC", "init(clamping:)", to: nil)
-        t["$ss17FixedWidthIntegerPsE8clampingxqd___tcSzRd__lufC"]?.semantics = ["optimize.sil.specialize.generic.partial.never"]
-        clamping("$ss6Int128V8clampingABx_tcSzRzlufC", "Int128.init(clamping:)", to: "Int128")
-        clamping("$ss7UInt128V8clampingABx_tcSzRzlufC", "UInt128.init(clamping:)", to: "UInt128")
+        addClamping(to: &t)
         func add(_ symbol: String, _ name: String, _ call: IntegerCall) {
             let isGeneric = if case .signum = call { false } else { true }
             t[symbol] = Entry(name: name, summary: .computed(.integerCall(call)), isGeneric: isGeneric)
@@ -143,6 +137,16 @@ extension StdlibSummary {
         addTupleLessOrEqual(add)
         addTupleGreater(add)
         addTupleGreaterOrEqual(add)
+    }
+
+    private static func addClamping(to t: inout [String: Entry]) {
+        func add(_ symbol: String, _ name: String, to target: String?) {
+            t[symbol] = Entry(name: name, summary: .computed(.clamping(.init(target: target))), isGeneric: true)
+        }
+        add("$ss17FixedWidthIntegerPsE8clampingxqd___tcSzRd__lufC", "init(clamping:)", to: nil)
+        t["$ss17FixedWidthIntegerPsE8clampingxqd___tcSzRd__lufC"]?.semantics = ["optimize.sil.specialize.generic.partial.never"]
+        add("$ss6Int128V8clampingABx_tcSzRzlufC", "Int128.init(clamping:)", to: "Int128")
+        add("$ss7UInt128V8clampingABx_tcSzRzlufC", "UInt128.init(clamping:)", to: "UInt128")
     }
 
     private typealias AddIntegerCall = (String, String, IntegerCall) -> Void

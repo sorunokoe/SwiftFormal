@@ -4,8 +4,8 @@ import Testing
 /// Why a function with a loop is `unsupported`: the reason must name what Scan could not read, in the user's words.
 @Suite struct LoopRefusalTests {
     static let source = """
-        public func clampThenLoop(_ x: UInt8) -> Int {
-            var total = Int(Int8(clamping: x))
+        public func splitThenLoop(_ x: UInt8) -> Int {
+            var total = String(x).split(separator: "1").count
             for i in 0..<3 { total &+= i }
             return total
         }
@@ -21,9 +21,9 @@ import Testing
 
     @Test func theReasonNamesWhatStoppedTheLoopProver() throws {
         let report = try ExplainTests.scan(Self.source)
-        let f = try #require(report.functions.first { $0.name == "clampThenLoop(_:)" })
+        let f = try #require(report.functions.first { $0.name == "splitThenLoop(_:)" })
         #expect(f.status == .unsupported, "\(f.status) \(f.detail ?? "")")
-        #expect(f.detail?.contains("init<A>(clamping:)") == true, "\(f.detail ?? "")")
+        #expect(f.detail?.contains("split(separator:") == true, "\(f.detail ?? "")")
     }
 
     @Test func aCallToALoopingFunctionNamesNoInternalAPI() throws {

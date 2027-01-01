@@ -18,7 +18,8 @@ import Testing
 
     @Test func thePinCoversExactlyTheStandardLibraryRows() throws {
         let pin = try JSONDecoder().decode(Pin.self, from: Data(contentsOf: Self.baseline))
-        let rows = StdlibSummary.table.filter { !$0.key.hasPrefix("$s22ComposableArchitecture") }
+        // C functions (`$sSo…`, libm) have no Swift body to pin; docs/TRUST.md says why they are trusted.
+        let rows = StdlibSummary.table.filter { !$0.key.hasPrefix("$s22ComposableArchitecture") && !$0.key.hasPrefix("$sSo") }
         #expect(Set(pin.entries.keys) == Set(rows.keys))
         for (symbol, entry) in rows { #expect(pin.entries[symbol]?.name == entry.name, "\(symbol)") }
     }
