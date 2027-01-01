@@ -1,9 +1,9 @@
 import SFBV
 import SFCNF
 
-// `signum()`, `isMultiple(of:)` and the comparisons of integer tuples are standard-library calls whose bodies the SIL
-// does not hold. Logic computes them exactly from their operands; none of them traps. Tuples compare element by
-// element, the first unequal pair deciding, as the standard library's operators do.
+// `signum()`, `isMultiple(of:)`, `init(clamping:)` and the comparisons of integer tuples are standard-library calls whose
+// bodies the SIL does not hold. Logic computes them exactly from their operands; none of them traps. Tuples compare
+// element by element, the first unequal pair deciding, as the standard library's operators do.
 // Tests: Tests/SFSILTests/SILIntegerCallTests.swift.
 
 /// A call on standard integers logic computes exactly (`ComputedSummary.integerCall`).
@@ -91,8 +91,45 @@ extension IntegerCall {
     }
 }
 
+/// `init(clamping:)` from a standard integer, `Int128` or `UInt128`: the value when it fits, else the nearest bound.
+package struct ClampingConversion: Sendable, Hashable {
+    /// The type converted to; nil when the call names it in its first substitution (`FixedWidthInteger`'s).
+    let target: String?
+
+    func encode(_ call: ComputedCall, in c: CNFBuilder, module: SILModule) throws -> ComputedEffect {
+        let operands = zip(call.inputs, call.conventions).filter { $1 != .out && !$0.isEmpty }.map(\.0)
+        guard operands.count == 1, call.substitutions.count == (target == nil ? 2 : 1),
+            let layout = target == nil ? call.writtenTypes.first?.leafWidths : call.resultType.leafWidths
+        else { throw SILError.invalid("\(call.name): operands of unexpected shape") }
+        let named = target ?? call.substitutions[0]
+        let name = named.hasPrefix("Swift.") ? String(named.dropFirst(6)) : named
+        let wide = name == "Int128" || name == "UInt128"
+        let width = layout.reduce(0, +)
+        guard wide || StdlibSummary.integerKind(name) != nil, !module.types.declaresName(name), layout == (wide ? [64, 64] : [width])
+        else { throw SILError.unsupported("\(call.name) to \(named)") }
+        let source = try WideConversion.bits128(
+            operands[0], of: call.substitutions[call.substitutions.count - 1], for: call.name, c, module: module)
+        // Every value of either signedness, up to 128 bits, is a signed 129-bit value.
+        let value = BV(bits: source.bits + [source.signed ? source.bits[127] : c.falseLit])
+        let signed = name.hasPrefix("Int")
+        let lowest = BV(bits: (0..<129).map { signed && $0 >= width - 1 ? c.trueLit : c.falseLit })
+        let highest = BV(bits: (0..<129).map { $0 < (signed ? width - 1 : width) ? c.trueLit : c.falseLit })
+        let clamped = c.select(c.slt(value, lowest), lowest, c.select(c.slt(highest, value), highest, value)).bits
+        let result =
+            wide ? [BV(bits: Array(clamped[0..<64])), BV(bits: Array(clamped[64..<128]))] : [BV(bits: Array(clamped[0..<width]))]
+        return target == nil ? ComputedEffect(writtenBack: result) : ComputedEffect(result: result)
+    }
+}
+
 extension StdlibSummary {
     static func addIntegerCallSummaries(to t: inout [String: Entry]) {
+        func clamping(_ symbol: String, _ name: String, to target: String?) {
+            t[symbol] = Entry(name: name, summary: .computed(.clamping(.init(target: target))), isGeneric: true)
+        }
+        clamping("$ss17FixedWidthIntegerPsE8clampingxqd___tcSzRd__lufC", "init(clamping:)", to: nil)
+        t["$ss17FixedWidthIntegerPsE8clampingxqd___tcSzRd__lufC"]?.semantics = ["optimize.sil.specialize.generic.partial.never"]
+        clamping("$ss6Int128V8clampingABx_tcSzRzlufC", "Int128.init(clamping:)", to: "Int128")
+        clamping("$ss7UInt128V8clampingABx_tcSzRzlufC", "UInt128.init(clamping:)", to: "UInt128")
         func add(_ symbol: String, _ name: String, _ call: IntegerCall) {
             let isGeneric = if case .signum = call { false } else { true }
             t[symbol] = Entry(name: name, summary: .computed(.integerCall(call)), isGeneric: isGeneric)

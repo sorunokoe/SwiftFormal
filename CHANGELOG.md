@@ -29,8 +29,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 - Scan reads the C math functions (`sqrt`, `squareRoot()`, `pow`, `sin`, `exp`, `log`, ...): they never trap. `floor`,
   `ceil`, `trunc`, `round`, `rint` and `fabs` are exact; other values are unknown, so code that depends on one is
   `undecided`. Code with them was `unsupported` before.
-- Scan reads `signum()`, `isMultiple(of:)` and `==`, `!=`, `<`, `<=`, `>`, `>=` on tuples of two to six integers,
-  exactly. Code with them was `unsupported` before.
+- Scan reads `signum()`, `isMultiple(of:)`, `init(clamping:)` and `==`, `!=`, `<`, `<=`, `>`, `>=` on tuples of two to
+  six integers, exactly. Code with them was `unsupported` before.
 - Scan reads `#available` and `#unavailable`. The answer depends on the machine, so both branches are checked. Code with
   them was `unsupported` before.
 - Scan reads `reduce`, `reduce(into:)` and `forEach` on arrays with a closure literal, by the rules of `map` and

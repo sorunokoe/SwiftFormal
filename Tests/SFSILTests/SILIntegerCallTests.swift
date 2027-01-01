@@ -90,6 +90,48 @@ import Testing
         try Self.proved(source + Self.function("table", checks), ["table"])
     }
 
+    @Test func clampingMatchesTheRuntime() throws {
+        var checks: [String] = []
+        for v in Self.signed + [-129, -128, 127, 128, 255, 256] {
+            let x = Self.literal(v)
+            checks.append("if int8(\(x)) != \(Int8(clamping: v)) { fatalError() }")
+            checks.append("if uint8(\(x)) != \(UInt8(clamping: v)) { fatalError() }")
+            checks.append("if uint64(\(x)) != \(UInt64(clamping: v)) { fatalError() }")
+        }
+        for v in [0, UInt64(Int64.max), UInt64(Int64.max) + 1, .max] {
+            checks.append("if int64(\(v)) != \(Int64(clamping: v)) { fatalError() }")
+        }
+        for v in [Int8.min, -1, 0, .max] { checks.append("if unsigned(\(v)) != \(UInt(clamping: v)) { fatalError() }") }
+        // `Int128` values as text: the test itself builds for systems older than the type.
+        let (min128, max128) = ("-170141183460469231731687303715884105728", "170141183460469231731687303715884105727")
+        let maxU128 = "340282366920938463463374607431768211455"
+        checks += [
+            "if wide(Int.min) != -9223372036854775808 { fatalError() }",
+            "if wideU(-5) != 0 { fatalError() }", "if wideU(Int.max) != 9223372036854775807 { fatalError() }",
+            "if narrow(\(max128)) != Int.max { fatalError() }", "if narrow(\(min128)) != Int.min { fatalError() }",
+            "if narrow(-3) != -3 { fatalError() }", "if toSigned(\(maxU128)) != \(max128) { fatalError() }",
+            "if toUnsigned(\(min128)) != 0 { fatalError() }",
+        ]
+        let source = """
+            func int8(_ x: Int) -> Int8 { Int8(clamping: x) }
+            func uint8(_ x: Int) -> UInt8 { UInt8(clamping: x) }
+            func uint64(_ x: Int) -> UInt64 { UInt64(clamping: x) }
+            func int64(_ x: UInt64) -> Int64 { Int64(clamping: x) }
+            func unsigned(_ x: Int8) -> UInt { UInt(clamping: x) }
+            func wide(_ x: Int) -> Int128 { Int128(clamping: x) }
+            func wideU(_ x: Int) -> UInt128 { UInt128(clamping: x) }
+            func narrow(_ x: Int128) -> Int { Int(clamping: x) }
+            func toSigned(_ x: UInt128) -> Int128 { Int128(clamping: x) }
+            func toUnsigned(_ x: Int128) -> UInt128 { UInt128(clamping: x) }
+            public func neverTraps(_ a: Int, _ b: UInt64) -> Int8 { Int8(clamping: a) &+ Int8(clamping: b) }
+            public func wrong() { if int8(300) != 44 { fatalError() } }
+
+            """
+        try Self.proved(source + Self.function("table", checks), ["table", "neverTraps"])
+        let module = try SILCompiler.module(source: source, name: "Calls", optimization: .none)
+        #expect(try SILVerifier.proveAggregate(try module.symbol(module: "Calls", name: "wrong"), in: module) != .proved)
+    }
+
     static func mask(_ answers: [Bool]) -> Int {
         answers.enumerated().reduce(0) { $0 | ($1.element ? 1 << $1.offset : 0) }
     }

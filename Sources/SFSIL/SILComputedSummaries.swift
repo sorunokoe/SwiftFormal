@@ -22,6 +22,8 @@ package enum ComputedSummary: Sendable, Hashable {
     case unicodeScalar(UnicodeScalarOperation)
     /// `signum()`, `isMultiple(of:)` or a comparison of integer tuples (`SILIntegerCalls.swift`).
     case integerCall(IntegerCall)
+    /// `init(clamping:)` (`SILIntegerCalls.swift`).
+    case clamping(ClampingConversion)
     /// `min()`, `max()`, `sorted()` (`SILSequenceMembers.swift`).
     case sequence(SequenceSummary)
     /// `reversed()` and `Array(sequence)` (`SILSequenceViews.swift`).
@@ -77,6 +79,8 @@ extension ComputedSummary {
             return try operation.encode(call, in: c)
         case .integerCall(let operation):
             return try operation.encode(call, in: c, module: module)
+        case .clamping(let conversion):
+            return try conversion.encode(call, in: c, module: module)
         case .opaqueValue(let value):
             return try encodeOpaqueValue(value, call, in: c, fresh: fresh)
         case .random(let summary):

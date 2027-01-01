@@ -292,7 +292,8 @@ package struct WideConversion: Sendable, Hashable {
         let operands = zip(call.inputs, call.conventions).filter { $1 != .out && !$0.isEmpty }.map(\.0)
         guard operands.count == 1, call.substitutions.count == 1, call.writtenTypes.isEmpty, call.resultType.leafWidths == [64, 64]
         else { throw SILError.invalid("\(call.name): operands of unexpected shape") }
-        let source = try sourceBits(operands[0], subject: call.substitutions[0], c, module: module)
+        let source = try Self.bits128(
+            operands[0], of: call.substitutions[0], for: "conversion to \(signed ? "Int128" : "UInt128")", c, module: module)
         let bits = source.bits
         let result = [BV(bits: Array(bits[0..<64])), BV(bits: Array(bits[64..<128]))]
         guard !truncating, source.signed != signed else { return ComputedEffect(result: result) }
@@ -301,7 +302,8 @@ package struct WideConversion: Sendable, Hashable {
         return ComputedEffect(traps: [(bits[127], message)], result: result)
     }
 
-    private func sourceBits(_ value: [BV], subject: String, _ c: CNFBuilder, module: SILModule) throws
+    /// A standard integer or a 128-bit one, extended to 128 bits by its own signedness.
+    static func bits128(_ value: [BV], of subject: String, for conversion: String, _ c: CNFBuilder, module: SILModule) throws
         -> (bits: [Int32], signed: Bool)
     {
         let name = subject.hasPrefix("Swift.") ? String(subject.dropFirst(6)) : subject
@@ -309,7 +311,7 @@ package struct WideConversion: Sendable, Hashable {
             return (value[0].bits + value[1].bits, name == "Int128")
         }
         guard let kind = StdlibSummary.integerKind(name), value.count == 1, value[0].width <= 64 else {
-            throw SILError.unsupported("conversion to \(signed ? "Int128" : "UInt128") of \(subject)")
+            throw SILError.unsupported("\(conversion) of \(subject)")
         }
         let top = kind == .signed ? value[0].bits[value[0].width - 1] : c.falseLit
         return (value[0].bits + Array(repeating: top, count: 128 - value[0].width), kind == .signed)
