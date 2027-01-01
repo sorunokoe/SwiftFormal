@@ -95,6 +95,29 @@ package final class CompilerDependencies: @unchecked Sendable {
 }
 
 extension ModuleCompiler {
+    /// The errors of a failed compile that name a place in a file, with their snippets and notes; nil when there is
+    /// none. Leaves out warnings and, in a `swift build -v` log, the command lines around the diagnostics.
+    package static func errorDiagnostics(in output: String) -> String? {
+        let header = #/([^ |][^|]*?:\d+:\d+: |<unknown>:0: )?(error|warning|remark|note): /#
+        var keeping = false
+        var kept: [Substring] = []
+        for line in output.replacing(/\u{1B}\[[0-9;]*m/, with: "").split(separator: "\n", omittingEmptySubsequences: false) {
+            if let diagnostic = line.prefixMatch(of: header) {
+                if diagnostic.2 != "note" { keeping = diagnostic.1 != nil && diagnostic.2 == "error" }
+            } else if let first = line.first, first != " ", first != "|", !first.isNumber {
+                keeping = false
+            }
+            if keeping { kept.append(line) }
+        }
+        return kept.isEmpty ? nil : kept.joined(separator: "\n")
+    }
+
+    /// What an error report shows of a failed compile, in at most `limit` characters. A longer output shows its errors
+    /// first, so that warnings cannot push them past the cut.
+    static func failureText(_ output: String, limit: Int = 8000) -> String {
+        String((output.count > limit ? errorDiagnostics(in: output) ?? output : output).prefix(limit))
+    }
+
     /// Runs `arguments` (`swiftc -frontend …` without `-o`) with the scan's compiler and returns what it writes to
     /// stdout; adds the files the compiler read to `dependencies`.
     static func output(of arguments: [String], dependencies: CompilerDependencies?, kind: String) throws -> String {
@@ -103,7 +126,7 @@ extension ModuleCompiler {
             let arguments = arguments + extra + ["-o", "-"]
             // The scan's compiler (`ScanToolchain.current`, plan item K2), not whatever `xcrun` finds.
             let result = try Spawn.run(try ScanToolchain.current().swiftc, Array(arguments.dropFirst()))
-            guard result.status == 0 else { throw SILError.compilerFailed(String(result.errorText.prefix(8000))) }
+            guard result.status == 0 else { throw SILError.compilerFailed(failureText(result.errorText)) }
             guard let text = String(bytes: result.output, encoding: .utf8) else {
                 throw SILError.invalid("the compiler's \(kind) output is not valid UTF-8")
             }

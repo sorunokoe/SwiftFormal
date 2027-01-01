@@ -9,6 +9,8 @@ extension ModuleCompiler {
             "-module-name", options.moduleName, "-g", "-Xllvm", "-sil-print-debuginfo",
         ]
         if options.optimization == .none, options.configuration == .release { arguments += ["-assert-config", "Release"] }
+        // Keeps internal functions nothing calls: the optimizer would delete them and they would not be checked.
+        if options.optimization == .speed { arguments.append("-enable-testing") }
         if !options.files.contains(where: { ($0 as NSString).lastPathComponent == "main.swift" }) {
             arguments.append("-parse-as-library")
         }

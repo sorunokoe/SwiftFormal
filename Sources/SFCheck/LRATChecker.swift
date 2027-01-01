@@ -141,14 +141,15 @@ package enum LRATChecker {
             stamp = Array(repeating: 0, count: 2 * numVars + 2)
         }
 
-        func value(_ lit: Int32) -> Int8 { lit > 0 ? values[Int(lit)] : -values[Int(-lit)] }
+        // `mutating` only so a debug build does not copy the whole database on each call, once per literal.
+        mutating func value(_ lit: Int32) -> Int8 { lit > 0 ? values[Int(lit)] : -values[Int(-lit)] }
 
         mutating func set(_ lit: Int32) {
             values[Int(lit.magnitude)] = lit > 0 ? 1 : -1
             assigned.append(Int(lit.magnitude))
         }
 
-        func validate(_ lit: Int32, step: Int) throws {
+        mutating func validate(_ lit: Int32, step: Int) throws {
             if lit == 0 || Int(lit.magnitude) > numVars { throw LRATError.invalidLiteral(step: step, literal: lit) }
         }
 
