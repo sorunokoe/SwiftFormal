@@ -19,6 +19,10 @@ echo "== Examples/GatedPackage: swiftformal check --gate (every @Verify function
 swift build -c release --product swiftformal >/dev/null
 .build/release/swiftformal check --gate --package "$PWD/Examples/GatedPackage" --target Kernels --force
 
+echo "== Examples/GatedPackage: the gate skips an unchanged target, also in a shell without SDKROOT"
+env -u SDKROOT .build/release/swiftformal check --gate --package "$PWD/Examples/GatedPackage" --target Kernels 2>&1 \
+  | tee /dev/stderr | grep -q "unchanged since it last passed"
+
 echo "== Examples/GatedPackage: swiftformal check --gate --build-log (an app target's flow: the command from a build log)"
 # Touch the source so the build compiles Kernels again and prints its command (-v); the gate builds nothing itself.
 touch Examples/GatedPackage/Sources/Kernels/Kernels.swift

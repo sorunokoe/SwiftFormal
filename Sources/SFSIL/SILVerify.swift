@@ -44,7 +44,7 @@ package enum SILCompiler {
     private static func sdkPath() throws -> String {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
-        process.arguments = ["--show-sdk-path"]
+        process.arguments = SDKQuery.arguments("--show-sdk-path")
         let pipe = Pipe()
         process.standardOutput = pipe
         try process.run()

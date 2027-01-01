@@ -54,6 +54,10 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 - `swiftformal check --gate` did not refuse an unpinned compiler, though [TRUST](docs/TRUST.md) said it fails closed:
   it proved, stamped and replayed with any compiler. It now exits 1 with an error, before it builds or reads a stamp.
   There is no override. It also reads the code with the compiler SwiftPM built it with.
+- With both Xcode and the Command Line Tools installed, and `SDKROOT` unset, `xcrun` can answer with the Command Line
+  Tools' SDK while SwiftPM builds with Xcode's. The gate then never wrote a stamp, so every unchanged target was checked
+  again (over 20 s for a two-function package in a debug build). The SDK is now asked the way SwiftPM asks
+  (`xcrun --sdk macosx`) unless `SDKROOT` names one.
 - `Date`'s `<=` and `>=` are read as the IEEE comparisons `Date` declares (SDK 27.3 back-deploys them). Through
   `T: Comparable`, a NaN date may now answer either way: the OS's own conformance says `true` before macOS 27.2.
 - A file or package that does not compile shows its errors. Many warnings could push the error past the part of the

@@ -20,7 +20,7 @@ package struct ScanToolchain: Sendable, Equatable {
     package var platform = ""
     /// `<toolchain>/usr/lib/swift`, the compiler's resource directory.
     package var resourceDirectory: String?
-    /// The SDK (`xcrun --show-sdk-path`); nil where there is no `xcrun`, and the frontend then uses none.
+    /// The SDK (`SDKQuery`); nil where there is no `xcrun`, and the frontend then uses none.
     package var sdk: String?
     /// How `swiftc` was picked: `SwiftPM build log`, `xcrun (DEVELOPER_DIR=…)`, `SWIFT_EXEC`, `PATH`, ...
     package var origin = "given"
@@ -83,11 +83,13 @@ package struct ScanToolchain: Sendable, Equatable {
             throw ProofCacheError.toolFailed(reason)
         }
         _ = try TargetInfo(json: probe.output)
-        let xcrun = Locator.current.hasXcrun
+        let sdk: (String) -> String? = { question in
+            guard Locator.current.hasXcrun else { return nil }
+            return try? Spawn.xcrunLine(SDKQuery.arguments(question, environment: environment))  // miss: no SDK to name
+        }
         let answers = ToolchainInfoCache.Answers(
-            targetInfo: probe.output,
-            sdkVersion: xcrun ? (try? Spawn.xcrunLine(["--show-sdk-version"])) ?? "" : "",
-            sdkPath: xcrun ? (try? Spawn.xcrunLine(["--show-sdk-path"])).flatMap { $0.hasPrefix("/") ? $0 : nil } : nil)
+            targetInfo: probe.output, sdkVersion: sdk("--show-sdk-version") ?? "",
+            sdkPath: sdk("--show-sdk-path").flatMap { $0.hasPrefix("/") ? $0 : nil })
         if let key { ToolchainInfoCache.write(answers, key: key, roots: roots) }
         return answers
     }
