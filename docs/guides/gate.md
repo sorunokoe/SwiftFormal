@@ -134,6 +134,8 @@ swiftformal: gate: Shop: 9 functions without a promise may trap, 1 new, 0 fixed,
   place it may trap (loops, results that logic does not model), only the number of places is compared, and the gate
   says so. Closures and local functions count for the function that calls them or under their own name.
 - A function with a promise is not in the baseline: the gate checks it itself.
+- `deinit` bodies are not checked. The initial value of a global, `static` or stored property, and a default argument,
+  are checked where code of the module uses them; a trap in one that only another module uses is not seen.
 - Changing the baseline file checks the target again, even when nothing else changed.
 - It reads and searches every function, so it takes longer than the plain gate. The first run takes longest.
 

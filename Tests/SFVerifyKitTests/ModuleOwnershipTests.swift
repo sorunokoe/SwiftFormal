@@ -22,6 +22,24 @@ import Testing
 
     private static func names(_ report: ScanReport) -> [String] { report.functions.map(\.name) }
 
+    /// Compiler-made functions are left out by their names; a user's function that only starts like one is checked,
+    /// and so is a handwritten `init()`.
+    @Test func userFunctionsNamedLikeCompilerOnesAreChecked() throws {
+        let dir = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(atPath: dir) }
+        let names = ["mainWidth", "thunkSize", "mergedCount", "outlinedTotal", "specializedSum"]
+        let file = try Self.write(
+            names.map { "public func \($0)(_ a: [Int]) -> Int { a[0] }\n" }.joined()
+                + "public struct Hand {\n    public var y: Int\n    public init() { let a: [Int] = []; y = a[0] }\n}\n"
+                + "public final class Box {\n    public var y = 0\n    public init() { let a: [Int] = []; y = a[0] }\n}\n",
+            dir + "/f.swift")
+        let report = try SFVerify.run(CompileOptions(files: [file], moduleName: "Probe"))
+        for name in names.map({ $0 + "(_:)" }) + ["Hand.init()", "Box.__allocating_init()"] {
+            let function = try #require(report.functions.first { $0.name == name }, "functions: \(Self.names(report))")
+            #expect(function.status == .mayTrap, "\(name)")
+        }
+    }
+
     @Test func aModuleWhoseNameRepeatsAWordKeepsItsFunctions() throws {
         let dir = try Self.temporaryDirectory()
         defer { try? FileManager.default.removeItem(atPath: dir) }

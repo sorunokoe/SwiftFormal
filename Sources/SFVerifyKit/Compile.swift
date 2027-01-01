@@ -183,13 +183,14 @@ package enum ModuleCompiler {
 /// Reads the debug-annotated SIL that `-g -Xllvm -sil-print-debuginfo` prints: collects names and positions,
 /// and returns the same text without the annotations, which is what `SILModule` parses.
 enum SILText {
-    /// Compiler-generated functions that no user wrote or can call by name.
+    /// Compiler-generated functions that no user wrote or can call by name. The names must not match a user's function
+    /// that only starts or ends like one (`thunkSize`, `mergedCount`, a handwritten `init()`): those are checked.
     private static let skippedPrefixes = [
-        "protocol witness", "reabstraction thunk", "closure #", "implicit closure", "thunk", "one-time initialization",
-        "main", "default argument", "variable initialization expression", "vtable thunk", "outlined", "specialized", "merged", "key path",
+        "protocol witness", "reabstraction thunk", "closure #", "implicit closure", "thunk ", "one-time initialization",
+        "default argument ", "variable initialization expression", "vtable thunk", "outlined ", "specialized ", "merged ", "key path",
     ]
     private static let skippedSuffixes = [
-        ".unsafeMutableAddressor", ".unsafeAddressor", ".deinit", ".__deallocating_deinit", ".modify", ".init()", ".read",
+        ".unsafeMutableAddressor", ".unsafeAddressor", ".deinit", ".__deallocating_deinit", ".modify", ".read",
     ]
 
     /// Collects the functions of `module` and strips the debug annotations.
@@ -262,6 +263,9 @@ enum SILText {
     }
 
     private static func isUserFunction(_ symbol: String, _ name: String) -> Bool {
+        if symbol == "main" { return false }  // top-level code
+        // A class's `init()` is run, and so checked, by its `__allocating_init()`.
+        if symbol.hasSuffix("fc"), name.hasSuffix(".init()") { return false }
         if skippedPrefixes.contains(where: { name.hasPrefix($0) }) { return false }
         if skippedSuffixes.contains(where: { name.hasSuffix($0) }) { return false }
         if symbol.hasSuffix("fu_") || symbol.contains("fu0_") || symbol.contains("fU_") { return false }

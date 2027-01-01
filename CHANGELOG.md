@@ -51,6 +51,10 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Fixed
 
+- `check`, the gate's `--no-new-traps` and the editor skipped, without a word, handwritten `init()`s of structs and enums,
+  and functions whose names begin like compiler-written ones (`mainWidth`, `thunkSize`, `mergedCount`, `outlinedTotal`,
+  `specializedSum`), since 0.1.0. A trap in one was never reported. They are checked now, so new traps may appear: fix
+  them, or record them with `--update-trap-baseline`.
 - `swiftformal check --gate` did not refuse an unpinned compiler, though [TRUST](docs/TRUST.md) said it fails closed:
   it proved, stamped and replayed with any compiler. It now exits 1 with an error, before it builds or reads a stamp.
   There is no override. It also reads the code with the compiler SwiftPM built it with.
