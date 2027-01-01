@@ -12,6 +12,9 @@ reader was validated against.
 | `Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)` (Xcode 27.3) | **pinned** | all three lanes (the full folder oracle too), golden verdicts, metrics and the summary pin, on the maintainer's machine |
 | anything else | **not validated** | nothing |
 
+The changes under `[Unreleased]` in the [CHANGELOG](../../CHANGELOG.md) have been run on 6.4.4 only; the 6.4.0 row has
+not been run again for them.
+
 The list lives in `SILFrontendVersion.verifiedCompilers` (`Sources/SFSIL/ProofCacheVersions.swift`). This table must
 say the same.
 
