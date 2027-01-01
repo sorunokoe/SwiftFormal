@@ -88,6 +88,13 @@ private enum KnownTraps {
             assert(a.popLast() != nil)
             return a.count == 0 ? 0 : 10 / (a.count - 1)
         }
+        public func releaseBranch(_ x: Int) -> Int {
+            #if DEBUG
+                return x
+            #else
+                return 100 / x
+            #endif
+        }
         """
 
     static let entries: [Entry] = [
@@ -105,6 +112,7 @@ private enum KnownTraps {
         Entry(function: "makeCount", finding: "R4", trappingCall: "_ = makeCount(1 << 50)"),
         Entry(function: "appendWrap", finding: "R4", trappingCall: "_ = appendWrap(Int.max)"),
         Entry(function: "afterAssert", finding: "R5", trappingCall: "_ = afterAssert(1)", nativeFlags: ["-O"]),
+        Entry(function: "releaseBranch", finding: "R5", trappingCall: "_ = releaseBranch(0)", nativeFlags: ["-O"]),
     ]
 
     static let workDirectory = FileManager.default.currentDirectoryPath + "/.build/scan-known-traps-\(UUID().uuidString)"
@@ -137,7 +145,8 @@ private func run(_ path: String, _ arguments: [String]) throws -> Outcome {
         let moduleFile = directory + "/Traps.swift"
         try KnownTraps.source.write(toFile: moduleFile, atomically: true, encoding: .utf8)
 
-        let report = try SFVerify.run(CompileOptions(files: [moduleFile], moduleName: "Traps", extraArguments: []))
+        // The flags of a debug build: the release check must drop `DEBUG` itself.
+        let report = try SFVerify.run(CompileOptions(files: [moduleFile], moduleName: "Traps", extraArguments: ["-D", "DEBUG"]))
 
         for (index, entry) in KnownTraps.entries.enumerated() {
             let function = try #require(
