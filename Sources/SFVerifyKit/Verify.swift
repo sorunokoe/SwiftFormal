@@ -361,6 +361,7 @@ package enum Verifier {
         }
         let reason = text.replacingOccurrences(of: SILError.supportedTypesNote, with: "")
         let table: [(String, String)] = [
+            ("rethrow a closure", "closures"),
             ("array of ", "arrays"), ("destroying a closure", "closures"), ("UNSUPPORTED: class ", "classes and objects"),
             ("UNSUPPORTED: protocol ", "existentials / protocols"), ("class parameter", "classes and objects"),
             ("class field", "classes and objects"), ("returned object", "classes and objects"),

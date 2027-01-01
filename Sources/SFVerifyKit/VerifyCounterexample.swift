@@ -40,6 +40,9 @@ extension Verifier {
             values = next
         }
         let names = approximations.sorted().joined(separator: ", ")
+        if approximations.isSubset(of: RandomSummary.names) {
+            return (.unknown, "can fail only for some values \(names) draws, which the inputs do not fix")
+        }
         // A floating-point result is exact except when it is NaN: then its sign and payload are left open.
         let examples =
             (approximations.contains("floating point") ? "the sign and payload of a NaN, " : "") + "string contents, hashes, array elements"

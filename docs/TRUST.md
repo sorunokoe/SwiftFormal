@@ -162,6 +162,29 @@ literal's handle is a hash of its bytes; a collision between two texts in one ru
   `Range` or `ClosedRange` parameter has `lowerBound <= upperBound`. `Range(uncheckedBounds:)` only asserts it, so in a
   `-O` caller an inverted range can reach a proof that relies on it (for example that `upperBound - lowerBound` of a
   `ClosedRange<UInt8>` cannot wrap).
+- **`random(in:)` and `Bool.random()`** (`SILRandom.swift`) with the system generator: the result is any value of the
+  range (a floating-point draw may equal the upper bound of a closed range), or any `Bool`. It traps exactly when the
+  range is empty, or, for `Double`, `Float`, `Float16` and `CGFloat`, when `upperBound - lowerBound` is not finite.
+  Trusted: the library's checks are these `_precondition`s. A claim that fails only for some draws is `undecided`.
+  `random(in:using:)` with your own generator is not read.
+- **`min()`, `max()` and `sorted()`** (`SILSequenceMembers.swift`) of an `Array` or `Set` of standard integers,
+  floating point, strings or characters: trusted not to trap (also with `NaN`) and to run none of your code.
+  `min()`/`max()` are nil exactly when empty; their value is computed only for an integer array literal, and is any
+  value otherwise. `sorted()` keeps the count; its elements are unknown. Other element types are not read.
+- **`reversed()` and `Array(…)`** (`SILSequenceViews.swift`): `reversed()` of an `Array`, its `count`, `isEmpty`,
+  `first` and `for-in`, and `Array(…)` of an array, a set, a reversed array or a slice. Counts are exact and elements
+  unknown, so an array literal's values are never read in the reversed order. Trusted: none of these traps except the
+  array iterator's index check.
+- **`dropFirst`, `dropLast`, `prefix`, `suffix` and `ArraySlice`** (`SILSlices.swift`) of an `Array` or `ArraySlice`:
+  the slice keeps the base's indices, so `startIndex`, `endIndex`, `count`, `isEmpty` and the traps are exact (a
+  negative argument; a subscript outside `startIndex ..< endIndex`, the library's `_checkSubscript`). Elements are any
+  value, also under an array literal. `==`, hashing, mutation and range subscripts of slices are not read. Trusted:
+  a slice parameter ends below 2^48, as an array's count does.
+- **`for-in` over `Set`, `Dictionary` and `zip`** (`SILCollectionIterators.swift`): a set's or dictionary's iterator
+  yields exactly `count` unknown elements. `zip` of two arrays or slices follows `Zip2Sequence` in the 6.4 source: it
+  asks the first iterator, then the second only if the first gave an element, and stops at the shorter one. Trusted:
+  iteration traps nowhere else. A set or dictionary bridged from Objective-C with elements of the wrong type is not
+  covered.
 - **`for-in` iterators** (`SILIterators.swift`) of `Range` and `ClosedRange` over standard integers, of `Array` (also
   `enumerated()` and `indices`), and `stride(from:to:by:)`/`stride(from:through:by:)` over `Int` are written from the
   6.4 source (stored properties in declaration order, `next()`). Trusted: this is what the library runs.
@@ -200,11 +223,14 @@ literal's handle is a hash of its bytes; a collision between two texts in one ru
 - **`Optional.map`/`flatMap`** with a closure literal of the calling function (`SILOptionalMap.swift`) run the inlined
   body when the optional holds a value, else give `nil`. Trusted: the library does exactly that (6.4 `Optional.swift`;
   generic, no body to pin), and a `@noescape` closure is never released, so it runs no deinit.
-- **`Array` closure calls** `map`, `filter`, `compactMap`, `first(where:)`, `contains(where:)`, `allSatisfy` and
-  `count(where:)` (`SILClosureCollections.swift`): trusted to call the closure once per element, in order, the
-  searches stopping at the first match (6.4 `Sequence.swift`, `Collection.swift`, `Array.swift`). An array of unknown
-  length is run on 8 elements at most, and such a proof is `undecided` (`bounded`), never `safe`
-  ([KNOWN-ISSUES](KNOWN-ISSUES.md) 20).
+- **`Array` closure calls** `map`, `filter`, `compactMap`, `first(where:)`, `contains(where:)`, `allSatisfy`,
+  `count(where:)`, `reduce`, `reduce(into:)` and `forEach` (`SILClosureCollections.swift`): trusted to call the closure
+  once per element, in order, the searches stopping at the first match (6.4 `Sequence.swift`, `Collection.swift`,
+  `Array.swift`; these symbols are not in the summary pin). A closure literal that captures a `var`
+  (`SILClosureCaptures.swift`) reads it and writes it back once per element reached; Swift's exclusivity rule is
+  trusted to keep anything else off the variable during the call. An array of unknown length is run on 8 elements at
+  most, and such a proof is `undecided` (`bounded`), never `safe` ([KNOWN-ISSUES](KNOWN-ISSUES.md) 20).
+- **`try!`** that gets an error calls `swift_unexpectedError`, trusted to never return: a trap.
 - **Existentials** (`any P`) follow the closure rule: destroying one destroys the value inside. Their content is never
   read, so printing one (`"\(tracker)"`) is refused.
 - **Generic calls** of your modules are read by replacing type parameters with the call's concrete types in the SIL
@@ -330,17 +356,18 @@ Foundation values are read only in part: see [KNOWN-ISSUES](KNOWN-ISSUES.md) 6 t
   not read.
 - **`unsupported`, with the reason:** other classes; a `~Copyable` type with a `deinit`, or a type containing one;
   calling a closure that is not a literal of the function; opening, casting or boxing an existential; `async`; `for-in`
-  over strings, dictionaries, sets, your own `Sequence` types, or `stride` over a type other than `Int`; code from
-  unread modules; a generic function on its own (for all T), calls with non-concrete types, conditional conformances,
-  and library generics without a summary; with `--no-opaque-calls`, any call with no body.
+  over strings, `Dictionary.keys` or `values`, `zip` of other sequences, your own `Sequence` types, or `stride` over a
+  type other than `Int`; code from unread modules; a generic function on its own (for all T), calls with non-concrete
+  types, conditional conformances, and library generics without a summary; with `--no-opaque-calls`, any call with no
+  body.
 - **Foreign objects:** creating, casting (`as?`), passing a block to, or printing one, `@objc` members of your
   classes, and types your classes subclass or conform to stay `unsupported`.
 - **Classes:** `begin_access [dynamic]` is read only where it cannot fail inside the function. A function with a class
   parameter is never `safe` (its caller may hold an access).
 - **Loops** in the scanned function use the invariant `true` at each header. `safe` or `contractHolds` holds for runs
   that end; termination is not proved. Loops in called functions are `unsupported`.
-  - `for-in` over a range, closed range, array, `enumerated()`, `indices` or `Int` stride uses the same proof. Array
-    elements are unknown, so safety that depends on them, or on the loop variable versus a count
+  - `for-in` over a range, closed range, array, slice, set, dictionary, `zip`, `enumerated()`, `indices` or `Int`
+    stride uses the same proof. Elements are unknown, so safety that depends on them, or on the loop variable versus a count
     (`for i in a.indices { a[i] }`), is `undecided`.
   - If that fails, a function with one loop and no `ensures` is tried by 2-induction (`SILUnwind.swift`): two header
     visits unrolled without a trap, and a safe returning iteration implies a safe next one. Also partial correctness.

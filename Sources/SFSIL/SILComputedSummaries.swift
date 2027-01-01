@@ -22,6 +22,14 @@ package enum ComputedSummary: Sendable, Hashable {
     case unicodeScalar(UnicodeScalarOperation)
     /// `signum()`, `isMultiple(of:)` or a comparison of integer tuples (`SILIntegerCalls.swift`).
     case integerCall(IntegerCall)
+    /// `min()`, `max()`, `sorted()` (`SILSequenceMembers.swift`).
+    case sequence(SequenceSummary)
+    /// `reversed()` and `Array(sequence)` (`SILSequenceViews.swift`).
+    case view(ViewOperation)
+    /// `dropFirst`, `dropLast`, `prefix`, `suffix` and `ArraySlice` (`SILSlices.swift`).
+    case slice(SliceOperation)
+    /// `random(in:)` and `Bool.random()` (`SILRandom.swift`).
+    case random(RandomSummary)
 }
 
 /// The operands of a computed call, as the encoder reads them.
@@ -70,6 +78,14 @@ extension ComputedSummary {
             return try operation.encode(call, in: c, module: module)
         case .opaqueValue(let value):
             return try encodeOpaqueValue(value, call, in: c, fresh: fresh)
+        case .random(let summary):
+            return try summary.encode(call, in: c, fresh: fresh)
+        case .sequence(let summary):
+            return try summary.encode(call, in: c, module: module, fresh: fresh)
+        case .view(let operation):
+            return try operation.encode(call, in: c, module: module, fresh: fresh)
+        case .slice(let operation):
+            return try operation.encode(call, in: c, module: module, fresh: fresh)
         case .integerWitness(let comparison):
             let (kind, signed, width) = (comparison.kind, comparison.signed, comparison.width)
             let operands = zip(call.inputs, call.conventions).filter { $1 != .out }.map(\.0).filter { !$0.isEmpty }

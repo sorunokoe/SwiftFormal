@@ -30,6 +30,21 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   exactly. Code with them was `unsupported` before.
 - Scan reads `#available` and `#unavailable`. The answer depends on the machine, so both branches are checked. Code with
   them was `unsupported` before.
+- Scan reads `reduce`, `reduce(into:)` and `forEach` on arrays with a closure literal, by the rules of `map` and
+  `filter` ([issue 20](docs/KNOWN-ISSUES.md#20-closures-over-arrays-unrolled-up-to-a-bound-by-design-for-now)). Their
+  closures, and the closures of the other array calls, may capture and change a local `var`.
+- Scan reads `try!`: it traps exactly when the callee throws.
+- Scan reads `random(in:)` on integers and floating point, and `Bool.random()`: any value of the range, a trap
+  exactly when the range is empty or (floating point) too wide. `random(in:using:)` is not read.
+- Scan reads `min()`, `max()` and `sorted()` on arrays and sets of standard types: nil exactly when empty, the count
+  kept, a value only for an integer array literal.
+- Scan reads `reversed()` of an array (also in `for-in`) and `Array(…)` of an array, a set or a reversed array: exact
+  counts, unknown elements.
+- Scan reads `dropFirst`, `dropLast`, `prefix` and `suffix` of arrays and slices, and `ArraySlice`'s `count`,
+  `startIndex`, `endIndex`, subscript and `for-in`: exact counts and indices (a slice keeps the base's indices),
+  unknown elements.
+- Scan reads `for-in` over a `Set`, a `Dictionary`, and `zip` of two arrays or slices: exact counts, unknown
+  elements. Such loops were `unsupported` before.
 
 ### Fixed
 
@@ -48,6 +63,10 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
   `Box<Array<Int>>` in the code. Its initializer and setters were `unsupported` ("INVALID SIL: store type mismatch").
 - The internal SAT solver refuses a literal that names no variable with a clear message instead of an overflow or
   "Index out of range" trap (KNOWN-ISSUES 1). No package path produced one.
+- A throwing or `rethrows` call Scan does not read is named in the `unsupported` reason, not reported as "unreachable
+  without a known failure call".
+- In a function with many blocks, a closure call's error path could be refused because another block's name starts with
+  its name (`bb2`, `bb20`).
 
 ## [0.2.0] - 2026-12-17
 

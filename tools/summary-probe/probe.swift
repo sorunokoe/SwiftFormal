@@ -77,7 +77,9 @@ public func arrays(_ a: [Int], _ i: Int) {
     for x in a { use(x) }
 }
 
-public func floats(_ d: Double, _ f: Float, _ rule: FloatingPointRoundingRule, _ i: Int, _ i32: Int32, _ u8: UInt8, _ u64: UInt64, _ u32: UInt32) {
+public func floats(
+    _ d: Double, _ f: Float, _ rule: FloatingPointRoundingRule, _ i: Int, _ i32: Int32, _ u8: UInt8, _ u64: UInt64, _ u32: UInt32
+) {
     use(d.isFinite)
     use(d.isNaN)
     use(d.isInfinite)
@@ -142,7 +144,10 @@ public func iteration(_ a: [Int], _ i: Int) {
     for x in 0...i { use(x) }
     for x in stride(from: 0, to: i, by: 2) { use(x) }
     for x in stride(from: 0, through: i, by: 2) { use(x) }
-    for (k, x) in a.enumerated() { use(k); use(x) }
+    for (k, x) in a.enumerated() {
+        use(k)
+        use(x)
+    }
     for k in a.indices { use(k) }
 }
 
@@ -254,4 +259,54 @@ public func tuples6(_ a: (Int, Int, Int, Int, Int, Int)) {
     use(a <= a)
     use(a > a)
     use(a >= a)
+}
+
+/// `random(in:)` and `Bool.random()` (`SILRandom.swift`).
+public func random(_ a: Int, _ b: Int, _ x: Double, _ y: Double) {
+    use(Int.random(in: a..<b))
+    use(Int.random(in: a...b))
+    use(Double.random(in: x..<y))
+    use(Double.random(in: x...y))
+    use(Bool.random())
+}
+
+/// `min()`, `max()` and `sorted()` (`SILSequenceMembers.swift`).
+public func sequences(_ a: [Int], _ s: [String]) {
+    use(a.min())
+    use(a.max())
+    use(s.sorted())
+}
+
+/// `reversed()` and `Array(sequence)` (`SILSequenceViews.swift`).
+public func views(_ a: [Int], _ s: Set<Int>) {
+    use(a.reversed().count)
+    use(Array(a.reversed()))
+    use(Array(s))
+    for x in a.reversed() { use(x) }
+}
+
+/// `dropFirst`, `dropLast`, `prefix`, `suffix` and `ArraySlice` (`SILSlices.swift`).
+public func slices(_ a: [Int], _ k: Int) {
+    var s = a.dropFirst()
+    s = s.dropLast()
+    use(s.dropFirst(k))
+    use(a.dropLast(k))
+    use(a.prefix(k))
+    use(a.suffix(k))
+    use(s.count)
+    use(s.startIndex)
+    use(s.endIndex)
+    use(s[k])
+    use(s.isEmpty)
+    use(s.first)
+    use(s.last)
+    use(Array(s))
+    for x in s { use(x) }
+}
+
+/// `for-in` over `Set`, `Dictionary` and `zip` (`SILCollectionIterators.swift`).
+public func collectionLoops(_ s: Set<Int>, _ d: [String: Int], _ a: [Int]) {
+    for x in s { use(x) }
+    for p in d { use(p) }
+    for p in zip(a, a.dropFirst()) { use(p) }
 }

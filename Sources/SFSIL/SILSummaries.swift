@@ -180,7 +180,7 @@ package enum StdlibSummary: Sendable, Hashable {
         collection("$sSmsSKRzrlE7popLast7ElementSTQzSgyF", "popLast()", .mutate(.popLast), .array)
         collection("$sSTsSQ7ElementRpzrlE8containsySbABF", "Sequence.contains(_:)", .search(.contains), .unknown)
         collection("$sSlsSQ7ElementRpzrlE10firstIndex2of0C0QzSgAB_tF", "Collection.firstIndex(of:)", .search(.firstIndex), .unknown)
-        addHashedCollections(to: &t)
+        addCollections(to: &t)
         collection(
             "$sSksSx5IndexRpzSnyABG7IndicesRtzSiAA_6StrideRTzrlE7indicesACvg", "RandomAccessCollection.indices", .read(.indices), .array)
         addRanges(to: &t)
@@ -249,7 +249,15 @@ extension StdlibSummary.Entry {
     /// an array-only entry (`StdlibSummary.array`) called on something that is not an array.
     package func arrayOperation(for substitutions: [String]) throws -> StdlibSummary.ArrayOperation? {
         guard let arrayOperation else { return nil }
-        if !onCollection || substitutions.count == 1 && TypeContext.arrayElement(substitutions[0]) != nil { return arrayOperation }
+        // A `ReversedCollection` of an array and an `ArraySlice` carry a count, so `isEmpty` and `first` (and a slice's
+        // `last`) read them like an array.
+        let readsAsArray =
+            substitutions.count == 1
+            && (TypeContext.arrayElement(substitutions[0]) != nil
+                || [.read(.isEmpty), .read(.first)].contains(arrayOperation) && ViewOperation.isReversedArray(substitutions[0])
+                || [.read(.isEmpty), .read(.first), .read(.last)].contains(arrayOperation)
+                    && SliceOperation.isArraySlice(substitutions[0]))
+        if !onCollection || readsAsArray { return arrayOperation }
         guard summary != .array else {
             throw SILError.unsupported("\(name) on <\(substitutions.joined(separator: ", "))>, which is not an array")
         }
