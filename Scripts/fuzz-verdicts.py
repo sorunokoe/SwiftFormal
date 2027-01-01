@@ -7,7 +7,9 @@
 
 Each round writes random Swift functions, asks `sfverify --json` for verdicts, then compiles the same file with a
 driver and runs it:
-- a `safe` function is called with boundary and random inputs. A trap is a false `safe`: a soundness bug (P0).
+- a `safe` function is called with boundary and random inputs. A trap is a false `safe`: a soundness bug (P0). The
+  same goes for a loop Scan left unproved but said "no input traps within N iterations" of: the generated loops run
+  at most 4 times.
 - every counterexample of a `mayTrap` function is run. An input that does not trap is a false alarm.
 - every function must be in the report.
 Exit 1 on any of these; the failing round stays in --out. Needs the pinned compiler.
@@ -23,8 +25,17 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+ATOM = r"(?:-?\d+|true|false|nil)"
+VALUE = re.compile(rf"{ATOM}|\({ATOM}(?:, {ATOM})*\)")  # a counterexample input the driver can pass
 WIDTHS = {"Int": 64, "Int8": 8, "UInt8": 8, "Int16": 16, "UInt16": 16, "Int32": 32, "UInt32": 32, "UInt": 64}
 SMALL = ["Int8", "UInt8", "Int16", "Int32", "Int"]
+TUPLES = ["(Int8, Bool)", "(Int, Int8)", "(UInt8, UInt8)"]
+COMPARISONS = ["<", "<=", "==", "!=", ">", ">="]
+
+
+def elements(kind):
+    """`["Int8", "Bool"]` for `(Int8, Bool)`."""
+    return kind[1:-1].split(", ")
 
 
 def signed(kind):
@@ -51,11 +62,16 @@ class Function:
         self.variables = []  # (name, type)
         self.params = []
         for position in range(rng.randint(1, 3)):
-            kind = rng.choice(SMALL + ["Bool", "Int8?", "Int?"])
+            kind = rng.choice(SMALL + ["Bool", "Int8?", "Int?"] + TUPLES)
             self.params.append((f"p{position}", kind))
-        self.variables += self.params
         self.lines = []
         self.counter = 0
+        for name, kind in self.params:
+            if kind.startswith("("):
+                for i, element in enumerate(elements(kind)):
+                    self.let(element, f"{name}.{i}")
+            else:
+                self.variables.append((name, kind))
         for _ in range(rng.randint(2, 9)):
             self.statement()
         self.lines.append(f"return {self.result()}")
@@ -94,8 +110,10 @@ class Function:
         rng = self.rng
         kind = rng.choice(SMALL)
         a = self.integer(kind)
-        compare = f"{a} {rng.choice(['<', '<=', '==', '!=', '>', '>='])} {self.operand(kind)}"
+        compare = f"{a} {rng.choice(COMPARISONS)} {self.operand(kind)}"
+        tuples = f"({a}, {self.operand(kind)}) {rng.choice(COMPARISONS)} ({self.operand(kind)}, {self.integer(kind)})"
         choices = [compare] * 4 + [
+            tuples,
             f"{a}.isMultiple(of: {self.operand(kind)})",
             f"{a}.signum() == {rng.choice([-1, 0, 1]) if signed(kind) else rng.choice([0, 1])}",
             f"{a}.addingReportingOverflow({self.operand(kind)}).overflow",
@@ -114,7 +132,7 @@ class Function:
         # Loops are rare: without `#invariant` Scan says unsupported, which tests nothing.
         shape = rng.choice(["binary"] * 12 + ["unary", "convert", "pick", "index", "optional", "switch",
                                               "guard", "precondition", "struct", "enum"] * 2
-                           + ["bool", "call", "loop"])
+                           + ["bool", "call", "loop", "wide", "scalar", "sequence", "iterate", "hashed", "math"])
         kind = rng.choice(SMALL)
         if shape == "binary":
             a = self.integer(kind)
@@ -140,10 +158,10 @@ class Function:
             condition = self.condition()
             self.let(kind, f"{condition} ? {self.integer(kind)} : {self.operand(kind)}")
         elif shape == "index":
-            elements = ", ".join(self.operand(kind) for _ in range(3))
+            values = ", ".join(self.operand(kind) for _ in range(3))
             index = self.integer(rng.choice(["Int8", "UInt8", "Int"]))
             position = rng.choice([f"Int({index})", f"Int({index} % 4)", f"Int(truncatingIfNeeded: {index}) & 3"])
-            self.let(kind, f"[{elements}][{position}]")
+            self.let(kind, f"[{values}][{position}]")
         elif shape == "optional":
             optional = rng.choice(["Int8?", "Int?"])
             base = optional[:-1]
@@ -180,6 +198,9 @@ class Function:
                     arguments.append(self.operand(param))
                 elif param == "Bool":
                     arguments.append(self.condition())
+                elif param.startswith("("):
+                    parts = [self.operand(e) if e in WIDTHS else self.condition() for e in elements(param)]
+                    arguments.append(f"({', '.join(parts)})")
                 else:
                     arguments.append(self.rng.choice(self.of(param) + ["nil"]))
             self.let("Int", f"{callee.name}({', '.join(arguments)})")
@@ -199,6 +220,87 @@ class Function:
                               f"    case .one(let x): x {rng.choice(['+', '&*'])} {self.operand('Int8')}\n"
                               f"    case let .two(x, y): x {rng.choice(['-', '/', '%'])} y }}")
             self.variables.append((out, "Int8"))
+        elif shape == "wide":
+            wide = rng.choice(["Int128", "UInt128"])
+            a, b = self.integer(rng.choice(list(WIDTHS))), self.integer(rng.choice(list(WIDTHS)))
+            name = self.new()
+            self.lines.append(f"let {name}: {wide} = {wide}({a}) {rng.choice(['+', '-', '*', '/', '%', '&*'])} "
+                              f"{wide}(truncatingIfNeeded: {b})")
+            if rng.random() < 0.5:
+                again = self.new()
+                big = rng.choice(["3", "18446744073709551616", "170141183460469231731687303715884105727"])
+                self.lines.append(f"let {again}: {wide} = {name} {rng.choice(['+', '*', '/', '&-'])} {big}")
+                name = again
+            self.let(kind, rng.choice([f"{kind}({name})", f"{kind}(truncatingIfNeeded: {name})",
+                                       f"{kind}(clamping: {name})", f"{kind}(exactly: {name}) ?? 1"]))
+        elif shape == "scalar":
+            byte, source = self.new(), self.integer(kind)
+            self.lines.append(f"let {byte} = Unicode.Scalar({self.integer('UInt8')})")
+            other = self.new()
+            value = rng.choice([f"UInt32(truncatingIfNeeded: {source})", f"Int(truncatingIfNeeded: {source})",
+                                f"UInt32(truncatingIfNeeded: {source}) &+ {rng.choice([0xD7FF, 0xDFFF, 0x10FFFF])}"])
+            self.lines.append(f"let {other}: Unicode.Scalar? = Unicode.Scalar({value})")
+            self.let("UInt32", rng.choice([
+                f"{other}!.value", f"{other}?.value ?? {byte}.value", f"{byte}.isASCII ? 1 : {byte}.value - 128",
+                f"{other}.map {{ $0 < {byte} ? 1 : 2 }} ?? 3", f"{byte}.value - 1",
+                f"{other} == {byte} ? {byte}.value : 1000 / ({byte}.value % 3)"]))
+        elif shape == "sequence":
+            xs = self.array(kind)
+            k, i = self.position(), self.position()
+            if rng.random() < 0.5:
+                self.let(kind, rng.choice([
+                    f"{xs}.min()!", f"{xs}.max() ?? {self.operand(kind)}", f"{xs}.sorted()[{i}]",
+                    f"Array({xs}.reversed())[{i}]", f"{xs}.dropFirst()[{i}]", f"{xs}.dropLast({k}).count == 0 ? 1 : 2",
+                    f"{xs}.prefix({k})[{i}]", f"{xs}.suffix({k})[{i}]", f"Array({xs}.dropFirst({k}))[{i}]"]))
+            else:
+                self.let("Int", rng.choice([
+                    f"{xs}.dropFirst({k}).count", f"{xs}.dropLast({k}).count", f"{xs}.prefix({k}).count",
+                    f"{xs}.suffix({k}).count", f"{xs}.dropFirst({k}).startIndex", f"{xs}.prefix({k}).endIndex",
+                    f"{xs}.reversed().count", f"{xs}.sorted().count"]))
+        elif shape == "iterate":
+            xs, ys = self.array(kind), self.array(kind)
+            total = self.new()
+            self.lines.append(f"var {total}: {kind} = {self.operand(kind)}")
+            step = rng.choice([f"{total} &+= x", f"{total} += x", f"{total} &*= x", f"{total} &+= {total} / x"])
+            source = rng.choice([f"{xs}.reversed()", f"{xs}.dropFirst({self.position()})", f"{xs}.sorted()",
+                                 f"{xs}.suffix({self.position()})", f"Set({xs})"])
+            if rng.random() < 0.25:
+                step = rng.choice([f"{total} &+= x &* y", f"{total} += x - y", f"{total} &+= x / y"])
+                self.lines.append(f"for (x, y) in zip({xs}, {ys}) {{ {step} }}")
+            else:
+                self.lines.append(f"for x in {source} {{ {step} }}")
+            self.variables.append((total, kind))
+        elif shape == "hashed":
+            name = self.new()
+            a, b = self.operand(kind), self.operand(kind)
+            if rng.random() < 0.5:
+                self.lines.append(f"let {name}: Set<{kind}> = [{a}, {b}]")
+                self.let("Int", rng.choice([f"{name}.count", f"100 / ({name}.count - 1)",
+                                            f"{name}.contains({self.operand(kind)}) ? 1 : 2"]))
+            else:
+                self.lines.append(f"let {name}: [{kind}: {kind}] = [{a}: {self.operand(kind)}, {b}: {self.operand(kind)}]")
+                key = self.operand(kind)
+                self.let(kind, rng.choice([f"{name}[{key}] ?? {self.operand(kind)}", f"{name}[{key}]!",
+                                           f"{name}[{a}]!"]))
+        elif shape == "math":
+            d = self.new()
+            self.lines.append(f"let {d}: Double = Double({self.integer(kind)}) {rng.choice(['+', '*', '/', '-'])} "
+                              f"Double({self.operand(kind)})")
+            self.let(kind, rng.choice([
+                f"{kind}(floor({d}))", f"{kind}(ceil({d}))", f"{kind}(exactly: round({d})) ?? 1",
+                f"{kind}(trunc({d}))", f"{kind}(sqrt({d}))", f"{kind}(fabs({d}))", f"{kind}({d}.rounded(.down))",
+                f"floor({d}) > 3 ? 1 : 2", f"sqrt({d}) < 0 ? 1 : 2", f"{kind}(pow({d}, 2))"]))
+
+    def array(self, kind):
+        name = self.new()
+        values = ", ".join(self.operand(kind) for _ in range(self.rng.randint(0, 3)))
+        self.lines.append(f"let {name}: [{kind}] = [{values}]")
+        return name
+
+    def position(self):
+        """A count or index: sometimes in range, sometimes anything."""
+        value = f"Int(truncatingIfNeeded: {self.integer(self.rng.choice(['Int8', 'Int']))})"
+        return self.rng.choice([value, f"({value} % 5)", f"({value} & 3)", str(self.rng.randint(0, 3))])
 
     def result(self):
         integers = [(name, kind) for name, kind in self.variables if kind in WIDTHS]
@@ -213,7 +315,9 @@ class Function:
         return f"func {self.name}({params}) -> Int {{\n{body}\n}}\n"
 
 
-HEADER = """struct Pair { var a: Int8; var b: Bool }
+HEADER = """import Foundation
+
+struct Pair { var a: Int8; var b: Bool }
 enum Shape { case none, one(Int8), two(Int8, Int8) }
 
 """
@@ -224,28 +328,41 @@ def literal(value):
         return "nil"
     if isinstance(value, bool):
         return "true" if value else "false"
+    if isinstance(value, tuple):
+        return f"({', '.join(map(literal, value))})"
     return str(value)
 
 
+def pool(kind):
+    if kind == "Bool":
+        return [True, False]
+    if kind.endswith("?"):
+        return [None] + boundaries(kind[:-1])
+    if kind.startswith("("):
+        return list(itertools.product(*map(pool, elements(kind))))
+    return boundaries(kind)
+
+
+def random_input(rng, kind):
+    if kind == "Bool":
+        return rng.choice([True, False])
+    if kind.endswith("?"):
+        return None if rng.random() < 0.1 else random_value(rng, kind[:-1])
+    if kind.startswith("("):
+        return tuple(random_input(rng, element) for element in elements(kind))
+    return random_value(rng, kind)
+
+
 def inputs_for(rng, function, limit):
-    pools = []
-    for _, kind in function.params:
-        if kind == "Bool":
-            pools.append([True, False])
-        elif kind.endswith("?"):
-            pools.append([None] + boundaries(kind[:-1]))
-        else:
-            pools.append(boundaries(kind))
-    combos = list(itertools.product(*pools))
-    if len(combos) > limit:
-        combos = rng.sample(combos, limit // 2)
-    randoms = []
-    for _ in range(limit // 4):
-        randoms.append(tuple(
-            rng.choice([True, False]) if kind == "Bool"
-            else (None if rng.random() < 0.1 else random_value(rng, kind[:-1])) if kind.endswith("?")
-            else random_value(rng, kind)
-            for _, kind in function.params))
+    pools = [pool(kind) for _, kind in function.params]
+    size = 1
+    for values in pools:
+        size *= len(values)
+    if size > limit:
+        combos = [tuple(rng.choice(values) for values in pools) for _ in range(limit // 2)]
+    else:
+        combos = list(itertools.product(*pools))
+    randoms = [tuple(random_input(rng, kind) for _, kind in function.params) for _ in range(limit // 4)]
     return combos + randoms
 
 
@@ -324,6 +441,7 @@ def round_of(seed, options, sfverify):
 
     by_name = {f["name"].split("(")[0]: f for f in report["functions"]}
     counts, cases, counterexamples, described = {}, {}, [], []
+    claims_nothing_traps = set()
     failures = 0
     for index, function in enumerate(functions):
         found = by_name.get(function.name)
@@ -333,17 +451,22 @@ def round_of(seed, options, sfverify):
             continue
         status = found["status"]
         counts[status] = counts.get(status, 0) + 1
-        if status == "safe":
+        bounded = status == "undecided" and "no input traps within" in found.get("detail", "")
+        if status == "safe" or bounded:
             cases[index] = inputs_for(rng, function, options.inputs)
+            if bounded:
+                claims_nothing_traps.add(index)
         elif status == "mayTrap":
             for example in [found.get("counterexample")] + found.get("moreTraps", []):
                 if not example:
                     continue
                 named = dict(text.split(" = ", 1) for text in example["inputs"] if " = " in text)
                 values = [named.get(name) for name, _ in function.params]
-                if all(v is not None and re.fullmatch(r"-?\d+|true|false|nil", v) for v in values):
+                if all(v is not None and VALUE.fullmatch(v) for v in values):
                     counterexamples.append((index, values))
                     described.append(example)
+                else:
+                    counts["counterexamples not run"] = counts.get("counterexamples not run", 0) + 1
     (directory / "main.swift").write_text(driver(functions, cases, counterexamples))
     built = compile_driver(directory, options.optimize)
     if built.returncode != 0:
@@ -362,7 +485,8 @@ def round_of(seed, options, sfverify):
             return 1, counts
         index, case = map(int, marker.split())
         values = ", ".join(map(literal, cases[index][case]))
-        print(f"seed {seed}: FALSE SAFE: {functions[index].name}({values}) trapped\n{functions[index].source()}")
+        claim = "FALSE NO-TRAP CLAIM" if index in claims_nothing_traps else "FALSE SAFE"
+        print(f"seed {seed}: {claim}: {functions[index].name}({values}) trapped\n{functions[index].source()}")
         failures += 1
         start = index + 1
     for position, (index, values) in enumerate(counterexamples):
