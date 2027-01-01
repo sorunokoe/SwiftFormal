@@ -261,6 +261,13 @@
    "kind": "body",
    "name": "RawRepresentable.hash(into:)"
   },
+  "$sSZss17FixedWidthIntegerRzrlE10isMultiple2ofSbx_tF": {
+   "body": "sha256:8a306c0321f522c9a76dfaa516a1824de33b622b3d11ccb4aea64113e6ff46d5",
+   "closure": "sha256:fec25964f2332fe6e1b79cc6592b8d7bef3a598aa5770349904dfee0ca63cebe",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "isMultiple(of:)"
+  },
   "$sSa10startIndexSivg": {
    "body": "sha256:caa701870d52288912ed17f3f0add99e7751d3e77f44032cd84ece34a15ed73d",
    "closure": "sha256:485893b229f08bc6c7609a9d4947b97f5ce5cbe1a55bc745034812702cacae72",
@@ -586,6 +593,13 @@
    "kind": "body",
    "name": "Set.removeAll()"
   },
+  "$sSi6signumSiyF": {
+   "body": "sha256:565488a8c33faae1b62347af61fa720a49b3993e7302e051a875d7838b5eaf36",
+   "closure": "sha256:8cd271e38249fea466cd39d5041098fe068082cafa9fff4b8caf76a15b0e97a2",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "Int.signum()"
+  },
   "$sSksSx5IndexRpzSnyABG7IndicesRtzSiAA_6StrideRTzrlE7indicesACvg": {
    "body": "sha256:eebb8f909e96bb150e9b3acc515f55e1f2a7801ff4abd5f29a52a9ef013dcbba",
    "closure": "sha256:936924d5687f71e6576aa4597e1592be66266be7f0b791cdf41f46a510b1d306",
@@ -648,6 +662,20 @@
    "closureSize": 1,
    "kind": "body",
    "name": "Range.contains(_:)"
+  },
+  "$sSu6signumSuyF": {
+   "body": "sha256:c606933190f1d25786a4a3abd937d16df49b3ac489813b73ce35eb1db4f950e3",
+   "closure": "sha256:4f6080aaa884ddfb41ed57ebe576a145aaba11b710c2ee788128b535f66936c6",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "UInt.signum()"
+  },
+  "$sSzsE10isMultiple2ofSbx_tF": {
+   "body": "sha256:8bcf841aacfd05b4f3ec804b6cacdf56470bf51c9428290429a0a23ae9fe2e95",
+   "closure": "sha256:dafe8bf25f0e5673fbaf7e544267c5195221e9bccec163e98f71d8b07d1baaf9",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "isMultiple(of:)"
   },
   "$sSzsE11descriptionSSvg": {
    "declaration": "sha256:3b18fc9d40ad855e279f3e330accb5a921b6f5af19cb9e45e249512776525f5d",
@@ -717,6 +745,76 @@
    "kind": "body",
    "name": "PartialRangeThrough.init(_:)"
   },
+  "$ss1goiySbx_q_q0_q1_q2_q3_t_x_q_q0_q1_q2_q3_ttSLRzSLR_SLR0_SLR1_SLR2_SLR3_r4_lF": {
+   "body": "sha256:42dbc85eda73ef0ee521757ba7e0617fbb0adb87d62c9201e0e599f180aafecd",
+   "closure": "sha256:e63efd9a01c5941645e7fb54c712e0369e09d408246a073e97a7aa30dd3cedf5",
+   "closureSize": 5,
+   "kind": "body",
+   "name": "> on 6-tuples"
+  },
+  "$ss1goiySbx_q_q0_q1_q2_t_x_q_q0_q1_q2_ttSLRzSLR_SLR0_SLR1_SLR2_r3_lF": {
+   "body": "sha256:32bbfda951739e12355164138aa2e4f750b68e3f570234aef894253bcb9f9914",
+   "closure": "sha256:7f4affddbabfc521bd999bd3858a3c34f6c4bb7abf62526534c3080707c6b41d",
+   "closureSize": 4,
+   "kind": "body",
+   "name": "> on 5-tuples"
+  },
+  "$ss1goiySbx_q_q0_q1_t_x_q_q0_q1_ttSLRzSLR_SLR0_SLR1_r2_lF": {
+   "body": "sha256:12f8baab1498f2518f3d06d92546cd32e80872b7e8f4c90888fdc81846511f8b",
+   "closure": "sha256:4557b174cb628b061e4b9153d19be5004f1d0d0e04c3520c2a31c2c40dc79f40",
+   "closureSize": 3,
+   "kind": "body",
+   "name": "> on 4-tuples"
+  },
+  "$ss1goiySbx_q_q0_t_x_q_q0_ttSLRzSLR_SLR0_r1_lF": {
+   "body": "sha256:fd526c677f27b3133d2d0b834622d7832e6e01f4cc5a824647ce22fd6839d1ac",
+   "closure": "sha256:384bc0dac132d013f388b4ae1bb1831af5c559fb789e6368f776fc60ace79ecb",
+   "closureSize": 2,
+   "kind": "body",
+   "name": "> on 3-tuples"
+  },
+  "$ss1goiySbx_q_t_x_q_ttSLRzSLR_r0_lF": {
+   "body": "sha256:04cfaeae7247f5c725438a41e63bdbf15fb1030fd47dfd6f64939a572ba2f37b",
+   "closure": "sha256:1c350061bfe6243171868432ce40179c65aeff61899d15e5b6ce0dd7c521d875",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "> on 2-tuples"
+  },
+  "$ss1loiySbx_q_q0_q1_q2_q3_t_x_q_q0_q1_q2_q3_ttSLRzSLR_SLR0_SLR1_SLR2_SLR3_r4_lF": {
+   "body": "sha256:7197a5f148b30f434580525e3d74507b6f9795d764427756207648b9b828de5f",
+   "closure": "sha256:70de3afca14a9069ecf9f9cf260c4752262eef89d9a678b8b9bd0cb81d9e5ad3",
+   "closureSize": 5,
+   "kind": "body",
+   "name": "< on 6-tuples"
+  },
+  "$ss1loiySbx_q_q0_q1_q2_t_x_q_q0_q1_q2_ttSLRzSLR_SLR0_SLR1_SLR2_r3_lF": {
+   "body": "sha256:dd3a34fbc2c75fb0bd2efd4e672270aaa8f7b9fb527add3e41ce3d5f63345409",
+   "closure": "sha256:acbd5786f12502da98d97141728b3eb90a0eb95118096c9a048f1a441ad8ecf5",
+   "closureSize": 4,
+   "kind": "body",
+   "name": "< on 5-tuples"
+  },
+  "$ss1loiySbx_q_q0_q1_t_x_q_q0_q1_ttSLRzSLR_SLR0_SLR1_r2_lF": {
+   "body": "sha256:52c0f283f3c1d56fd867e8fbeab3ef5df98e0094240615b1fcd891315db62b9c",
+   "closure": "sha256:9bfbd7635988d5346ed1f01d3e58a68cca79a00503d9aa7fbd51c330792ed6e3",
+   "closureSize": 3,
+   "kind": "body",
+   "name": "< on 4-tuples"
+  },
+  "$ss1loiySbx_q_q0_t_x_q_q0_ttSLRzSLR_SLR0_r1_lF": {
+   "body": "sha256:e35f2a6f15428057ea0d6bff862f1934423f7523d0363ebe67539f6a92c3ac41",
+   "closure": "sha256:85c0e515de8a7604e61147ac7dd4b25ff301899e9d211fa17a8d2c3b6dcf9f4c",
+   "closureSize": 2,
+   "kind": "body",
+   "name": "< on 3-tuples"
+  },
+  "$ss1loiySbx_q_t_x_q_ttSLRzSLR_r0_lF": {
+   "body": "sha256:b6aebcfae2facc65d99ca8769d6180f827eadd7a6506bafae0209274225d39f1",
+   "closure": "sha256:58e9c9f637b7d421bb4f5ff43915b336bb55bab535467e87d9da20de3fe0b0a2",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "< on 2-tuples"
+  },
   "$ss21StrideThroughIteratorV4nextxSgyF": {
    "body": "sha256:ede6473711bd3a98b4d4a1e02ddc6cb70ea59a72b5151ab0f63dfa7407b0c3a9",
    "closure": "sha256:5b988c0c28fc018abdfee5627d983665dac612b55fd003009de85da32fc079da",
@@ -778,6 +876,146 @@
    "kind": "body",
    "name": "an array literal"
   },
+  "$ss2eeoiySbx_q_q0_q1_q2_q3_t_x_q_q0_q1_q2_q3_ttSQRzSQR_SQR0_SQR1_SQR2_SQR3_r4_lF": {
+   "body": "sha256:a387a35cfd163b1883a5c68f4c58443e8c385d4fac4c1bbb9d6de66ffac05a8c",
+   "closure": "sha256:69aec12919977282f7eaed48079af1c13a0a159e67a87fc19234532bbb4ccb22",
+   "closureSize": 5,
+   "kind": "body",
+   "name": "== on 6-tuples"
+  },
+  "$ss2eeoiySbx_q_q0_q1_q2_t_x_q_q0_q1_q2_ttSQRzSQR_SQR0_SQR1_SQR2_r3_lF": {
+   "body": "sha256:bb775359bad1f6ce4d23fcfa3d097d82d6e8724da3aabeaeb9ed68207b902fdd",
+   "closure": "sha256:51d045e6c676f40c115b785624a64c11a9f16d450d82a960afd04c41155dc4b8",
+   "closureSize": 4,
+   "kind": "body",
+   "name": "== on 5-tuples"
+  },
+  "$ss2eeoiySbx_q_q0_q1_t_x_q_q0_q1_ttSQRzSQR_SQR0_SQR1_r2_lF": {
+   "body": "sha256:8f30da28176a10edfac3f0234f94056ae13e778f4689e41647e7944d3494d1cc",
+   "closure": "sha256:bcd583f1b9764b5044ae43d3f96674431b2eba109b6eaf00b8749509da97b56b",
+   "closureSize": 3,
+   "kind": "body",
+   "name": "== on 4-tuples"
+  },
+  "$ss2eeoiySbx_q_q0_t_x_q_q0_ttSQRzSQR_SQR0_r1_lF": {
+   "body": "sha256:55a1db304519ae898eb2a6a45d00fcea305d310862e9e76aaee4bdb162868dbd",
+   "closure": "sha256:6909866d33d07a044deb4dba85eb486fb127a1e4c66fe1120af7b5cdbd22d195",
+   "closureSize": 2,
+   "kind": "body",
+   "name": "== on 3-tuples"
+  },
+  "$ss2eeoiySbx_q_t_x_q_ttSQRzSQR_r0_lF": {
+   "body": "sha256:3d9803ab12e89d6431b3cf5da918e37d23bef74a55084b2a7ef93e11d32323c3",
+   "closure": "sha256:e70ea4bc81ddf715a5e805a23350f40e3ed924015d4b79319e33945a71000329",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "== on 2-tuples"
+  },
+  "$ss2geoiySbx_q_q0_q1_q2_q3_t_x_q_q0_q1_q2_q3_ttSLRzSLR_SLR0_SLR1_SLR2_SLR3_r4_lF": {
+   "body": "sha256:4848c84eb030552429687d1cc77f464bd88f6409c234c49bb9a190387de12c34",
+   "closure": "sha256:1ce923503ec5f0846599749ec023b1261c2aa6884cfff732fe993d7820f3e4a5",
+   "closureSize": 5,
+   "kind": "body",
+   "name": ">= on 6-tuples"
+  },
+  "$ss2geoiySbx_q_q0_q1_q2_t_x_q_q0_q1_q2_ttSLRzSLR_SLR0_SLR1_SLR2_r3_lF": {
+   "body": "sha256:28ee35053cba6a9a8b30b168f67479d8d3988102f600df5787d468d6fd3cc887",
+   "closure": "sha256:1f62754a1e377d9bb664d85022abf8ce6d4d8394e489045b490d1df09622e601",
+   "closureSize": 4,
+   "kind": "body",
+   "name": ">= on 5-tuples"
+  },
+  "$ss2geoiySbx_q_q0_q1_t_x_q_q0_q1_ttSLRzSLR_SLR0_SLR1_r2_lF": {
+   "body": "sha256:078cbe37f4d5929cb55714d1aca1077542c92b7df84789752fc9883a81d99afa",
+   "closure": "sha256:322d03fbf06b31ceac95f7a0501eb5681c05cd78d61343f8b740d4f86b069a4d",
+   "closureSize": 3,
+   "kind": "body",
+   "name": ">= on 4-tuples"
+  },
+  "$ss2geoiySbx_q_q0_t_x_q_q0_ttSLRzSLR_SLR0_r1_lF": {
+   "body": "sha256:157667a796b1018262e1041559e8914440c6900b41987b49d567786b3e23a49a",
+   "closure": "sha256:1edb497790899e951c65aa2bc848ace797f680447f8e07f413b4acb29d9dab93",
+   "closureSize": 2,
+   "kind": "body",
+   "name": ">= on 3-tuples"
+  },
+  "$ss2geoiySbx_q_t_x_q_ttSLRzSLR_r0_lF": {
+   "body": "sha256:3315fe97f69731c7109fb67c3bc8b237f50d1e124f711c8b810454a0685df2e3",
+   "closure": "sha256:ebb52328928ae614898e0229cd4bfdbc777325bf007596f55e53efb9eb08cb99",
+   "closureSize": 1,
+   "kind": "body",
+   "name": ">= on 2-tuples"
+  },
+  "$ss2leoiySbx_q_q0_q1_q2_q3_t_x_q_q0_q1_q2_q3_ttSLRzSLR_SLR0_SLR1_SLR2_SLR3_r4_lF": {
+   "body": "sha256:2cc8a016aacaaa014fdb24366eb9fe07109e7216591f53f03b0dca9d2b8a804a",
+   "closure": "sha256:a2b675f97ef6b7dc1d9afa23568767f088031d5a4c71eb790f6d6862068c1059",
+   "closureSize": 5,
+   "kind": "body",
+   "name": "<= on 6-tuples"
+  },
+  "$ss2leoiySbx_q_q0_q1_q2_t_x_q_q0_q1_q2_ttSLRzSLR_SLR0_SLR1_SLR2_r3_lF": {
+   "body": "sha256:a1fde866c5b6c7a3f379586bb8b67114ba2ea0598d915bf40c50daaaaeaea7ef",
+   "closure": "sha256:a4ea9fc71cc0280a2ccc75a53dc4fe3b3ce1605fed9f7f7676c5b61258b07dce",
+   "closureSize": 4,
+   "kind": "body",
+   "name": "<= on 5-tuples"
+  },
+  "$ss2leoiySbx_q_q0_q1_t_x_q_q0_q1_ttSLRzSLR_SLR0_SLR1_r2_lF": {
+   "body": "sha256:8f29d9253d7d0859055bec7fe53425906fe8200d84535a2fbb34a2f09a52f2f2",
+   "closure": "sha256:8ef5afe5c32dc01433f280a0877a38ee48e7d233a53b6d3d5fab9c536d1d1e67",
+   "closureSize": 3,
+   "kind": "body",
+   "name": "<= on 4-tuples"
+  },
+  "$ss2leoiySbx_q_q0_t_x_q_q0_ttSLRzSLR_SLR0_r1_lF": {
+   "body": "sha256:6168f390bf9311ad798efdfd4160f70a753ad1a9dc49901bab1353b2ad02c543",
+   "closure": "sha256:9624179738378cad6052ba4f11cf3fa534e6b555dd35734a69cb681cd2303480",
+   "closureSize": 2,
+   "kind": "body",
+   "name": "<= on 3-tuples"
+  },
+  "$ss2leoiySbx_q_t_x_q_ttSLRzSLR_r0_lF": {
+   "body": "sha256:148349ec8208fc8476a37775913aedbe235f98cad218ed1b6e0830860e6fb14f",
+   "closure": "sha256:749571eeb13b4e678646546a8a3030a6b26a91c4244b5d71e05e933c6f4127ff",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "<= on 2-tuples"
+  },
+  "$ss2neoiySbx_q_q0_q1_q2_q3_t_x_q_q0_q1_q2_q3_ttSQRzSQR_SQR0_SQR1_SQR2_SQR3_r4_lF": {
+   "body": "sha256:5bd95abed4e68a0d674c491a9668e8b050966eebbdba2fee92490bf6ff192f92",
+   "closure": "sha256:488e1d938ec4fa2e2d9c0994e659165f424fbbd5d7d7d5f4b96cfa78396cd08a",
+   "closureSize": 5,
+   "kind": "body",
+   "name": "!= on 6-tuples"
+  },
+  "$ss2neoiySbx_q_q0_q1_q2_t_x_q_q0_q1_q2_ttSQRzSQR_SQR0_SQR1_SQR2_r3_lF": {
+   "body": "sha256:d81369c7719443d168c08b4c4546981884237aa0043bd9448f05b9890b91e0da",
+   "closure": "sha256:db5d62ab2fa36347d48a8079b9637ebbefd2ab24e6696a527ad6e054721137d9",
+   "closureSize": 4,
+   "kind": "body",
+   "name": "!= on 5-tuples"
+  },
+  "$ss2neoiySbx_q_q0_q1_t_x_q_q0_q1_ttSQRzSQR_SQR0_SQR1_r2_lF": {
+   "body": "sha256:36dfb817902aca6a03eb1885677153f8aef35deac7fd9bf084112380ce49d194",
+   "closure": "sha256:261abd21d9f503f336a99c3088707be53d7b599229b142ba4693266300681b88",
+   "closureSize": 3,
+   "kind": "body",
+   "name": "!= on 4-tuples"
+  },
+  "$ss2neoiySbx_q_q0_t_x_q_q0_ttSQRzSQR_SQR0_r1_lF": {
+   "body": "sha256:acb7584e908d98d072a576bee859e5eeb78abe65174da61ed25f6761a8b91b93",
+   "closure": "sha256:72c08d60d8f4b1810a5da6652f21e9268d9b1770ef08487af523d507fe1484ba",
+   "closureSize": 2,
+   "kind": "body",
+   "name": "!= on 3-tuples"
+  },
+  "$ss2neoiySbx_q_t_x_q_ttSQRzSQR_r0_lF": {
+   "body": "sha256:d7e3d5047f1ae62becb3cff88172fa423be190bc9c392138fa706090ccfa90e7",
+   "closure": "sha256:0690b47986b067745300e2b4f8050fe37a33b8f2cdc2f31db16e9075a7e12e35",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "!= on 2-tuples"
+  },
   "$ss3absyxxSLRzs13SignedNumericRzlF": {
    "body": "sha256:b6caf81ae601bcb15719bde55cff098e4c960dae973712391acaeca42c98a4fb",
    "closure": "sha256:778ee22080a3f438b01bdbcd04f0de13f9327a1c56f7e231e24d04f43634e19f",
@@ -805,6 +1043,41 @@
    "closureSize": 1,
    "kind": "body",
    "name": "min(_:_:)"
+  },
+  "$ss4Int8V6signumAByF": {
+   "body": "sha256:15d827c5adeb1c984a6a8edad923801e0382f3e1da800dd2fe3ee9a2fe1816e3",
+   "closure": "sha256:a12a2cae6afc1743b54b6e51899618fbf121250b534332367f8605b2476b98c4",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "Int8.signum()"
+  },
+  "$ss5Int16V6signumAByF": {
+   "body": "sha256:202d30eea74eb0f45e09fbcffee91a04c714ac617642fa8c9e9da5f145e3e85f",
+   "closure": "sha256:f545134f54739fe4ec14cbaa00c88366affd46e926d66e5584ef1bdd5514bd21",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "Int16.signum()"
+  },
+  "$ss5Int32V6signumAByF": {
+   "body": "sha256:b8be7d6859c9b2be9d6b2048139c13edb98b21dabbb76acdab875ebbc0d7d01b",
+   "closure": "sha256:2fd5be575a4ebf88ef5787eb15d4f09559b51e91fa597bc207089890a27447da",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "Int32.signum()"
+  },
+  "$ss5Int64V6signumAByF": {
+   "body": "sha256:799581d5ca83bfaed02d3ba12e14c10c6c4763a9a26af1a732a8006991a933c4",
+   "closure": "sha256:cf97f4340c36a71f1044b5e30e0b2379a1699edd8b35b568de558090802185a0",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "Int64.signum()"
+  },
+  "$ss5UInt8V6signumAByF": {
+   "body": "sha256:6ece6d394ed125d85377f7af9780d378145839c940b4ecc8f7c19002687deed9",
+   "closure": "sha256:5bf6fc17596093f2cf65c509a99939e6251219ab93ca17662fbfa2d85776d444",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "UInt8.signum()"
   },
   "$ss6HasherV7combineyyxSHRzlF": {
    "body": "sha256:6602028a06a8a04bed586784eeb9103d75fdf0cceb8ca9556c8eb132ae61afea",
@@ -836,6 +1109,27 @@
    "closureSize": 3,
    "kind": "body",
    "name": "Int128.init(_:)"
+  },
+  "$ss6UInt16V6signumAByF": {
+   "body": "sha256:da3e4e554542775f867b4218b316d6b0886b3663f1288e8319a2b1c63f5b82f0",
+   "closure": "sha256:d546475ed99f34930e86bd60128d08d955611345e04c550584f3e5707c5604c3",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "UInt16.signum()"
+  },
+  "$ss6UInt32V6signumAByF": {
+   "body": "sha256:eae2c005bf357021b531ea8e988e9f62bfd65b3f5e1fff7af405246e1d7833c1",
+   "closure": "sha256:7ebdbb36e8085598afa7a5a8a255206a494847399b7e40f16ce53f356d586099",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "UInt32.signum()"
+  },
+  "$ss6UInt64V6signumAByF": {
+   "body": "sha256:f805564babeabb873e0a72edc898cef75280f5f294886e6a161038329102a3d4",
+   "closure": "sha256:10a82f21bbd7992fa70e04963aee94cef1f8dc8c07a6cab8cc5264193ec95ea5",
+   "closureSize": 1,
+   "kind": "body",
+   "name": "UInt64.signum()"
   },
   "$ss6stride4from2to2bys8StrideToVyxGx_x0E0QztSxRzlF": {
    "body": "sha256:5ef88c43e835af2624ab323c96661e6ef740165a3e31204760bdc8fbfcc02663",

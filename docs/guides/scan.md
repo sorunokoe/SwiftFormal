@@ -123,6 +123,7 @@ replaced by its promise; `swiftformal check` does not.
 | Reads | Notes |
 |---|---|
 | Integers, `Bool`, enums, `Optional`, structs, tuples | Also types nested in extensions. |
+| `signum()`, `isMultiple(of:)`, `==`/`<` on tuples | Exact on integers and tuples of 2 to 6 integers. Tuples holding other types are not read. |
 | `Int128`, `UInt128` | Exact. Some calls (`clamping:`, `exactly:`, `min`/`max`) are not read. |
 | `Unicode.Scalar` | An input is always a scalar value. `.value`, comparisons, `isASCII` and the integer initializers are exact. |
 | `CGPoint`, `CGSize`, `CGRect`, `CGVector` | Stored fields, memberwise initializers, `.zero`. Fields are `CGFloat`, or `Double` with Foundation alone. Computed members (`CGRect.width`) are not read. |
