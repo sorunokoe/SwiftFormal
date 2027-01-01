@@ -8,9 +8,9 @@ Modules, allowed dependencies, how a Scan request flows, and where to add things
 
 | Layer | Modules | Rule |
 |---|---|---|
-| **Front doors** (the three products: public, documented, versioned) | `SwiftFormal` (app code: Walk, `@Verify`, `#requires`, `#ensures`), `SwiftFormalTesting` (tests: `Prove`, the one way to walk, and symbolic proofs, the `SFProve` facade, which it re-exports), the `swiftformal` command (`check`, `check --gate`, `doctor`, `lsp`, `strings`) | `public`; every public declaration has a `///` comment (`Scripts/check-doc-coverage.py`) |
+| **Front doors** (the three products: public, documented, versioned) | `SwiftFormal` (app code: Walk, `@Verify`, `#requires`, `#ensures`), `SwiftFormalTesting` (tests: `Prove`, the one way to walk, and symbolic proofs, the `SFProve` facade, which it re-exports), the `swiftformal` command (`check`, `check --gate`, `crashes`, `doctor`, `lsp`, `strings`) | `public`; every public declaration has a `///` comment (`Scripts/check-doc-coverage.py`) |
 | **Maintainers' tools** (executable targets, no product) | `sfverify` (Scan, for the golden scan, metrics, corpus and mutation lanes), `sfgen` | built from a checkout (`swift build --product sfverify`). Their flags and the scan `--json` [schema](schemas/scan-report.schema.json) are recorded by `Scripts/check-cli.py` |
-| **Engine room** | `SFCNF`, `SFSAT`, `SFCheck`, `SFBV`, `SFSemantics`, `SFSIL`, `SFLLVM`, `SFVerifyKit`, `SFCrossCheck`, `SFGenKit`, `SFLanguageServer`, `SwiftFormalMacros` | `package` access, so outside code cannot use them ([ADR 0003](decisions/0003-package-access-for-engines.md)). None of them is a product. |
+| **Engine room** | `SFCNF`, `SFSAT`, `SFCheck`, `SFBV`, `SFSemantics`, `SFSIL`, `SFLLVM`, `SFVerifyKit`, `SFCrossCheck`, `SFCrashMap`, `SFGenKit`, `SFLanguageServer`, `SwiftFormalMacros` | `package` access, so outside code cannot use them ([ADR 0003](decisions/0003-package-access-for-engines.md)). None of them is a product. |
 | **Test support** | `SFTestSupport` (`Tests/Support`) | test tags only; production code never imports it |
 
 | Engine module | Role |
@@ -24,6 +24,7 @@ Modules, allowed dependencies, how a Scan request flows, and where to add things
 | `SFLLVM` | A second reader, for LLVM IR ([ADR 0008](decisions/0008-sfllvm-status.md)). |
 | `SFCrossCheck` | `sfverify --cross-check`: `SFLLVM` checks each proof Scan made, through SFVerifyKit's `ProofCrossChecker`. `swiftformal` does not link it. |
 | `SFVerifyKit` | The Scan driver: runs the compiler, verifies every function, builds the report, runs the gate. |
+| `SFCrashMap` | The code behind `swiftformal crashes`: reads a built program (Mach-O, dSYM) and lists the crash checks left at the user's lines. Shares no code with Scan and proves nothing ([guide](guides/crashes.md)). |
 | `SFGenKit` | The code behind `sfgen`. |
 | `SFLanguageServer` | The code behind `swiftformal lsp`: JSON-RPC framing, generation and staleness store, run scheduler, and a runner that starts `swiftformal check --json` as a killable child process ([editor guide](guides/editor.md)). It reads check reports; it does not prove. |
 | `SwiftFormalMacros` | The compiler plugin that expands `@Verify`, `@Finite`, `#requires`, `#ensures`. |
@@ -43,6 +44,7 @@ SFCNF  <--  SFSAT, SFCheck, SFBV  <--  SFProve  <--  SFSIL  <--  SFVerifyKit  <-
 
 SFGenKit  <--  sfgen
 SFVerifyKit  <--  SFLanguageServer  <--  swiftformal (check, doctor, lsp, strings)  -->  SFVerifyKit
+SFCrashMap  <--  swiftformal (crashes)
 ```
 
 An arrow means "is imported by". Allowed edges: `Scripts/sandboxes.py`; `Scripts/check-layering.py` fails on any other

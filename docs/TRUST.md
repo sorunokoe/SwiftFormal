@@ -11,6 +11,7 @@ with [MENTAL-MODEL.md](MENTAL-MODEL.md). If this page and the code disagree, the
 | Walk (`Prove`) | Compiler, your `Domain`, the enumerator | Counterexamples replay on the real function | Domain builders |
 | Symbolic proofs (`SFProve`) | Compiler, bit-blaster, your `SymbolicInt` copy, multiplication lemmas | Every `proved`, by `SFCheck` | Encoding and lemmas against real execution |
 | Editor (`swiftformal lsp`) | Edit and file events; staleness by package | Shows `swiftformal check` results only | — |
+| Crash map (`swiftformal crashes`) | The optimizer removes only checks that cannot fail; our reader of the built program; Xcode's `atos` and `dwarfdump` | Nothing: it proves nothing | Listing against programs with known crashes |
 
 ## Scan (`swiftformal check`) and the Build Gate (`--gate`)
 
@@ -447,6 +448,18 @@ and nothing the server was told about since could have changed it.
 - **Not claimed:** unsaved text (never checked); code the last check did not read; code after an edit. `⚠ stale` and
   `? unchecked` are never proofs; a stale verdict comes back only from a check of the new text. A
   `~ walked … (sample)` lens is evidence, not proof.
+
+## The crash map (`swiftformal crashes`)
+
+The crash map makes no claim of safety, so nothing in it is proved or checked by `SFCheck`. What its list rests on:
+
+- The compiler removes only checks that can never fail, so each check left in the optimized code is a place the program
+  can stop. A listed line may still never stop it.
+- Reading the program: our Mach-O and arm64 reader (`brk`, and calls to functions that never return, from a list), and
+  Xcode's `atos` and `dwarfdump` for the lines. A missed instruction or a wrong line gives a shorter or wrong list.
+- Which checks of standard library copies to show is a hand-written list of arguments a caller can get wrong.
+- An empty list is **not** a proof: Apple frameworks, memory faults, deadlocks and data races are not read
+  ([guide](guides/crashes.md#what-it-does-not-see)).
 
 ## The trusted core is kept small and independent
 

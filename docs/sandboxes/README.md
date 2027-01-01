@@ -27,6 +27,7 @@ A sandbox is one small piece of SwiftFormal that builds, tests and runs on its o
 | [SwiftFormalScaling](SwiftFormalScaling.md) | Scaling curves (only with `SWIFTFORMAL_BENCH`) | none | macOS | needs `-enable-testing` |
 | [SwiftFormalCLI](SwiftFormalCLI.md) | The `swiftformal` command: logic first, then walks | none | macOS | none of its own |
 | [SFLanguageServer](SFLanguageServer.md) | `swiftformal lsp`: verdicts in the editor, never stale ✓ | `SFLanguageServerTests` | macOS | a change no watcher reports is caught only for the function's own file |
+| [SFCrashMap](SFCrashMap.md) | `swiftformal crashes`: crash checks left in the built program | `SFCrashMapTests` | macOS | nothing inside Apple's frameworks |
 | [SFGenKit](SFGenKit.md) | Generates walk domains from symbol graphs | `SFGenKitTests` | macOS | no end-to-end check |
 | [sfgen](sfgen.md) | The maintainers' generator command (no product) | none | macOS | no consumer in this repository |
 | [SFTestSupport](SFTestSupport.md) | Test tags `.slow` and `.oracle` for the lanes | none | macOS | `swift test` cannot select tags yet |

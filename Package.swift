@@ -141,12 +141,15 @@ if ProcessInfo.processInfo.environment["SWIFTFORMAL_BENCH"] != nil {
         ))
 }
 
-// `swiftformal lsp`, the language server (docs/guides/editor.md), uses Darwin's process and file APIs, so it is built on
-// macOS only; elsewhere `swiftformal` has no `lsp` command.
+// `swiftformal lsp`, the language server (docs/guides/editor.md), uses Darwin's process and file APIs, and
+// `swiftformal crashes` (docs/guides/crashes.md) reads Mach-O files with Xcode's `atos` and `dsymutil`, so both are built
+// on macOS only; elsewhere `swiftformal` has neither command.
 #if os(macOS)
     package.targets.append(contentsOf: [
         .target(name: "SFLanguageServer", dependencies: ["SFVerifyKit"], swiftSettings: strictSettings),
         .testTarget(name: "SFLanguageServerTests", dependencies: ["SFLanguageServer", "SFVerifyKit"]),
+        .target(name: "SFCrashMap", swiftSettings: strictSettings),
+        .testTarget(name: "SFCrashMapTests", dependencies: ["SFCrashMap"]),
     ])
-    package.targets.first { $0.name == "SwiftFormalCLI" }?.dependencies.append("SFLanguageServer")
+    package.targets.first { $0.name == "SwiftFormalCLI" }?.dependencies += ["SFLanguageServer", "SFCrashMap"]
 #endif
