@@ -128,7 +128,7 @@ package enum BuildCheck {
         let verb = function.status == .mayTrap ? "may trap" : "breaks its promise"
         guard let example = function.counterexample else { return [line(function.location, .error, "\(function.name) \(verb)")] }
         let place = inSource(example.at) ?? function.location
-        var lines = [line(place, .error, "\(function.name) \(verb): \(example.failure) when \(example.inputs.joined(separator: ", "))")]
+        var lines = [line(place, .error, "\(function.name) \(verb): \(example.failure)\(example.whenClause)")]
         if let replay = example.replay { lines.append(line(place, .note, "replay: \(replay)")) }
         return lines
     }

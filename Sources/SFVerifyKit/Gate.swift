@@ -222,9 +222,7 @@ package enum Gate {
         guard let counterexample = function.counterexample else { return [error(function.location, "\(function.name) \(verb)")] }
         // A place in code a macro wrote (the body `@Verify` rewrites) is no file an editor can open: the function's own.
         let place = BuildCheck.inSource(counterexample.at) ?? function.location
-        var lines = [
-            error(place, "\(function.name) \(verb): \(counterexample.failure) when \(counterexample.inputs.joined(separator: ", "))")
-        ]
+        var lines = [error(place, "\(function.name) \(verb): \(counterexample.failure)\(counterexample.whenClause)")]
         if let replay = counterexample.replay { lines.append(note(place, "replay: \(replay)")) }
         return lines + counterexampleNotes(function, counterexample, shortName: shortName, files: files)
     }
@@ -236,19 +234,19 @@ package enum Gate {
         _ function: FunctionReport, _ counterexample: ScanCounterexample, shortName: String, files: [String]
     ) -> [Diagnostic] {
         var notes: [Diagnostic] = []
-        let inputs = counterexample.inputs.joined(separator: ", ")
+        let inputs = counterexample.inputList.map { "; inputs: \($0)" } ?? ""
         let returns = counterexample.result.map { ", returns \($0)" } ?? ""
         if let at = BuildCheck.inSource(counterexample.at), let declared = function.location, !sameLocation(at, declared) {
-            notes.append(note(declared, "\(function.name) is the gated function; inputs: \(inputs)\(returns)"))
+            notes.append(note(declared, "\(function.name) is the gated function\(inputs)\(returns)"))
         }
         let failure = counterexample.failure
         if failure.contains(shortName + "_ensures") || failure.hasPrefix("ensures is false"),
             let spec = declaration(of: shortName + "_ensures", in: files)
         {
             let call = counterexample.ensuresCall.map { "\($0) is false" } ?? "false for these inputs"
-            notes.append(note(spec, "the postcondition \(shortName)_ensures: \(call); inputs: \(inputs)\(returns)"))
+            notes.append(note(spec, "the postcondition \(shortName)_ensures: \(call)\(inputs)\(returns)"))
         } else if failure.contains(shortName + "_requires"), let spec = declaration(of: shortName + "_requires", in: files) {
-            notes.append(note(spec, "the precondition \(shortName)_requires traps; inputs: \(inputs)"))
+            notes.append(note(spec, "the precondition \(shortName)_requires traps\(inputs)"))
         }
         if failure.hasPrefix("calls "), let end = failure.range(of: ", which traps") {
             let callee = failure[failure.index(failure.startIndex, offsetBy: 6)..<end.lowerBound]

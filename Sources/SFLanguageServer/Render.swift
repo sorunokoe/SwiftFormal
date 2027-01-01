@@ -74,7 +74,7 @@ package enum Render {
     private static func counterexampleSummary(_ entry: CheckResults.Entry) -> String {
         guard let e = entry.counterexample, [.contractFails, .mayTrap].contains(entry.logic) else { return " (walk)" }
         let (build, failure) = splitBuild(e.failure)
-        let text = ": \(failure) when \(e.inputs.joined(separator: ", "))"
+        let text = ": \(failure)\(e.whenClause)"
         return (build.map { " (\($0))" } ?? "") + (text.count > 90 ? String(text.prefix(89)) + "…" : text)
     }
 
@@ -122,7 +122,7 @@ package enum Render {
                 let replay = e.replay.map { "; replay: \($0)" } ?? ""
                 return Diagnostic(
                     line, severity,
-                    "\(name) \(e.failure) when \(e.inputs.joined(separator: ", ")) — concrete counterexample (logic, every input)\(replay)"
+                    "\(name) \(e.failure)\(e.whenClause) — concrete counterexample (logic, every input)\(replay)"
                 )
             }
             let failing = entry.walks.filter { !$0.knownIssue && $0.records.contains { $0.verdict == .failed } }
@@ -214,7 +214,7 @@ package enum Render {
     private static func counterexampleLines(_ entry: CheckResults.Entry) -> [String] {
         guard let e = entry.counterexample, [.contractFails, .mayTrap].contains(entry.logic) else { return [] }
         var lines = ["", "**Counterexample** (concrete; found by logic for every input):", ""]
-        lines.append("- input: `\(e.inputs.joined(separator: ", "))`")
+        if let list = e.inputList { lines.append("- input: `\(list)`") }
         if let value = e.result { lines.append("- returns: `\(value)`") }
         lines.append("- fails: \(e.failure)")
         if let at = e.at { lines.append("- at: \((at.file as NSString).lastPathComponent):\(at.line):\(at.column)") }

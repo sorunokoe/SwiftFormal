@@ -68,7 +68,7 @@ package enum Playback {
         let releaseOnly = releaseReport || e.failure.hasPrefix(releasePrefix)
         let failure = e.failure.hasPrefix(releasePrefix) ? String(e.failure.dropFirst(releasePrefix.count)) : e.failure
         let name = "playback_\(index)_" + identifier(function)
-        let title = "\(function) \(failure) when \(e.inputs.joined(separator: ", "))"
+        let title = "\(function) \(failure)\(e.whenClause)"
         let body: String
         if let ensures = e.ensuresCall {
             body = """

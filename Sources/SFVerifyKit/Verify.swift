@@ -28,6 +28,12 @@ package struct ScanCounterexample: Codable, Sendable {
     /// The values come from code Scan does not read: the trap needs a foreign object that returns them. Absent when the
     /// counterexample rests on no foreign call.
     package var foreignResults: [String]?
+
+    /// The inputs on one line (`x = -128, y = 1`), or `nil` for a function that takes none.
+    package var inputList: String? { inputs.isEmpty ? nil : inputs.joined(separator: ", ") }
+
+    /// ` when x = -128, y = 1`, or nothing: for messages that name the failing input.
+    package var whenClause: String { inputList.map { " when \($0)" } ?? "" }
 }
 
 package struct FunctionReport: Codable, Sendable {

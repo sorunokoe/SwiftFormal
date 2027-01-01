@@ -155,7 +155,7 @@ package struct ScanReport: Codable, Sendable {
     private func counterexampleLines(_ f: FunctionReport) -> [String] {
         var out: [String] = []
         if let e = f.counterexample {
-            out.append("      inputs:  \(e.inputs.joined(separator: ", "))")
+            if let list = e.inputList { out.append("      inputs:  \(list)") }
             out.append("      problem: \(e.failure)\(e.at.map { " at \($0)" } ?? "")")
             if let r = e.result { out.append("      returns: \(r)") }
             if let r = e.replay { out.append("      replay:  \(r)") }
@@ -165,7 +165,7 @@ package struct ScanReport: Codable, Sendable {
         }
         for other in f.moreTraps ?? [] {
             out.append(
-                "      also:    \(other.failure)\(other.at.map { " at \($0)" } ?? "") (\(other.inputs.joined(separator: ", ")))")
+                "      also:    \(other.failure)\(other.at.map { " at \($0)" } ?? "")\(other.inputList.map { " (\($0))" } ?? "")")
         }
         return out
     }
@@ -281,7 +281,8 @@ package struct ScanReport: Codable, Sendable {
             var lines = ["      weak: the contract still holds when \(survivor.mutation)\(place)"]
             let verb = survivor.mayBeEquivalent == true ? "may differ" : "differ"
             if let inputs = survivor.differsOn {
-                lines.append("            the function and the edited one \(verb) on \(inputs.joined(separator: ", "))")
+                let on = inputs.isEmpty ? "" : " on \(inputs.joined(separator: ", "))"
+                lines.append("            the function and the edited one \(verb)\(on)")
             }
             if let reason = survivor.reason { lines.append("            (\(reason))") }
             return lines

@@ -60,6 +60,8 @@ All notable changes, in the [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ### Fixed
 
+- A failure in a function that takes no inputs no longer ends in a bare `when` (`traps: arithmetic overflow when `).
+  This covers `check`, `--gate`, the editor, reports and `playback` tests.
 - Scan: a trap in a loop that did not depend on unknown values, such as `for i in 0...a.count { _ = a[i] }`, was
   `undecided` because the array's elements are unknown. It is now `may trap`, with the input, when those inputs trap
   whatever the unknown values are.

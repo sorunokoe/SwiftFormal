@@ -124,7 +124,7 @@ package struct TrapSurvey: Sendable {
                 entry.sites += examples.map { example in
                     site(
                         BuildCheck.inSource(example.at) ?? function.location, example.failure,
-                        "\(example.failure) when \(example.inputs.joined(separator: ", "))")
+                        "\(example.failure)\(example.whenClause)")
                 }
                 if examples.isEmpty { entry.sites.append(site(function.location, "traps", "traps")) }
                 entry.notListed = entry.notListed || !search.isComplete(function.symbol)
